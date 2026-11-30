@@ -70,6 +70,8 @@ function collectProductImages({ markThumbnails = false } = {}) {
     '[class*="product-gallery"]', '[class*="product-images"]',
     '[id*="productImages"]', '[data-testid*="product-gallery"]',
     '[class*="image-grid"]', '[class*="imageGrid"]', '[class*="alt-img"]',
+    // Amazon's real thumbnail strip container — stable id across templates.
+    '[id="altImages"]',
   ].join(',');
   // JSON-LD "Product.image" can legitimately list ONE representative photo per
   // COLOR VARIANT under a single entry (confirmed: one Macy's product page had
@@ -126,6 +128,7 @@ function collectProductImages({ markThumbnails = false } = {}) {
     '[class*="image-grid"] img',
     '[class*="imageGrid"] img',
     '[class*="alt-img"] img',
+    '[id="altImages"] img',
     '[data-testid*="product-gallery"] img',
     '[class*="product-gallery"] source',
     '[class*="product-images"] source',
@@ -157,7 +160,7 @@ function collectProductImages({ markThumbnails = false } = {}) {
       }
     }
     const zoom = img.getAttribute('data-zoom-image') || img.getAttribute('data-large-image') ||
-      img.getAttribute('data-full-image');
+      img.getAttribute('data-full-image') || img.getAttribute('data-old-hires');
     // Choose the largest declared responsive candidate, not the viewport thumbnail.
     const srcset = img.getAttribute('data-srcset') || img.getAttribute('srcset') || '';
     const candidates = srcset.split(',').map(part => {
@@ -186,6 +189,7 @@ const THUMBNAILS = [
   '[class*="product-gallery"]', '[class*="product-images"]',
   '[id*="productImages"]', '[data-testid*="product-gallery"]',
   '[class*="image-grid"]', '[class*="imageGrid"]', '[class*="alt-img"]',
+  '[id="altImages"]',
 ].flatMap(root => [
   `${root} button:has(img)`,
   `${root} [role="tab"]:has(img)`,

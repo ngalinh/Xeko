@@ -146,4 +146,46 @@ assert.ok(!lookUrls.some(u => u.includes('tshirt')), '"Complete the Look" photo 
 delete global.document;
 lookDom.window.close();
 
+
+// Regression: Amazon's real thumbnail strip lives in #altImages (an id the
+// generic gallery-root patterns above don't match — no class contains
+// "product-gallery"/"product-images"/"alt-img" etc.), and each thumbnail
+// <img> is small (62x62) with the full-resolution photo only available via
+// its data-old-hires attribute. Also: a swatch for another color sitting
+// inside the SAME #altImages strip must still be excluded.
+const amazonAsset = id => `https://m.media-amazon.com/images/I/${id}.jpg`;
+const amazonDom = new JSDOM(`
+  <h1>STANLEY Quencher H2.0 Flow State Tumbler, 64 oz, Ash</h1>
+  <div id="altImages">
+    <ul>
+      <li class="a-spacing-small item imageThumbnail active">
+        <span class="a-button a-button-thumbnail"><span class="a-button-inner">
+          <span class="a-button-text"><div class="imgTagWrapper">
+            <img src="${amazonAsset('ash_thumb')}._SS40_.jpg" data-old-hires="${amazonAsset('ash_full')}._SL1500_.jpg">
+          </div></span>
+        </span></span>
+      </li>
+      <li class="a-spacing-small item imageThumbnail">
+        <span class="a-button a-button-thumbnail"><span class="a-button-inner">
+          <span class="a-button-text"><div class="imgTagWrapper">
+            <img src="${amazonAsset('ash_angle2_thumb')}._SS40_.jpg" data-old-hires="${amazonAsset('ash_angle2_full')}._SL1500_.jpg">
+          </div></span>
+        </span></span>
+      </li>
+    </ul>
+  </div>
+  <div id="variation_color_name">
+    <ul>
+      <li class="a-spacing-small swatchAvailable"><img src="${amazonAsset('swatch_navy')}._SS40_.jpg"></li>
+    </ul>
+  </div>
+`, { url: 'https://www.amazon.com/dp/B08XYZ' });
+global.document = amazonDom.window.document;
+const amazonUrls = collectProductImages();
+assert.deepEqual(amazonUrls.map(url => new URL(url).pathname).sort(),
+  ['ash_full', 'ash_angle2_full'].map(id => new URL(`${amazonAsset(id)}._SL1500_.jpg`).pathname).sort(),
+  'Amazon #altImages thumbnails must resolve to their data-old-hires full-size photo, and the color swatch must stay excluded');
+delete global.document;
+amazonDom.window.close();
+
 console.log('Product gallery DOM regression checks passed');
