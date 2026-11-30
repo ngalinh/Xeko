@@ -1,8 +1,11 @@
 // Amazon (và nhiều site khác) trộn ảnh chụp thật sản phẩm với banner quảng
 // cáo/icon/ảnh trống ngay trong CÙNG gallery — không có selector/attribute
 // nào phân biệt được 2 loại này, phải nhờ AI nhìn ảnh để phân loại. Fail-open
-// triệt để: bất kỳ lỗi/timeout nào cũng trả về [] (không loại ảnh nào) chứ
-// không được chặn việc lấy deal.
+// triệt để: bất kỳ lỗi/timeout nào cũng trả về indices=[] (không loại ảnh
+// nào) chứ không được chặn việc lấy deal — `status` chỉ để chẩn đoán, không
+// ảnh hưởng ảnh nào bị loại.
+const logger = require('../utils/logger');
+
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 const MAX_IMAGES = 40;
 const FETCH_TIMEOUT_MS = 8000;
@@ -34,11 +37,17 @@ CẦN LOẠI: banner/slide quảng cáo gần như toàn chữ, icon/biểu tư�
 Chỉ trả về JSON thuần — một mảng số thứ tự (bắt đầu từ 1) của các ảnh CẦN LOẠI, không kèm giải thích. Không có ảnh nào cần loại thì trả về [].`;
 }
 
+// `status` là chuỗi ngắn để CHẨN ĐOÁN khi không thấy ảnh nào bị loại dù đáng
+// lẽ phải có — không tự đọc được log server trực tiếp nên để nhân viên đọc
+// dòng này trên UI (product-deal.js) và báo lại là cách duy nhất biết được
+// bước này có thực sự chạy/lỗi ở đâu.
 async function findIrrelevantImages(imageUrls, productName = '') {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !Array.isArray(imageUrls) || !imageUrls.length) return [];
+  if (!apiKey) return { indices: [], status: 'no-api-key' };
+  if (!Array.isArray(imageUrls) || !imageUrls.length) return { indices: [], status: 'no-images' };
   const urls = imageUrls.slice(0, MAX_IMAGES);
   const fetched = await Promise.all(urls.map(u => urlToInlinePart(u, FETCH_TIMEOUT_MS)));
+  const loadedCount = fetched.filter(Boolean).length;
   const parts = [{ text: buildPrompt(productName, urls.length) }];
   fetched.forEach((part, i) => {
     parts.push({ text: `Ảnh ${i + 1}:` });
@@ -57,18 +66,32 @@ async function findIrrelevantImages(imageUrls, productName = '') {
         generationConfig: { temperature: 0, maxOutputTokens: 1024 },
       }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      logger.warn(`[product-image-filter] Gemini HTTP ${res.status}: ${body.slice(0, 300)}`);
+      return { indices: [], status: `http-${res.status}` };
+    }
     const data = await res.json();
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const finishReason = data?.candidates?.[0]?.finishReason || '';
     const match = text.match(/\[[\s\S]*\]/);
-    if (!match) return [];
-    const nums = JSON.parse(match[0]);
-    if (!Array.isArray(nums)) return [];
-    return [...new Set(
+    if (!match) {
+      logger.warn(`[product-image-filter] không tìm thấy mảng JSON trong phản hồi (finishReason=${finishReason}, loadedCount=${loadedCount}/${urls.length}): ${text.slice(0, 300)}`);
+      return { indices: [], status: `no-json-array(finish=${finishReason || 'unknown'})` };
+    }
+    let nums;
+    try { nums = JSON.parse(match[0]); } catch (e) {
+      logger.warn(`[product-image-filter] JSON.parse lỗi: ${e.message} — raw: ${match[0].slice(0, 300)}`);
+      return { indices: [], status: 'json-parse-failed' };
+    }
+    if (!Array.isArray(nums)) return { indices: [], status: 'not-an-array' };
+    const indices = [...new Set(
       nums.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= urls.length).map(n => n - 1)
     )];
-  } catch {
-    return [];
+    return { indices, status: `ok(loaded=${loadedCount}/${urls.length})` };
+  } catch (e) {
+    logger.warn(`[product-image-filter] lỗi gọi Gemini: ${e.message}`);
+    return { indices: [], status: `error: ${e.message}`.slice(0, 120) };
   } finally {
     clearTimeout(timer);
   }

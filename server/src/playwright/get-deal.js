@@ -153,7 +153,7 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // cáo/icon/ảnh trống ngay trong gallery chính thức — không selector nào
     // phân biệt được, nhờ AI nhìn ảnh phân loại. Fail-open: lỗi/timeout thì
     // coi như không ảnh nào cần loại, không chặn việc lấy deal.
-    const irrelevantImages = await findIrrelevantImages(images, pageTitle || brand).catch(() => []);
+    const { indices: irrelevantImages, status: irrelevantImagesStatus } = await findIrrelevantImages(images, pageTitle || brand).catch(() => ({ indices: [], status: 'threw-before-catch' }));
 
     // Thong tin debug — de biet trang thuc su tra ve gi (bi redirect, bi chan
     // bang ma loi, hay chi la chua render kip) thay vi doan mo qua anh chup.
@@ -163,6 +163,7 @@ async function attemptGetDeal(url, opts, engine, proxy) {
       pictureImages,
       jsonLdProducts,
       irrelevantImages,
+      irrelevantImagesStatus,
       finalUrl: page.url(),
       httpStatus: mainResponse ? mainResponse.status() : null,
       pageTitle,

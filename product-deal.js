@@ -482,10 +482,23 @@ btn.addEventListener('click', async () => {
       try { return ['http:', 'https:'].includes(new URL(src).protocol); } catch { return false; }
     });
     $('images-section').hidden = false;
-    $('images-status').textContent = images.length ? '' : 'Chưa tìm thấy ảnh sản phẩm trong dữ liệu trang.';
     $('images-toolbar').hidden = !images.length;
     currentDeal = { price: data.price, images };
     const irrelevantSet = new Set(Array.isArray(data.debug?.irrelevantImages) ? data.debug.irrelevantImages : []);
+    // Không xem được log server trực tiếp — hiện trạng thái ngắn gọn của bước
+    // AI lọc ảnh ngay trên UI để nhân viên đọc và báo lại khi cần debug, thay
+    // vì chỉ im lặng không loại ảnh nào mà không rõ lý do (thiếu API key? lỗi
+    // mạng? Gemini trả JSON không đọc được?).
+    const aiStatus = data.debug?.irrelevantImagesStatus;
+    const aiStatusText = {
+      'no-api-key': 'AI lọc ảnh: chưa cấu hình GEMINI_API_KEY nên bỏ qua bước này.',
+      'no-images': '',
+    }[aiStatus] || (
+      aiStatus && aiStatus.startsWith('ok(') ? (irrelevantSet.size ? 'AI đã tự bỏ chọn ' + irrelevantSet.size + ' ảnh có thể không liên quan (banner/icon/ảnh trống...).' : 'AI đã quét, không thấy ảnh nào cần loại.')
+      : aiStatus ? 'AI lọc ảnh gặp lỗi (' + aiStatus + ') — đã giữ nguyên toàn bộ ảnh, tự kiểm tra tay.'
+      : ''
+    );
+    $('images-status').textContent = images.length ? aiStatusText : 'Chưa tìm thấy ảnh sản phẩm trong dữ liệu trang.';
     $('draft-title').value = data.debug?.jsonLdProducts?.[0]?.name || data.debug?.pageTitle || '';
     $('draft-description').value = '';
     $('draft-panel').hidden = !images.length;
