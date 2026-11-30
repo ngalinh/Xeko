@@ -103,6 +103,13 @@ function collectProductImages({ markThumbnails = false } = {}) {
         url.searchParams.delete('dpr');
         url.searchParams.sort();
       }
+      // Amazon's CDN embeds a size token in the filename itself (e.g. the tiny
+      // #altImages thumbnail "...I/71abcXYZ._SS40_.jpg"), not in query params —
+      // there is no separate full-size attribute on the thumbnail <img> to read
+      // instead. Stripping the token returns the original full-resolution master.
+      if (/(^|\.)media-amazon\.com$/.test(url.hostname)) {
+        url.pathname = url.pathname.replace(/\._[^./]+_\.(jpg|jpeg|png|gif)$/i, '.$1');
+      }
       set.add(url.href);
     } catch { /* Ignore malformed image metadata. */ }
   }

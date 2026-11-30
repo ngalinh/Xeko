@@ -150,9 +150,11 @@ lookDom.window.close();
 // Regression: Amazon's real thumbnail strip lives in #altImages (an id the
 // generic gallery-root patterns above don't match — no class contains
 // "product-gallery"/"product-images"/"alt-img" etc.), and each thumbnail
-// <img> is small (62x62) with the full-resolution photo only available via
-// its data-old-hires attribute. Also: a swatch for another color sitting
-// inside the SAME #altImages strip must still be excluded.
+// <img> is small (62x62) — Amazon has NO separate full-size attribute on it,
+// the size is baked into the filename itself ("._SS40_.jpg"); stripping that
+// token is what must recover the original full-resolution master. Also: a
+// swatch for another color sitting inside the SAME #altImages strip must
+// still be excluded.
 const amazonAsset = id => `https://m.media-amazon.com/images/I/${id}.jpg`;
 const amazonDom = new JSDOM(`
   <h1>STANLEY Quencher H2.0 Flow State Tumbler, 64 oz, Ash</h1>
@@ -161,14 +163,14 @@ const amazonDom = new JSDOM(`
       <li class="a-spacing-small item imageThumbnail active">
         <span class="a-button a-button-thumbnail"><span class="a-button-inner">
           <span class="a-button-text"><div class="imgTagWrapper">
-            <img src="${amazonAsset('ash_thumb')}._SS40_.jpg" data-old-hires="${amazonAsset('ash_full')}._SL1500_.jpg">
+            <img src="https://m.media-amazon.com/images/I/71ashfront._SS40_.jpg">
           </div></span>
         </span></span>
       </li>
       <li class="a-spacing-small item imageThumbnail">
         <span class="a-button a-button-thumbnail"><span class="a-button-inner">
           <span class="a-button-text"><div class="imgTagWrapper">
-            <img src="${amazonAsset('ash_angle2_thumb')}._SS40_.jpg" data-old-hires="${amazonAsset('ash_angle2_full')}._SL1500_.jpg">
+            <img src="https://m.media-amazon.com/images/I/71ashangle2._AC_SX679_.jpg">
           </div></span>
         </span></span>
       </li>
@@ -176,15 +178,15 @@ const amazonDom = new JSDOM(`
   </div>
   <div id="variation_color_name">
     <ul>
-      <li class="a-spacing-small swatchAvailable"><img src="${amazonAsset('swatch_navy')}._SS40_.jpg"></li>
+      <li class="a-spacing-small swatchAvailable"><img src="https://m.media-amazon.com/images/I/71swatchnavy._SS40_.jpg"></li>
     </ul>
   </div>
 `, { url: 'https://www.amazon.com/dp/B08XYZ' });
 global.document = amazonDom.window.document;
 const amazonUrls = collectProductImages();
 assert.deepEqual(amazonUrls.map(url => new URL(url).pathname).sort(),
-  ['ash_full', 'ash_angle2_full'].map(id => new URL(`${amazonAsset(id)}._SL1500_.jpg`).pathname).sort(),
-  'Amazon #altImages thumbnails must resolve to their data-old-hires full-size photo, and the color swatch must stay excluded');
+  ['71ashfront', '71ashangle2'].map(id => new URL(amazonAsset(id)).pathname).sort(),
+  'Amazon #altImages thumbnails must resolve to the full-size master (size token stripped from filename), and the color swatch must stay excluded');
 delete global.document;
 amazonDom.window.close();
 
