@@ -54,7 +54,7 @@ async function findIrrelevantImages(imageUrls, productName = '') {
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: { temperature: 0, maxOutputTokens: 256 },
+        generationConfig: { temperature: 0, maxOutputTokens: 1024 },
       }),
     });
     if (!res.ok) return [];
