@@ -141,8 +141,8 @@ function collectProductImages({ markThumbnails = false } = {}) {
   for (const img of document.querySelectorAll(selectors.join(','))) {
     // Gallery thumbnails and picture sources often have no alt. Their gallery
     // supplies context; standalone picture components still need product identity.
+    if (img.closest(excluded)) continue;
     if (isMacys) {
-      if (img.closest(excluded)) continue;
       const alt = img.getAttribute('alt');
       // An explicit different product name must not be accepted just because a
       // recommendation widget shares a generic image-grid ancestor.
