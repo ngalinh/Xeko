@@ -127,6 +127,28 @@ function cleanupFiles(files) {
   }
 }
 
+// Dọn rác mồ côi trong temp/ (zalo_job_*, file upload lẻ) sót lại khi server
+// crash/restart giữa chừng, trước khi job tự dọn kịp — tránh đầy ổ đĩa theo
+// thời gian. Ngưỡng 24h cao hơn hẳn thời gian 1 job Zalo tồn tại (vài chục giây
+// tới vài phút khi xếp hàng nhiều group) nên không đụng vào job đang chạy.
+function cleanupOrphanedTemp() {
+  const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  let entries;
+  try { entries = fs.readdirSync(TEMP_DIR); } catch { return; }
+  for (const name of entries) {
+    const p = path.join(TEMP_DIR, name);
+    try {
+      if (Date.now() - fs.statSync(p).mtimeMs < MAX_AGE_MS) continue;
+      fs.rmSync(p, { recursive: true, force: true });
+      logger.info(`[cleanup-temp] đã dọn rác cũ: ${name}`);
+    } catch (e) {
+      logger.error(`[cleanup-temp] lỗi dọn ${name}: ${e.message}`);
+    }
+  }
+}
+cleanupOrphanedTemp();
+setInterval(cleanupOrphanedTemp, 60 * 60 * 1000);
+
 require('./src/ctv/routes').mountCtv(app);
 
 // ===== PROFILE =====

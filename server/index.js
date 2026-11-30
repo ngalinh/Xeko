@@ -405,6 +405,29 @@ function cleanupFiles(files) {
   }
 }
 
+// Dọn rác mồ côi trong temp/ (zalo_job_*, retry_*, file upload lẻ) sót lại khi
+// server crash/restart giữa chừng, trước khi job/retry tự dọn kịp — tránh đầy ổ
+// đĩa VPS theo thời gian. Ngưỡng 24h cao hơn hẳn thời gian chờ retry dài nhất
+// (tối đa ~5 lần x tới 1h rate-limit/lần, xem retry-queue.js) nên không đụng
+// vào job/retry đang thực sự chờ.
+function cleanupOrphanedTemp() {
+  const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  let entries;
+  try { entries = fs.readdirSync(TEMP_DIR); } catch { return; }
+  for (const name of entries) {
+    const p = path.join(TEMP_DIR, name);
+    try {
+      if (Date.now() - fs.statSync(p).mtimeMs < MAX_AGE_MS) continue;
+      fs.rmSync(p, { recursive: true, force: true });
+      logger.info(`[cleanup-temp] đã dọn rác cũ: ${name}`);
+    } catch (e) {
+      logger.error(`[cleanup-temp] lỗi dọn ${name}: ${e.message}`);
+    }
+  }
+}
+cleanupOrphanedTemp();
+setInterval(cleanupOrphanedTemp, 60 * 60 * 1000);
+
 // ===== CTV: import links → AI qualification → personal Messenger invitation =====
 require('./src/ctv/routes').mountCtv(app, { remote: true, getLocalUrl, apiKey: LOCAL_API_KEY, permissions });
 
