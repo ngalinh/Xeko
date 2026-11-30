@@ -16,13 +16,13 @@ const completePendingStmt = db.prepare(
   `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
      profile=COALESCE(NULLIF(@profile,''), profile),
      profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
-   WHERE id=@id AND (success=-1 OR (success=0 AND error='Timeout - không xác nhận được kết quả'))`
+   WHERE id=@id AND (success=-1 OR (success=0 AND error IN ('Timeout - không xác nhận được kết quả', 'Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng')))`
 );
 const completePendingWithGroupStmt = db.prepare(
   `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl, group_name=@groupName,
      profile=COALESCE(NULLIF(@profile,''), profile),
      profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
-   WHERE id=@id AND (success=-1 OR (success=0 AND error='Timeout - không xác nhận được kết quả'))`
+   WHERE id=@id AND (success=-1 OR (success=0 AND error IN ('Timeout - không xác nhận được kết quả', 'Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng')))`
 );
 
 // === Cache lich su (trong bo nho) ===
@@ -133,7 +133,7 @@ function completePendingByJobId(jobId, { success, error, postUrl, profile, profi
     `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
        profile=COALESCE(NULLIF(@profile,''), profile),
        profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
-     WHERE job_id=@jobId AND (success=-1 OR (success=0 AND error='Timeout - không xác nhận được kết quả'))`
+     WHERE job_id=@jobId AND (success=-1 OR (success=0 AND error IN ('Timeout - không xác nhận được kết quả', 'Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng')))`
   ).run({ jobId, success: success ? 1 : 0, error: error || null, postUrl: postUrl || null, profile: profile || '', profileName: profileName || '' });
 }
 
@@ -204,7 +204,7 @@ function cleanupStalePending() {
 function markTimedOutPending(maxAgeMs = 10 * 60 * 1000, activeJobIds = []) {
   _bustHistoryCache();
   const cutoff = new Date(Date.now() - maxAgeMs).toISOString();
-  db.prepare(`UPDATE post_logs SET success=0, error='Timeout - không xác nhận được kết quả'
+  db.prepare(`UPDATE post_logs SET success=0, error='Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng'
     WHERE success=-1 AND timestamp < ?
       AND (job_id IS NULL OR job_id NOT IN (SELECT value FROM json_each(?)))`
   ).run(cutoff, JSON.stringify(activeJobIds));
