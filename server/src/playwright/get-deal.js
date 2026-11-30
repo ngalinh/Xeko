@@ -5,6 +5,7 @@ const { firefox, webkit } = require('playwright');
 const { parseProxy } = require('../utils/proxy');
 const logger = require('../utils/logger');
 const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd } = require('./product-images');
+const { findIrrelevantImages } = require('../ai/product-image-filter');
 
 const DEAL_SCREENSHOT_DIR = path.resolve(__dirname, '../../logs/deals');
 
@@ -146,6 +147,13 @@ async function attemptGetDeal(url, opts, engine, proxy) {
 
     const fileName = `${Date.now()}.png`;
     await page.screenshot({ path: path.join(DEAL_SCREENSHOT_DIR, fileName), fullPage: false });
+    const pageTitle = await page.title().catch(() => null);
+
+    // Nhiều site (Amazon...) trộn ảnh chụp thật sản phẩm với banner quảng
+    // cáo/icon/ảnh trống ngay trong gallery chính thức — không selector nào
+    // phân biệt được, nhờ AI nhìn ảnh phân loại. Fail-open: lỗi/timeout thì
+    // coi như không ảnh nào cần loại, không chặn việc lấy deal.
+    const irrelevantImages = await findIrrelevantImages(images, pageTitle || brand).catch(() => []);
 
     // Thong tin debug — de biet trang thuc su tra ve gi (bi redirect, bi chan
     // bang ma loi, hay chi la chua render kip) thay vi doan mo qua anh chup.
@@ -154,9 +162,10 @@ async function attemptGetDeal(url, opts, engine, proxy) {
       colors,
       pictureImages,
       jsonLdProducts,
+      irrelevantImages,
       finalUrl: page.url(),
       httpStatus: mainResponse ? mainResponse.status() : null,
-      pageTitle: await page.title().catch(() => null),
+      pageTitle,
       bodyTextLength: bodyText.trim().length,
       bodyTextPreview: bodyText.trim().slice(0, 300),
     };

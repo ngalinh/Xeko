@@ -485,6 +485,7 @@ btn.addEventListener('click', async () => {
     $('images-status').textContent = images.length ? '' : 'Chưa tìm thấy ảnh sản phẩm trong dữ liệu trang.';
     $('images-toolbar').hidden = !images.length;
     currentDeal = { price: data.price, images };
+    const irrelevantSet = new Set(Array.isArray(data.debug?.irrelevantImages) ? data.debug.irrelevantImages : []);
     $('draft-title').value = data.debug?.jsonLdProducts?.[0]?.name || data.debug?.pageTitle || '';
     $('draft-description').value = '';
     $('draft-panel').hidden = !images.length;
@@ -591,8 +592,10 @@ btn.addEventListener('click', async () => {
         checkbox.type = 'checkbox';
         checkbox.className = 'draft-image';
         checkbox.value = src;
-        checkbox.checked = index < 20;
+        const isAiExcluded = irrelevantSet.has(index);
+        checkbox.checked = index < 20 && !isAiExcluded;
         checkbox.setAttribute('aria-label', 'Chọn ảnh ' + (index + 1));
+        if (isAiExcluded) item.title = 'AI nhận diện đây có thể không phải ảnh thật sản phẩm (banner/icon/ảnh trống...) — đã tự bỏ chọn, bấm chọn lại nếu cần dùng.';
         choice.append(checkbox);
         item.className = 'deal-image';
         item.append(choice, link, download, feedback);
