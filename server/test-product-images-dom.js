@@ -282,4 +282,44 @@ assert.ok(top.children[0].describe.includes('pdp-carousel'), 'con có nhiều �
 delete global.document;
 breakdownDom.window.close();
 
+
+// Regression thật gặp trên lacoste.com (vòng 3): breakdown 1 lớp con vẫn
+// còn rộng ('article.pdp-layout' 9 ảnh gồm cả carousel lẫn size-guide) —
+// phải đi tiếp xuống lớp thứ 3 mới lộ ra đúng khối carousel thật.
+const deepDom = new JSDOM(`
+  <h1>Men's Classic Fit Polo</h1>
+  <section class="js-pdp-section pdp-section">
+    <article class="pdp-layout l-fill-width">
+      <div class="pdp-carousel js-carousel">
+        <img src="https://lacoste.test/a.jpg"><img src="https://lacoste.test/b.jpg">
+        <img src="https://lacoste.test/c.jpg"><img src="https://lacoste.test/d.jpg">
+        <img src="https://lacoste.test/e.jpg"><img src="https://lacoste.test/f.jpg">
+      </div>
+      <div class="pdp-size-guide">
+        <img src="https://lacoste.test/size1.jpg">
+        <img src="https://lacoste.test/size2.jpg">
+        <img src="https://lacoste.test/size3.jpg">
+      </div>
+    </article>
+    <aside class="l-relative bg-white">
+      <img src="https://lacoste.test/rec1.jpg">
+      <img src="https://lacoste.test/rec2.jpg">
+    </aside>
+  </section>
+`, { url: 'https://www.lacoste.com/us/lacoste/men/clothing/polos/L1212-51.html' });
+global.document = deepDom.window.document;
+const deepDiag = diagnoseGalleryRoots();
+assert.equal(deepDiag.candidateContainers.length, 1);
+const deepTop = deepDiag.candidateContainers[0];
+assert.ok(deepTop.describe.includes('pdp-section'));
+assert.equal(deepTop.imgCount, 11);
+const level1 = deepTop.children;
+assert.equal(level1[0].describe, 'article.pdp-layout.l-fill-width');
+assert.equal(level1[0].imgCount, 9);
+const level2 = level1[0].children;
+assert.equal(level2[0].imgCount, 6);
+assert.ok(level2[0].describe.includes('pdp-carousel'), 'phải lộ ra đúng carousel thật ở lớp thứ 3, không dừng ở article.pdp-layout rộng');
+delete global.document;
+deepDom.window.close();
+
 console.log('Product gallery DOM regression checks passed');

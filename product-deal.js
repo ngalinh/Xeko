@@ -193,6 +193,16 @@ async function preselectDealChannels(targetVals) {
 function setStatus(msg) { $('status').textContent = msg || ''; }
 function setError(msg) { $('error').textContent = msg || ''; }
 
+// In đệ quy cây breakdown con của diagnoseGalleryRoots (product-images.js) —
+// mỗi lớp thụt lề thêm để nhìn ra khối con lồng khối con, không chỉ 1 lớp cố định.
+function printDiagTree(children, indent) {
+  if (!Array.isArray(children)) return [];
+  return children.flatMap(ch => [
+    indent + '- ' + ch.describe + ' — ' + ch.imgCount + ' ảnh',
+    ...printDiagTree(ch.children, indent + '  '),
+  ]);
+}
+
 function updateSelectedCount() {
   const total = root.querySelectorAll('.draft-image').length;
   const checked = root.querySelectorAll('.draft-image:checked').length;
@@ -516,7 +526,7 @@ btn.addEventListener('click', async () => {
         'Khối nghi là gallery thật:',
         ...diag.candidateContainers.flatMap((c, i) => [
           '  ' + (i + 1) + '. ' + c.describe + ' — ' + c.imgCount + ' ảnh',
-          ...(Array.isArray(c.children) ? c.children.map(ch => '       - ' + ch.describe + ' — ' + ch.imgCount + ' ảnh') : []),
+          ...printDiagTree(c.children, '     '),
         ]),
       ];
       diagEl.textContent = lines.join('\n');
