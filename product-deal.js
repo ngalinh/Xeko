@@ -441,6 +441,8 @@ btn.addEventListener('click', async () => {
   $('shot').innerHTML = '';
   $('images').replaceChildren();
   $('images-status').textContent = '';
+  $('gallery-diag').hidden = true;
+  $('gallery-diag').textContent = '';
   $('debug').textContent = '';
   const allColors = $('all-colors').checked;
   setStatus('Đang mở trang bằng ' + engineLabel + (allColors
@@ -499,6 +501,27 @@ btn.addEventListener('click', async () => {
       : ''
     );
     $('images-status').textContent = images.length ? aiStatusText : 'Chưa tìm thấy ảnh sản phẩm trong dữ liệu trang.';
+    // Site mới mà gallery không khớp pattern nào đang có thường chỉ ra 1-2
+    // ảnh — in thẳng khối chứa ảnh thật (class/id + số lượng <img>) lên UI để
+    // nhân viên copy gửi lại, thay vì phải tự mở DevTools xem mã nguồn trang.
+    const diag = data.debug?.galleryDiag;
+    const diagEl = $('gallery-diag');
+    if (diag && Array.isArray(diag.candidateContainers) && diag.candidateContainers.length) {
+      const lines = [
+        'Chỉ thấy ' + images.length + ' ảnh — có thể site này dùng khung ảnh khác. Gửi dòng dưới đây cho người sửa code:',
+        'Tổng <img> trên trang: ' + diag.totalImgOnPage,
+        diag.knownRootMatches.length
+          ? 'Pattern đã biết khớp: ' + diag.knownRootMatches.map(r => r.selector + ' (' + r.count + ')').join(', ')
+          : 'Không pattern nào đang có khớp trang này.',
+        'Khối nghi là gallery thật:',
+        ...diag.candidateContainers.map((c, i) => '  ' + (i + 1) + '. ' + c.describe + ' — ' + c.imgCount + ' ảnh'),
+      ];
+      diagEl.textContent = lines.join('\n');
+      diagEl.hidden = false;
+    } else {
+      diagEl.hidden = true;
+      diagEl.textContent = '';
+    }
     $('draft-title').value = data.debug?.jsonLdProducts?.[0]?.name || data.debug?.pageTitle || '';
     $('draft-description').value = '';
     $('draft-panel').hidden = !images.length;

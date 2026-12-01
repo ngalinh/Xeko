@@ -425,4 +425,49 @@ function inspectPictureImages() {
   return out.slice(0, 20);
 }
 
-module.exports = { collectProductImages, collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd };
+// DEBUG ONLY — does not affect which images get collected. Chạy khi
+// selector/thumbnail thường tìm được gần như không có ảnh nào, để biết
+// NGAY khối chứa ảnh thật của site đó (class/id/tag + có bao nhiêu <img>
+// con) — sửa đúng 1 lần cho THUMBNAILS/selectors thay vì đoán mù từng site.
+function diagnoseGalleryRoots() {
+  const KNOWN_ROOTS = [
+    '[class*="product-gallery"]', '[class*="product-images"]',
+    '[id*="productImages"]', '[data-testid*="product-gallery"]',
+    '[class*="image-grid"]', '[class*="imageGrid"]', '[class*="alt-img"]',
+    '[id="altImages"]',
+  ];
+  const knownRootMatches = KNOWN_ROOTS.map(sel => {
+    try { return { selector: sel, count: document.querySelectorAll(sel).length }; }
+    catch { return { selector: sel, count: 0 }; }
+  }).filter(r => r.count > 0);
+
+  const describe = el => {
+    const cls = typeof el.className === 'string' ? el.className.trim().slice(0, 80) : '';
+    return (el.tagName || '').toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls.replace(/\s+/g, '.') : '');
+  };
+
+  // Heuristic: bất kỳ khối nào (không phải body/html) chứa >= 3 thẻ <img>
+  // con đều là ứng viên gallery hợp lý — ưu tiên khối có nhiều ảnh nhất,
+  // bỏ qua khối lồng bên trong 1 ứng viên đã báo cáo (tránh trùng lặp).
+  const candidates = [];
+  for (const el of document.querySelectorAll('div, section, ul, [role="list"]')) {
+    const imgCount = el.querySelectorAll('img').length;
+    if (imgCount < 3) continue;
+    candidates.push({ el, imgCount });
+  }
+  candidates.sort((a, b) => b.imgCount - a.imgCount);
+  const reported = [];
+  for (const c of candidates) {
+    if (reported.length >= 8) break;
+    if (reported.some(r => r.el.contains(c.el) || c.el.contains(r.el))) continue;
+    reported.push(c);
+  }
+
+  return {
+    totalImgOnPage: document.querySelectorAll('img').length,
+    knownRootMatches,
+    candidateContainers: reported.map(c => ({ describe: describe(c.el), imgCount: c.imgCount })),
+  };
+}
+
+module.exports = { collectProductImages, collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, diagnoseGalleryRoots };

@@ -4,7 +4,7 @@ const { safeLaunch } = require('../utils/playwright-launch');
 const { firefox, webkit } = require('playwright');
 const { parseProxy } = require('../utils/proxy');
 const logger = require('../utils/logger');
-const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd } = require('./product-images');
+const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, diagnoseGalleryRoots } = require('./product-images');
 const { findIrrelevantImages } = require('../ai/product-image-filter');
 
 const DEAL_SCREENSHOT_DIR = path.resolve(__dirname, '../../logs/deals');
@@ -144,6 +144,10 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // nào (found=0) nhưng vẫn ra ảnh — xem ghi chú ở inspectPictureImages.
     const pictureImages = await page.evaluate(inspectPictureImages).catch(() => []);
     const jsonLdProducts = await page.evaluate(inspectJsonLd).catch(() => []);
+    // Chỉ chạy khi gallery thật sự tìm được quá ít ảnh (site mới, khung ảnh
+    // không khớp pattern nào đang có) — tránh tốn thời gian quét DOM không
+    // cần thiết trên các site đã chạy ổn.
+    const galleryDiag = images.length <= 2 ? await page.evaluate(diagnoseGalleryRoots).catch(() => null) : null;
 
     const fileName = `${Date.now()}.png`;
     await page.screenshot({ path: path.join(DEAL_SCREENSHOT_DIR, fileName), fullPage: false });
@@ -162,6 +166,7 @@ async function attemptGetDeal(url, opts, engine, proxy) {
       colors,
       pictureImages,
       jsonLdProducts,
+      galleryDiag,
       irrelevantImages,
       irrelevantImagesStatus,
       finalUrl: page.url(),

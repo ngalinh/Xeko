@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { collectProductImages } = require('./src/playwright/product-images');
+const { collectProductImages, diagnoseGalleryRoots } = require('./src/playwright/product-images');
 const name = "Created For Macy's - 25-Days of Beauty Advent Calendar Set";
 const asset = id => `https://slimages.macysassets.com/is/image/MCY/products/1/optimized/${id}_fpx.tif`;
 const picture = (id, alt = name) => `<img class="picture-image loaded" alt="${alt}" data-src="${asset(id)}" src="${asset(id)}?wid=1500">`;
@@ -189,5 +189,30 @@ assert.deepEqual(amazonUrls.map(url => new URL(url).pathname).sort(),
   'Amazon #altImages thumbnails must resolve to the full-size master (size token stripped from filename), and the color swatch must stay excluded');
 delete global.document;
 amazonDom.window.close();
+
+
+// diagnoseGalleryRoots: khi site mới dùng khung ảnh KHÔNG khớp pattern nào
+// đang có (vd Lacoste), phải thấy được container thật đang chứa nhiều <img>
+// — không tự tìm được thì không biết sửa selector nào.
+const diagDom = new JSDOM(`
+  <h1>Men's Classic Fit Polo</h1>
+  <div class="js-swiper-pdp pdp-carousel-wrapper">
+    <div class="swiper-wrapper">
+      <div class="swiper-slide"><img src="https://lacoste.test/a.jpg"></div>
+      <div class="swiper-slide"><img src="https://lacoste.test/b.jpg"></div>
+      <div class="swiper-slide"><img src="https://lacoste.test/c.jpg"></div>
+      <div class="swiper-slide"><img src="https://lacoste.test/d.jpg"></div>
+    </div>
+  </div>
+`, { url: 'https://www.lacoste.com/us/lacoste/men/clothing/polos/L1212-51.html' });
+global.document = diagDom.window.document;
+const diag = diagnoseGalleryRoots();
+assert.equal(diag.totalImgOnPage, 4);
+assert.deepEqual(diag.knownRootMatches, []); // đúng tình huống thật: không pattern nào khớp
+assert.ok(diag.candidateContainers.length >= 1, 'phải tìm thấy ít nhất 1 container ứng viên chứa nhiều <img>');
+assert.ok(diag.candidateContainers[0].describe.includes('swiper-wrapper') || diag.candidateContainers[0].describe.includes('pdp-carousel-wrapper'),
+  'container báo cáo phải là khối swiper thật, không phải body/html chung chung');
+delete global.document;
+diagDom.window.close();
 
 console.log('Product gallery DOM regression checks passed');
