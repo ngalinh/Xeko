@@ -446,14 +446,44 @@ function diagnoseGalleryRoots() {
     return (el.tagName || '').toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls.replace(/\s+/g, '.') : '');
   };
 
+  // Menu/nav/footer thường nhúng rất nhiều <img> ẩn (mega-menu, danh mục,
+  // banner cookie...) — không liên quan tới ảnh sản phẩm, phải loại trước
+  // khi đếm, nếu không sẽ báo nhầm y như thực tế gặp trên lacoste.com (khối
+  // "js-nav-cookie" bị đếm nhầm là ứng viên gallery vì có 22 <img> ẩn).
+  const isIrrelevantLandmark = el => !!el.closest('nav, header, footer, [role="navigation"], [aria-hidden="true"]');
+  // offsetWidth/offsetHeight đòi hỏi layout engine thật (không dùng được
+  // trong môi trường test jsdom, luôn trả 0) nên chỉ dựa vào display/visibility
+  // khai báo tường minh — đủ bắt các trường hợp ẩn phổ biến (menu/overlay
+  // dùng display:none hoặc visibility:hidden trước khi mở).
+  const isHidden = el => {
+    const style = document.defaultView.getComputedStyle(el);
+    return style.display === 'none' || style.visibility === 'hidden';
+  };
+
+  // Khối gallery thật thường bị bọc qua nhiều lớp div/section trung gian chỉ
+  // để styling (vd pdp-section bọc cả section chi tiết sản phẩm, không riêng
+  // gallery) — nếu 1 khối chỉ có DUY NHẤT 1 con mang đúng số ảnh y hệt, lớp
+  // bọc ngoài vô nghĩa, đi xuống lớp trong cùng mới là khối thật cần sửa.
+  const narrowest = (el, imgCount) => {
+    let cur = el;
+    for (let i = 0; i < 10; i++) {
+      const sameCountChildren = [...cur.children].filter(k => k.querySelectorAll('img').length === imgCount);
+      if (sameCountChildren.length !== 1) break;
+      cur = sameCountChildren[0];
+    }
+    return cur;
+  };
+
   // Heuristic: bất kỳ khối nào (không phải body/html) chứa >= 3 thẻ <img>
-  // con đều là ứng viên gallery hợp lý — ưu tiên khối có nhiều ảnh nhất,
-  // bỏ qua khối lồng bên trong 1 ứng viên đã báo cáo (tránh trùng lặp).
+  // con, đang HIỂN THỊ và không nằm trong nav/header/footer đều là ứng viên
+  // gallery hợp lý — ưu tiên khối có nhiều ảnh nhất, bỏ qua khối lồng bên
+  // trong 1 ứng viên đã báo cáo (tránh trùng lặp).
   const candidates = [];
   for (const el of document.querySelectorAll('div, section, ul, [role="list"]')) {
+    if (isIrrelevantLandmark(el) || isHidden(el)) continue;
     const imgCount = el.querySelectorAll('img').length;
     if (imgCount < 3) continue;
-    candidates.push({ el, imgCount });
+    candidates.push({ el: narrowest(el, imgCount), imgCount });
   }
   candidates.sort((a, b) => b.imgCount - a.imgCount);
   const reported = [];

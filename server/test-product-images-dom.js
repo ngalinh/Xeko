@@ -215,4 +215,38 @@ assert.ok(diag.candidateContainers[0].describe.includes('swiper-wrapper') || dia
 delete global.document;
 diagDom.window.close();
 
+
+// Regression thật gặp trên lacoste.com: menu điều hướng ẩn (display:none)
+// nhúng nhiều <img> hơn cả gallery thật — phải loại nav/hidden trước khi
+// đếm, và phải đi xuyên lớp wrapper vô nghĩa (chỉ có 1 con mang y hệt số
+// ảnh) để báo cáo đúng khối carousel trong cùng, không phải cái bọc ngoài.
+const navDom = new JSDOM(`
+  <h1>Men's Classic Fit Polo</h1>
+  <nav style="display:none">
+    ${Array.from({ length: 22 }, (_, i) => '<img src="https://lacoste.test/nav' + i + '.jpg">').join('')}
+  </nav>
+  <section class="js-pdp-section pdp-section">
+    <div class="pdp-carousel-wrapper">
+      <div class="swiper-wrapper">
+        <div class="swiper-slide"><img src="https://lacoste.test/a.jpg"></div>
+        <div class="swiper-slide"><img src="https://lacoste.test/b.jpg"></div>
+        <div class="swiper-slide"><img src="https://lacoste.test/c.jpg"></div>
+      </div>
+    </div>
+  </section>
+`, { url: 'https://www.lacoste.com/us/lacoste/men/clothing/polos/L1212-51.html' });
+global.document = navDom.window.document;
+const navDiag = diagnoseGalleryRoots();
+assert.equal(navDiag.totalImgOnPage, 25);
+assert.ok(
+  !navDiag.candidateContainers.some(c => c.imgCount === 22),
+  'menu ẩn (display:none) chứa 22 ảnh không được tính là ứng viên gallery'
+);
+const topNav = navDiag.candidateContainers[0];
+assert.equal(topNav.imgCount, 3);
+assert.ok(topNav.describe.includes('swiper-wrapper'),
+  'phải báo cáo đúng khối swiper-wrapper bên trong, không phải lớp bọc pdp-section/pdp-carousel-wrapper rỗng nghĩa');
+delete global.document;
+navDom.window.close();
+
 console.log('Product gallery DOM regression checks passed');
