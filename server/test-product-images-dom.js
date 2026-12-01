@@ -249,4 +249,37 @@ assert.ok(topNav.describe.includes('swiper-wrapper'),
 delete global.document;
 navDom.window.close();
 
+
+// Regression thật gặp trên lacoste.com (vòng 2): sau khi loại nav ẩn, chỉ
+// còn 1 candidate là cả section 'pdp-section' lớn (gộp chung carousel +
+// thông tin khác), không tự đi xuyên xuống được vì có NHIỀU con cùng chứa
+// ảnh (không phải 1 wrapper duy nhất) — phải liệt kê breakdown con để biết
+// đúng con nào mới là carousel ảnh thật.
+const breakdownDom = new JSDOM(`
+  <h1>Men's Classic Fit Polo</h1>
+  <section class="js-pdp-section pdp-section">
+    <div class="pdp-main-info"><img src="https://lacoste.test/badge1.jpg"></div>
+    <div class="pdp-carousel js-carousel">
+      <img src="https://lacoste.test/a.jpg">
+      <img src="https://lacoste.test/b.jpg">
+      <img src="https://lacoste.test/c.jpg">
+      <img src="https://lacoste.test/d.jpg">
+    </div>
+    <div class="pdp-recommendations">
+      <img src="https://lacoste.test/rec1.jpg">
+      <img src="https://lacoste.test/rec2.jpg">
+    </div>
+  </section>
+`, { url: 'https://www.lacoste.com/us/lacoste/men/clothing/polos/L1212-51.html' });
+global.document = breakdownDom.window.document;
+const breakdownDiag = diagnoseGalleryRoots();
+assert.equal(breakdownDiag.candidateContainers.length, 1);
+const top = breakdownDiag.candidateContainers[0];
+assert.ok(top.describe.includes('pdp-section'), 'không đi xuyên được vì nhiều con cùng có ảnh, vẫn báo cáo cả khối cha');
+assert.ok(Array.isArray(top.children) && top.children.length === 3, 'phải liệt kê đủ 3 con trực tiếp có ảnh');
+assert.equal(top.children[0].imgCount, 4);
+assert.ok(top.children[0].describe.includes('pdp-carousel'), 'con có nhiều ảnh nhất (carousel thật) phải đứng đầu breakdown');
+delete global.document;
+breakdownDom.window.close();
+
 console.log('Product gallery DOM regression checks passed');

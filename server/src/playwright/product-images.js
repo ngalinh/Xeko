@@ -493,10 +493,25 @@ function diagnoseGalleryRoots() {
     reported.push(c);
   }
 
+  // narrowest() chỉ đi xuống được khi có ĐÚNG 1 con mang y hệt số ảnh — khi
+  // 1 khối (vd 'pdp-section') gom nhiều vùng khác nhau đều có ảnh (gallery +
+  // review + sản phẩm gợi ý...), không có wrapper trung gian nào để lách
+  // qua. Liệt kê breakdown các con trực tiếp của TOP 3 candidate để biết
+  // chính xác con nào mới là carousel thật, thay vì chỉ đoán cả khối cha.
+  const childBreakdown = el => [...el.children]
+    .map(k => ({ describe: describe(k), imgCount: k.querySelectorAll('img').length }))
+    .filter(k => k.imgCount >= 1)
+    .sort((a, b) => b.imgCount - a.imgCount)
+    .slice(0, 6);
+
   return {
     totalImgOnPage: document.querySelectorAll('img').length,
     knownRootMatches,
-    candidateContainers: reported.map(c => ({ describe: describe(c.el), imgCount: c.imgCount })),
+    candidateContainers: reported.map((c, i) => ({
+      describe: describe(c.el),
+      imgCount: c.imgCount,
+      children: i < 3 ? childBreakdown(c.el) : undefined,
+    })),
   };
 }
 

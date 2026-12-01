@@ -514,7 +514,10 @@ btn.addEventListener('click', async () => {
           ? 'Pattern đã biết khớp: ' + diag.knownRootMatches.map(r => r.selector + ' (' + r.count + ')').join(', ')
           : 'Không pattern nào đang có khớp trang này.',
         'Khối nghi là gallery thật:',
-        ...diag.candidateContainers.map((c, i) => '  ' + (i + 1) + '. ' + c.describe + ' — ' + c.imgCount + ' ảnh'),
+        ...diag.candidateContainers.flatMap((c, i) => [
+          '  ' + (i + 1) + '. ' + c.describe + ' — ' + c.imgCount + ' ảnh',
+          ...(Array.isArray(c.children) ? c.children.map(ch => '       - ' + ch.describe + ' — ' + ch.imgCount + ' ảnh') : []),
+        ]),
       ];
       diagEl.textContent = lines.join('\n');
       diagEl.hidden = false;
