@@ -176,7 +176,7 @@
       if (e.diag && e.diag.totalAnchors !== undefined) {
         const d = e.diag;
         const lines = [
-          'Tổng <a href>: ' + d.totalAnchors + ', có <img> bên trong: ' + d.anchorsWithImg,
+          'Tổng <a href>: ' + d.totalAnchors + ' (bỏ qua ' + (d.skippedNav || 0) + ' link trong nav/header/footer), có <img> bên trong: ' + d.anchorsWithImg,
           'Bị loại vì ảnh quá nhỏ (<150px): ' + d.rejectedTooSmall,
           'Bị loại vì link khác domain/không hợp lệ: ' + d.rejectedCrossOriginOrInvalid,
           'Bị loại vì không đọc được URL ảnh (lazy-load dùng attribute khác): ' + d.rejectedNoThumbnailUrl,

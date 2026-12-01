@@ -56,7 +56,17 @@ function extractCategoryProducts() {
   // Macy's) — bù lại bằng lọc ảnh nhỏ (icon/logo) để giảm nhiễu từ link menu,
   // social, v.v. Chỉ áp dụng khi ảnh đã tải xong (naturalWidth > 0), để không
   // loại nhầm ảnh sản phẩm thật đang lazy-load mà chưa kịp tải tới nơi.
+  //
+  // Mega-menu điều hướng (vd "Gifts for Him/Her", "Shop Now") cũng là
+  // <a><img> hợp lệ và ảnh đủ lớn — thực tế gặp trên lacoste.com: 90/90
+  // "sản phẩm" quét được đều là link trong nav, ảnh lấy từ thư mục
+  // "Navigation/push-menu...", không có giá — lấp đầy luôn giới hạn 120 kết
+  // quả trước khi tới được sản phẩm thật. Loại nav/header/footer trước,
+  // giống cách đã làm cho gallery ảnh (diagnoseGalleryRoots).
+  const isNavLandmark = el => !!el.closest('nav, header, footer, [role="navigation"]');
+
   for (const a of document.querySelectorAll('a[href]')) {
+    if (isNavLandmark(a)) continue;
     // Ảnh PHẢI nằm trong chính thẻ <a> — tín hiệu chung cho "đây là link ảnh
     // sản phẩm" trên hầu hết site, và tránh việc fallback ra card/body rộng
     // (không còn giới hạn theo "/shop/product/") vô tình vơ luôn ảnh của link
@@ -97,10 +107,12 @@ function extractCategoryProducts() {
 // data-src/data-lazy-src/srcset mà code chưa biết tới).
 function diagnoseCategoryLinks() {
   const pageHost = (() => { try { return new URL(document.baseURI).hostname; } catch { return ''; } })();
+  const isNavLandmark = el => !!el.closest('nav, header, footer, [role="navigation"]');
   const anchors = [...document.querySelectorAll('a[href]')];
-  let withImg = 0, tooSmall = 0, noThumbnailUrl = 0, crossOriginOrInvalid = 0;
+  let withImg = 0, tooSmall = 0, noThumbnailUrl = 0, crossOriginOrInvalid = 0, skippedNav = 0;
   const samples = [];
   for (const a of anchors) {
+    if (isNavLandmark(a)) { skippedNav++; continue; }
     const img = a.querySelector('.slideshow-item.active img') || a.querySelector('img');
     if (!img) continue;
     withImg++;
@@ -131,6 +143,7 @@ function diagnoseCategoryLinks() {
   }
   return {
     totalAnchors: anchors.length,
+    skippedNav,
     anchorsWithImg: withImg,
     rejectedTooSmall: tooSmall,
     rejectedCrossOriginOrInvalid: crossOriginOrInvalid,

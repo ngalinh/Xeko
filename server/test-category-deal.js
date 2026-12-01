@@ -78,13 +78,30 @@ test('JSON-LD fallback handles ItemList, malformed scripts and unsafe images', (
   dom.window.close();
 });
 
-test('diagnoseCategoryLinks: phân biệt rõ ảnh quá nhỏ, link khác origin, và URL ảnh không đọc được (lazy-load dùng attribute lạ)', () => {
-  const dom = new JSDOM(`<ul>
+test('extractCategoryProducts bỏ qua link mega-menu điều hướng (nav), không lẫn vào danh sách sản phẩm', () => {
+  const navImage = 'https://imagena1.lacoste.com/dw/image/v2/Navigation/push-menu-mob-1.jpg';
+  const dom = new JSDOM(`
+    <nav>
+      <a href="/gifts-for-him"><img src="${navImage}" width="320" height="320" alt="Gifts for Him"></a>
+    </nav>
+    <ul><li data-product-id="1"><a href="/shop/product/polo?ID=1"><img src="${image}"></a><div class="prices">$56.99</div><div class="product-description">Polo</div></li></ul>
+  `, { url: 'https://www.lacoste.com/category', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.ok(!data.products.some(p => p.title === 'Gifts for Him'), 'link mega-menu không được lẫn vào danh sách sản phẩm');
+  dom.window.close();
+});
+
+test('diagnoseCategoryLinks: phân biệt rõ ảnh quá nhỏ, link khác origin, URL ảnh không đọc được, và link nav bị bỏ qua', () => {
+  const dom = new JSDOM(`
+    <nav><a href="/gifts"><img src="${image}" width="320" height="320"></a></nav>
+    <ul>
     <li><a href="/p/1"><img src="${image}" width="20" height="20"></a></li>
     <li><a href="https://evil.test/p/2"><img src="${image}"></a></li>
     <li><a href="/p/3"><img class="js-lazy-img" data-original="${image}"></a></li>
   </ul>`, { url: 'https://www.lacoste.com/category', runScripts: 'outside-only' });
   const diag = dom.window.eval('(' + diagnoseCategoryLinks.toString() + ')()');
+  assert.equal(diag.skippedNav, 1);
   assert.equal(diag.anchorsWithImg, 3);
   assert.equal(diag.rejectedCrossOriginOrInvalid, 1);
   assert.equal(diag.rejectedNoThumbnailUrl, 1);
