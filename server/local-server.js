@@ -1371,7 +1371,7 @@ function runDealJob(fn) {
       const result = await fn();
       dealJobs.set(jobId, { status: 'done', ok: true, result, createdAt: Date.now() });
     } catch (e) {
-      dealJobs.set(jobId, { status: 'done', ok: false, error: e.message, createdAt: Date.now() });
+      dealJobs.set(jobId, { status: 'done', ok: false, error: e.message, diag: e.diag, createdAt: Date.now() });
     }
   })();
   return jobId;

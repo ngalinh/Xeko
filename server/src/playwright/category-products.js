@@ -89,4 +89,54 @@ function extractCategoryProducts() {
   const next = [...document.querySelectorAll('a[rel="next"], a[aria-label], .pagination a')].find(a => !a.matches('[aria-disabled="true"], .disabled') && (a.rel === 'next' || /^(next|next page|trang sau)$/i.test(clean(a.getAttribute('aria-label') || a.textContent))));
   return { products: [...products.values()].slice(0, 120), nextUrl: next?.href || null };
 }
-module.exports = { extractCategoryProducts };
+
+// DEBUG ONLY — does not affect which products get collected. Chạy khi
+// extractCategoryProducts() không ra sản phẩm nào, để biết chính xác bị
+// cản ở bước nào: không có <a> nào chứa <img>, ảnh bị loại vì quá nhỏ, hay
+// không tìm được URL ảnh nào hợp lệ (site dùng attribute lazy-load khác
+// data-src/data-lazy-src/srcset mà code chưa biết tới).
+function diagnoseCategoryLinks() {
+  const pageHost = (() => { try { return new URL(document.baseURI).hostname; } catch { return ''; } })();
+  const anchors = [...document.querySelectorAll('a[href]')];
+  let withImg = 0, tooSmall = 0, noThumbnailUrl = 0, crossOriginOrInvalid = 0;
+  const samples = [];
+  for (const a of anchors) {
+    const img = a.querySelector('.slideshow-item.active img') || a.querySelector('img');
+    if (!img) continue;
+    withImg++;
+    if (img.naturalWidth > 0 && (img.naturalWidth < 150 || img.naturalHeight < 150)) { tooSmall++; continue; }
+    let linkOk = false;
+    try {
+      const u = new URL(a.href, location.href);
+      linkOk = u.protocol === 'https:' && u.hostname === pageHost;
+    } catch {}
+    if (!linkOk) { crossOriginOrInvalid++; continue; }
+    const candidates = [img.currentSrc, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), img.src,
+      ...(img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)[0])];
+    const resolved = candidates.find(v => { if (!v) return false; try { return new URL(v, location.href).protocol === 'https:'; } catch { return false; } });
+    if (!resolved) {
+      noThumbnailUrl++;
+      if (samples.length < 5) {
+        samples.push({
+          href: a.href.slice(0, 120),
+          imgClass: typeof img.className === 'string' ? img.className.slice(0, 100) : '',
+          attrs: ['src', 'data-src', 'data-lazy-src', 'data-original', 'data-srcset', 'srcset', 'data-bg', 'data-background'].reduce((o, name) => {
+            const v = img.getAttribute(name);
+            if (v) o[name] = v.slice(0, 120);
+            return o;
+          }, {}),
+        });
+      }
+    }
+  }
+  return {
+    totalAnchors: anchors.length,
+    anchorsWithImg: withImg,
+    rejectedTooSmall: tooSmall,
+    rejectedCrossOriginOrInvalid: crossOriginOrInvalid,
+    rejectedNoThumbnailUrl: noThumbnailUrl,
+    samples,
+  };
+}
+
+module.exports = { extractCategoryProducts, diagnoseCategoryLinks };

@@ -16,7 +16,11 @@
       let job;
       try { job = await res.json(); } catch { continue; }
       if (job.status === 'done') {
-        if (!job.ok) throw new Error(job.error || 'Lỗi không rõ');
+        if (!job.ok) {
+          const err = new Error(job.error || 'Lỗi không rõ');
+          err.diag = job.diag;
+          throw err;
+        }
         return job.result;
       }
     }
@@ -129,7 +133,7 @@
     if (busy || downloading) return;
     const url = append ? nextUrl : $('url').value.trim();
     if (!url) return;
-    busy = true; $('error').textContent = ''; $('status').textContent = 'Đang tải danh sách và thumbnail…'; update();
+    busy = true; $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = 'Đang tải danh sách và thumbnail…'; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -141,7 +145,21 @@
       const data = await pollDealJob(start.jobId);
       if (!Array.isArray(data.products)) throw new Error('Danh sách sản phẩm không hợp lệ.');
       const incoming = data.products.filter(validProduct);
-      if (!incoming.length) throw new Error('Chưa tìm thấy sản phẩm có thumbnail.');
+      if (!incoming.length) {
+        const err = new Error('Chưa tìm thấy sản phẩm có thumbnail.');
+        // Server CÓ tìm được sản phẩm thô, nhưng bộ lọc validProduct (đòi hỏi
+        // đọc được giá) loại hết — khác hẳn nguyên nhân 'server không thấy gì'
+        // (đã có diag riêng ở nhánh job.ok=false). In mẫu vài sản phẩm thô bị
+        // loại để biết ngay là do thiếu giá hay lý do khác.
+        if (data.products.length) {
+          err.diag = {
+            rawProductsFound: data.products.length,
+            note: 'Server tìm được sản phẩm nhưng bị loại ở bước lọc phía trình duyệt (yêu cầu đọc được giá) — xem field price bên dưới có rỗng không.',
+            samples: data.products.slice(0, 5).map(p => ({ id: p.id, title: p.title, price: p.price, thumbnail: p.thumbnail })),
+          };
+        }
+        throw err;
+      }
       if (!append) { products = []; selected.clear(); visited.clear(); }
       const ids = new Set(products.map(p => p.id));
       for (const p of incoming) if (!ids.has(p.id)) { products.push(p); ids.add(p.id); selected.add(p.id); }
@@ -151,6 +169,41 @@
       $('status').textContent = 'Đã lấy ' + products.length + ' sản phẩm.' + (nextUrl ? '' : ' Không tìm thấy link trang tiếp; bạn có thể dán link trang khác để lấy tiếp.');
     } catch (e) {
       $('status').textContent = ''; $('error').textContent = e.message;
+      // Không tìm thấy sản phẩm nào trên site mới — in luôn lý do từng link bị
+      // loại (quá nhỏ, khác origin, hay không đọc được URL ảnh lazy-load) để
+      // nhân viên copy gửi lại, thay vì chỉ thấy mỗi câu lỗi chung chung.
+      const diagEl = $('diag');
+      if (e.diag && e.diag.totalAnchors !== undefined) {
+        const d = e.diag;
+        const lines = [
+          'Tổng <a href>: ' + d.totalAnchors + ', có <img> bên trong: ' + d.anchorsWithImg,
+          'Bị loại vì ảnh quá nhỏ (<150px): ' + d.rejectedTooSmall,
+          'Bị loại vì link khác domain/không hợp lệ: ' + d.rejectedCrossOriginOrInvalid,
+          'Bị loại vì không đọc được URL ảnh (lazy-load dùng attribute khác): ' + d.rejectedNoThumbnailUrl,
+        ];
+        if (Array.isArray(d.samples) && d.samples.length) {
+          lines.push('Mẫu link bị loại (xem thẻ <img> dùng attribute nào chứa URL ảnh):');
+          d.samples.forEach((s, i) => {
+            lines.push('  ' + (i + 1) + '. ' + s.href);
+            lines.push('     class="' + s.imgClass + '"');
+            lines.push('     attrs: ' + JSON.stringify(s.attrs));
+          });
+        }
+        diagEl.textContent = lines.join('\n');
+        diagEl.hidden = false;
+      } else if (e.diag && e.diag.rawProductsFound !== undefined) {
+        const d = e.diag;
+        const lines = [
+          d.note,
+          'Số sản phẩm thô tìm được: ' + d.rawProductsFound,
+          'Mẫu:',
+          ...d.samples.map((s, i) => '  ' + (i + 1) + '. ' + (s.title || s.id) + ' — price=' + JSON.stringify(s.price) + ' — ' + s.thumbnail),
+        ];
+        diagEl.textContent = lines.join('\n');
+        diagEl.hidden = false;
+      } else if (diagEl) {
+        diagEl.hidden = true; diagEl.textContent = '';
+      }
     } finally { busy = false; update(); }
   }
   $('form').addEventListener('submit', e => { e.preventDefault(); load(false); });

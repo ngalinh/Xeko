@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const { extractCategoryProducts } = require('./src/playwright/category-products');
+const { extractCategoryProducts, diagnoseCategoryLinks } = require('./src/playwright/category-products');
 const { validateCategoryUrl } = require('./src/playwright/get-category');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const image = 'https://slimages.macysassets.com/is/image/MCY/products/1.jpg';
@@ -75,6 +75,21 @@ test('JSON-LD fallback handles ItemList, malformed scripts and unsafe images', (
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
   assert.equal(data.products.length, 1);
   assert.equal(data.products[0].price, 'USD 20');
+  dom.window.close();
+});
+
+test('diagnoseCategoryLinks: phân biệt rõ ảnh quá nhỏ, link khác origin, và URL ảnh không đọc được (lazy-load dùng attribute lạ)', () => {
+  const dom = new JSDOM(`<ul>
+    <li><a href="/p/1"><img src="${image}" width="20" height="20"></a></li>
+    <li><a href="https://evil.test/p/2"><img src="${image}"></a></li>
+    <li><a href="/p/3"><img class="js-lazy-img" data-original="${image}"></a></li>
+  </ul>`, { url: 'https://www.lacoste.com/category', runScripts: 'outside-only' });
+  const diag = dom.window.eval('(' + diagnoseCategoryLinks.toString() + ')()');
+  assert.equal(diag.anchorsWithImg, 3);
+  assert.equal(diag.rejectedCrossOriginOrInvalid, 1);
+  assert.equal(diag.rejectedNoThumbnailUrl, 1);
+  assert.equal(diag.samples.length, 1);
+  assert.equal(diag.samples[0].attrs['data-original'], image);
   dom.window.close();
 });
 

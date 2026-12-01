@@ -2,7 +2,7 @@ const { firefox, webkit } = require('playwright');
 const { safeLaunch } = require('../utils/playwright-launch');
 const { parseProxy } = require('../utils/proxy');
 const logger = require('../utils/logger');
-const { extractCategoryProducts } = require('./category-products');
+const { extractCategoryProducts, diagnoseCategoryLinks } = require('./category-products');
 
 // Chặn SSRF cơ bản: chỉ nhận https, không cổng/thông tin đăng nhập trong URL,
 // từ chối hostname nội bộ/private rõ ràng. Không còn giới hạn riêng Macy's —
@@ -136,7 +136,14 @@ async function attemptGetCategory(url, engine, proxy) {
       await page.evaluate(() => window.scrollBy(0, 1200));
       await page.waitForTimeout(700);
     }
-    if (!products.size) throw new Error('Chưa tìm thấy sản phẩm có thumbnail. Trang có thể chưa tải xong, bị chặn hoặc đã đổi cấu trúc.');
+    if (!products.size) {
+      const err = new Error('Chưa tìm thấy sản phẩm có thumbnail. Trang có thể chưa tải xong, bị chặn hoặc đã đổi cấu trúc.');
+      // Không có sản phẩm nào — chụp lại NGAY tại sao từng ứng viên <a><img>
+      // bị loại (quá nhỏ, khác origin, hay không tìm được URL ảnh lazy-load)
+      // thay vì chỉ ném lỗi chung chung, để sửa đúng chỗ ngay lần đầu.
+      err.diag = await page.evaluate(diagnoseCategoryLinks).catch(() => null);
+      throw err;
+    }
     return { products: [...products.values()].slice(0, 120), nextUrl: nextUrl === url ? null : nextUrl, url };
   } finally { await browser.close(); }
 }
