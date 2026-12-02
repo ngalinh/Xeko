@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { chromium } = require('playwright');
-const { resolvePostSurface } = require('./src/playwright/fb-composer');
+const { resolvePostSurface, diagnosePostSurface } = require('./src/playwright/fb-composer');
 const source = fs.readFileSync(require.resolve('./src/playwright/post'), 'utf8');
 function extract(name) {
   const start = source.indexOf('async function ' + name + '(');
@@ -90,6 +90,30 @@ test('Facebook dialog and full-page posting flow', async t => {
       const page = await browser.newPage();
       await page.setContent(fixture('main') + '<div role="dialog"><h2>Create post</h2><div role="textbox" contenteditable="true"></div><button>Post</button></div>');
       await assert.rejects(resolvePostSurface(page, { timeout: 200 }));
+      await page.close();
+    });
+    await t.test('diagnosePostSurface reveals the REAL button accessible-name when it does not match Đăng/Post/Tiếp/Next (lỗi thật gặp: FB đổi aria-label, mắt người vẫn thấy chữ Đăng)', async () => {
+      const page = await browser.newPage();
+      await page.setContent(
+        '<div role="dialog" aria-label="Cài đặt bài viết"><h2>Cài đặt bài viết</h2>' +
+        '<button aria-label="Submit this post now">Đăng</button></div>'
+      );
+      const diag = await page.evaluate(diagnosePostSurface);
+      assert.deepEqual(diag.globalButtons, [], 'aria-label khác hẳn regex nên globalButtons phải rỗng — đúng tình huống bế tắc thật gặp');
+      assert.equal(diag.rawButtonsInDialogs.length, 1);
+      const dlg = diag.rawButtonsInDialogs[0];
+      assert.equal(dlg.dialogAriaLabel, 'Cài đặt bài viết');
+      assert.equal(dlg.buttons.length, 1);
+      assert.equal(dlg.buttons[0].text, 'Đăng');
+      assert.equal(dlg.buttons[0].ariaLabel, 'Submit this post now', 'phải lộ ra đúng aria-label thật khác với chữ hiển thị, để biết sửa regex thay vì đoán mù');
+      await page.close();
+    });
+    await t.test('diagnosePostSurface: khi nút KHỚP regex bình thường thì không cần dump raw (globalButtons đã đủ)', async () => {
+      const page = await browser.newPage();
+      await page.setContent('<div role="dialog" aria-label="Cài đặt bài viết"><h2>Cài đặt bài viết</h2><button>Đăng</button></div>');
+      const diag = await page.evaluate(diagnosePostSurface);
+      assert.equal(diag.globalButtons.length, 1);
+      assert.equal(diag.rawButtonsInDialogs, undefined);
       await page.close();
     });
     await t.test('submit that leaves the form open is not confirmed', async () => {

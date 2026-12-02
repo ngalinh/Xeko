@@ -366,6 +366,15 @@ async function _diagPostSurfaceWalk(page) {
       candidates.globalButtons.forEach(line => logger.warn(`  * ${line}`));
     } else {
       logger.warn('[resolvePostSurface][diag] Không tìm thấy nút nào khớp regex Đăng/Tiếp trên toàn trang.');
+      // Không khớp regex KHÔNG có nghĩa không có nút nào — dump raw text/
+      // aria-label thật của mọi nút trong dialog để biết Facebook có đổi
+      // tên nút hay không, thay vì đoán tiếp.
+      if (candidates.rawButtonsInDialogs && candidates.rawButtonsInDialogs.length) {
+        candidates.rawButtonsInDialogs.forEach((d, i) => {
+          logger.warn(`[resolvePostSurface][diag] Dialog [${i + 1}] aria-label="${d.dialogAriaLabel}" — ${d.buttons.length} nút hiển thị:`);
+          d.buttons.forEach(b => logger.warn(`      * ${b.describe} text="${b.text}" aria-label="${b.ariaLabel}"`));
+        });
+      }
     }
   } catch (e) {
     logger.warn(`[resolvePostSurface][diag] lỗi khi chẩn đoán: ${e.message}`);

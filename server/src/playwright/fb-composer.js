@@ -113,6 +113,24 @@ function diagnosePostSurface() {
       ? ` trongDialog aria-label="${(dlg.getAttribute('aria-label') || '').slice(0, 40)}"`
       : ' NGOÀI mọi dialog/aria-modal');
   });
+  // globalButtons rỗng (không nút nào khớp regex Đăng/Post/Tiếp/Next) không có
+  // nghĩa là KHÔNG CÓ nút nào trên màn — rất có thể Facebook đổi aria-label/
+  // text thật của nút (mắt người vẫn thấy chữ "Đăng" nhưng accessible name
+  // lại khác, vd đổi nhãn khi có mục "Quảng bá bài viết" mới). Khi globalButtons
+  // rỗng, dump RAW text/aria-label của MỌI button/[role=button] đang hiển thị
+  // trong dialog khớp tiêu đề gần nhất — để biết đúng tên nút thật thay vì
+  // đoán tiếp.
+  if (!out.globalButtons.length) {
+    const dialogs = [...document.querySelectorAll('[role="dialog"],[aria-modal="true"]')].filter(visible);
+    out.rawButtonsInDialogs = dialogs.map(dlg => ({
+      dialogAriaLabel: (dlg.getAttribute('aria-label') || '').slice(0, 60),
+      buttons: [...dlg.querySelectorAll('button, [role="button"]')].filter(visible).slice(0, 15).map(el => ({
+        describe: describe(el),
+        text: (el.textContent || '').trim().slice(0, 40),
+        ariaLabel: el.getAttribute('aria-label') || '',
+      })),
+    }));
+  }
   return out;
 }
 module.exports = { findPostSurface, resolvePostSurface, diagnosePostSurface };
