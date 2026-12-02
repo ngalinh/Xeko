@@ -155,7 +155,7 @@
           err.diag = {
             rawProductsFound: data.products.length,
             note: 'Server tìm được sản phẩm nhưng bị loại ở bước lọc phía trình duyệt (yêu cầu đọc được giá) — xem field price bên dưới có rỗng không.',
-            samples: data.products.slice(0, 5).map(p => ({ id: p.id, title: p.title, price: p.price, thumbnail: p.thumbnail })),
+            samples: data.products.slice(0, 5).map(p => ({ id: p.id, title: p.title, price: p.price, thumbnail: p.thumbnail, cardHtml: p._cardHtml || '' })),
           };
         }
         throw err;
@@ -197,7 +197,10 @@
           d.note,
           'Số sản phẩm thô tìm được: ' + d.rawProductsFound,
           'Mẫu:',
-          ...d.samples.map((s, i) => '  ' + (i + 1) + '. ' + (s.title || s.id) + ' — price=' + JSON.stringify(s.price) + ' — ' + s.thumbnail),
+          ...d.samples.flatMap((s, i) => [
+            '  ' + (i + 1) + '. ' + (s.title || s.id) + ' — price=' + JSON.stringify(s.price) + ' — ' + s.thumbnail,
+            ...(s.cardHtml ? ['       card html: ' + s.cardHtml] : []),
+          ]),
         ];
         diagEl.textContent = lines.join('\n');
         diagEl.hidden = false;

@@ -78,6 +78,22 @@ test('JSON-LD fallback handles ItemList, malformed scripts and unsafe images', (
   dom.window.close();
 });
 
+test('extractCategoryProducts: không đọc được giá thì kèm RAW html của card để biết giá thật nằm ở đâu (thực tế gặp trên lacoste.com: 62 sản phẩm thật nhưng card không có .price/.prices)', () => {
+  const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div class="pdp-link"><span>59.99 USD</span></div></li></ul>', { url: "https://www.lacoste.com/category", runScripts: "outside-only" });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '');
+  assert.ok(data.products[0]._cardHtml.includes('pdp-link'), 'phải kèm html thật của card để biết giá nằm trong class nào (vd .pdp-link ở đây), không chỉ báo chung chung price rỗng');
+  dom.window.close();
+});
+
+test('extractCategoryProducts: đọc được giá bình thường thì KHÔNG cần kèm _cardHtml (đỡ phình payload)', () => {
+  const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div class="prices">20 USD</div></li></ul>', { url: "https://www.lacoste.com/category", runScripts: "outside-only" });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products[0].price, '20 USD');
+  assert.equal(data.products[0]._cardHtml, undefined);
+  dom.window.close();
+});
 test('extractCategoryProducts bỏ qua link mega-menu điều hướng (nav), không lẫn vào danh sách sản phẩm', () => {
   const navImage = 'https://imagena1.lacoste.com/dw/image/v2/Navigation/push-menu-mob-1.jpg';
   const dom = new JSDOM(`

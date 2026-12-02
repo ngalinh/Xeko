@@ -42,7 +42,7 @@ function extractCategoryProducts() {
     if (prev && prev !== sale) out += ' · Giá gốc ' + prev;
     return out;
   }
-  function add(url, title, image, price) {
+  function add(url, title, image, price, card) {
     const link = productUrl(url);
     const thumbnail = imageUrl(image);
     if (!link || !thumbnail) return;
@@ -50,7 +50,15 @@ function extractCategoryProducts() {
     const { title: titlePart, blob } = splitTitlePriceBlob(title);
     const cleanedPrice = clean(price);
     const parsedPrice = cleanedPrice ? '' : parsePriceBlob(blob);
-    products.set(link.id, { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, price: cleanedPrice || parsedPrice || old?.price || '' });
+    const finalPrice = cleanedPrice || parsedPrice || old?.price || '';
+    const entry = { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, price: finalPrice };
+    // Không đọc được giá — kèm theo RAW html của khối card để biết giá thật
+    // (nếu có) đang nằm ở đâu/dùng class gì, thay vì đoán lại selector mù.
+    // Giữ nguyên field cũ của bản ghi trước nếu bản ghi mới này không có card
+    // (vd JSON-LD fallback gọi add() không truyền card).
+    if (!finalPrice && card) entry._cardHtml = clean(card.outerHTML || '').slice(0, 300);
+    else if (!finalPrice && old?._cardHtml) entry._cardHtml = old._cardHtml;
+    products.set(link.id, entry);
   }
   // Quét MỌI link cùng site (trước đây chỉ link chứa "/shop/product/" của
   // Macy's) — bù lại bằng lọc ảnh nhỏ (icon/logo) để giảm nhiễu từ link menu,
@@ -78,7 +86,7 @@ function extractCategoryProducts() {
     const source = [img.currentSrc, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), img.src, ...(img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)[0])].find(imageUrl);
     const title = card?.querySelector('.productDescription, .product-description, [data-testid="product-title"], .product-name');
     const price = card?.querySelector('.prices, .price, .product-price, [data-testid="product-price"]');
-    add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, price?.textContent);
+    add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, price?.textContent, card);
   }
   function visit(node) {
     if (!node || typeof node !== 'object') return;
