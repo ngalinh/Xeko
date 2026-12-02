@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function setup({ failResolve = false, cancelAfterResolve = false } = {}) {
+function setup({ failResolve = false, cancelAfterResolve = false, closeAfterMs = 0, postUrl = null } = {}) {
   const source = fs.readFileSync(require.resolve('./src/playwright/post'), 'utf8');
   const start = source.indexOf('async function submitPost(');
   const end = source.indexOf('\n}\n', start) + 2;
@@ -18,12 +18,15 @@ function setup({ failResolve = false, cancelAfterResolve = false } = {}) {
         waitFor: async options => { waits.push(options); }
       };
     },
-    waitFor: async () => {}
+    waitFor: async ({ timeout }) => {
+      if (closeAfterMs > timeout) throw new Error('close timeout');
+    }
   };
   const context = {
     verifyImagesBeforeSubmit: async () => {},
-    listenForPostUrl: () => ({ arm() {}, promise: Promise.resolve(null) }),
+    listenForPostUrl: () => ({ arm() {}, promise: Promise.resolve(postUrl) }),
     resolvePostSurface: async (_page, options) => {
+      if (stage >= 2) throw new Error('composer already submitted');
       if (failResolve) { cancelled = true; throw new Error('surface timeout'); }
       if (cancelAfterResolve) cancelled = true;
       if (options.timeout) waits.push(options);
@@ -32,11 +35,12 @@ function setup({ failResolve = false, cancelAfterResolve = false } = {}) {
     _diagPostSurfaceWalk: async () => { diagnostics++; },
     saveDebugShot: async (_page, prefix) => prefix + '-fixture.png',
     logger: { info() {}, warn: message => warnings.push(message) },
-    randomDelay: async () => {}
+    randomDelay: async () => {},
+    path: require('node:path'), __dirname: require('node:path').join(__dirname, 'src/playwright')
   };
   vm.createContext(context);
   vm.runInContext(source.slice(start, end), context);
-  const page = { evaluate: async () => {}, keyboard: { press: async () => {} } };
+  const page = { screenshot: async () => {}, evaluate: async () => {}, keyboard: { press: async () => {} } };
   return { run: () => context.submitPost(page, () => cancelled), clicks, waits, warnings,
     diagnostics: () => diagnostics };
 }
@@ -68,4 +72,29 @@ test('stop received during surface resolution prevents the next click', async ()
   const api = setup({ cancelAfterResolve: true });
   assert.equal((await api.run()).cancelled, true);
   assert.deepEqual(api.clicks, []);
+});
+
+
+test('composer closes after the old five-second window: succeeds without resolving or posting again', async () => {
+  const api = setup({ closeAfterMs: 8000 });
+  assert.equal((await api.run()).success, true);
+  assert.deepEqual(api.clicks, ['Tiếp', 'Đăng']);
+  assert.equal(api.diagnostics(), 0);
+});
+
+test('GraphQL confirmation is checked even when the composer stays visible', async () => {
+  const postUrl = 'https://www.facebook.com/test/posts/123';
+  const api = setup({ closeAfterMs: Infinity, postUrl });
+  const result = await api.run();
+  assert.equal(result.success, true);
+  assert.equal(result.postUrl, postUrl);
+  assert.deepEqual(api.clicks, ['Tiếp', 'Đăng']);
+  assert.equal(api.diagnostics(), 0);
+});
+
+test('no closure or GraphQL confirmation remains unsuccessful without another submit', async () => {
+  const api = setup({ closeAfterMs: Infinity });
+  assert.equal((await api.run()).success, false);
+  assert.deepEqual(api.clicks, ['Tiếp', 'Đăng']);
+  assert.equal(api.diagnostics(), 0);
 });

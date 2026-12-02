@@ -1142,9 +1142,12 @@ async function submitPost(page, shouldCancel = null) {
     // mới bắt đầu đếm timeout listener (không phải từ lúc mở composer — bài cá nhân
     // qua 2 màn, đếm sớm sẽ hết giờ trước khi đăng xong → mất link).
     listener.arm();
-    const closed = await surface.waitFor({ state: 'hidden', timeout: 5000 }).then(() => true).catch(() => false);
-    if (closed) { success = true; break; }
-    await randomDelay(600, 1000);
+    // Sau submit chỉ chờ xác nhận, không resolve/click lại: composer có thể
+    // đóng chậm sau khi Facebook đã nhận bài. Resolve lại sẽ báo lỗi giả
+    // hoặc bấm Đăng lần nữa khi phản hồi còn đang xử lý.
+    const closed = await surface.waitFor({ state: 'hidden', timeout: 25000 }).then(() => true).catch(() => false);
+    success = closed;
+    break;
   }
 
   // postUrl bắt được = bài ĐÃ được tạo, kể cả khi phát hiện đóng composer chập chờn.
