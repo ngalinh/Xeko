@@ -61,6 +61,25 @@ function findPostSurface({ token, requireEditor }) {
       !candidates.some(other => other !== root && root.contains(other)));
   }
 
+  // Legacy settings can put the heading in an inner dialog and the action
+  // footer in its enclosing dialog. Keep this fallback inside that modal;
+  // never select a document-wide Post button or a sibling chat dialog.
+  if (!requireEditor && unique.length === 0) {
+    const settings = headings.filter(h => /^(Cài đặt bài viết|Post settings)$/i.test((h.textContent || '').trim()));
+    const enclosing = [];
+    for (const heading of settings) {
+      const inner = heading.closest('[role="dialog"],[aria-modal="true"]');
+      if (!inner) continue;
+      for (let root = inner.parentElement; root && root !== document.body; root = root.parentElement) {
+        if (root.matches('[role="main"],main')) break;
+        if (!root.matches('[role="dialog"],[aria-modal="true"]')) continue;
+        if (visible(root) && buttons(root).length === 1 && editors(root).length === 0) enclosing.push(root);
+        break;
+      }
+    }
+    unique = [...new Set(enclosing)];
+  }
+
   if (unique.length !== 1) return false;
   unique[0].setAttribute('data-xeko-post-surface', token);
   return true;
