@@ -1079,9 +1079,20 @@ async function submitPost(page, shouldCancel = null) {
     } catch (e) {
       // resolvePostSurface tự chờ/poll bên trong suốt timeout rồi mới timeout —
       // lặp lại ở đây vô ích (DOM không đổi), coi như thất bại hẳn ngay.
+      //
+      // KHÔNG được set cancelled:true ở đây — đây là lỗi KHÔNG tìm thấy
+      // composer (vd sau khi bấm "Tiếp", màn "Cài đặt bài viết" không hiện
+      // ra kịp/đổi cấu trúc), hoàn toàn khác người dùng bấm "Dừng" (được check
+      // riêng bằng shouldCancel() ở khối ngay dưới). Trước đây gộp chung cờ này
+      // khiến lỗi thật bị NUỐT MẤT: postToPersonal/postToGroup/... thấy
+      // cancelled=true liền ghi đè thành "Đã dừng theo yêu cầu người dùng" (sai
+      // sự thật) + bỏ qua bước chờ ổn định trước khi đóng tab (đóng tab NGAY) +
+      // _doLog ở index.js SKIP hẳn việc ghi DB vì tưởng đã có endpoint /cancel
+      // ghi "Đã dừng" từ trước — kết quả: dòng kẹt mãi ở "Đang đăng", không
+      // bao giờ chuyển sang Failed/Cần kiểm tra, mất luôn log lỗi thật.
       logger.warn(`submitPost: ${e.message}`);
       await _diagPostSurfaceWalk(page);
-      return { success: false, cancelled: true, error: e.message };
+      return { success: false, error: e.message };
     }
 
     // Kiểm tra "⏹ Dừng" NGAY SAU KHI resolve xong, TRƯỚC mỗi lần bấm — QUAN TRỌNG

@@ -48,9 +48,12 @@ test('personal submit moves from Next to Post without a dialog-only wait', async
   assert.ok(api.waits.every(options => options.timeout === 4000));
 });
 
-test('surface failure records reason and diagnostics', async () => {
+test('surface failure is a real error, NOT a fake cancellation (lỗi gộp nhầm "cancelled" từng khiến dòng kẹt mãi "Đang đăng" và mất log lỗi thật)', async () => {
   const api = setup({ failResolve: true });
-  assert.equal((await api.run()).cancelled, true);
+  const result = await api.run();
+  assert.equal(result.success, false);
+  assert.equal(result.cancelled, undefined);
+  assert.match(result.error, /surface timeout/);
   assert.equal(api.diagnostics(), 1);
   assert.match(api.warnings[0], /surface timeout/);
   assert.deepEqual(api.clicks, []);
