@@ -30,6 +30,7 @@ function setup({ failResolve = false, cancelAfterResolve = false } = {}) {
       return surface;
     },
     _diagPostSurfaceWalk: async () => { diagnostics++; },
+    saveDebugShot: async (_page, prefix) => prefix + '-fixture.png',
     logger: { info() {}, warn: message => warnings.push(message) },
     randomDelay: async () => {}
   };
@@ -54,6 +55,10 @@ test('surface failure is a real error, NOT a fake cancellation (lỗi gộp nh�
   assert.equal(result.success, false);
   assert.equal(result.cancelled, undefined);
   assert.match(result.error, /surface timeout/);
+  // Phải có screenshot THẬT — thiếu nó thì nút "Xem ảnh lỗi" trên Dashboard
+  // fallback về tên file giả không ứng với file nào có thật (đúng lỗi thật
+  // gặp: "Không tải được ảnh lỗi").
+  assert.equal(result.screenshot, 'debug-surface-failed-fixture.png');
   assert.equal(api.diagnostics(), 1);
   assert.match(api.warnings[0], /surface timeout/);
   assert.deepEqual(api.clicks, []);

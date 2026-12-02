@@ -1101,7 +1101,12 @@ async function submitPost(page, shouldCancel = null) {
       // bao giờ chuyển sang Failed/Cần kiểm tra, mất luôn log lỗi thật.
       logger.warn(`submitPost: ${e.message}`);
       await _diagPostSurfaceWalk(page);
-      return { success: false, error: e.message };
+      // Chụp màn hình THẬT lúc lỗi — thiếu bước này, hint lỗi ở postToPersonal/
+      // postToGroup/... phải fallback về tên file giả 'debug-failed.png' (không
+      // ứng với file nào có thật) khiến nút "Xem ảnh lỗi" trên Dashboard báo
+      // "Không tải được ảnh lỗi" dù log vẫn ghi đúng tên file đó.
+      const shot = await saveDebugShot(page, 'debug-surface-failed');
+      return { success: false, error: e.message, screenshot: shot };
     }
 
     // Kiểm tra "⏹ Dừng" NGAY SAU KHI resolve xong, TRƯỚC mỗi lần bấm — QUAN TRỌNG
