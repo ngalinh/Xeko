@@ -352,12 +352,11 @@ async function _diagComposerNotFound(page) {
 async function _diagPostSurfaceWalk(page) {
   try {
     const candidates = await page.evaluate(diagnosePostSurface);
-    if (!candidates.length) {
+    if (!candidates.headings.length) {
       logger.warn('[resolvePostSurface][diag] Không có heading nào khớp tiêu đề composer.');
-      return;
     }
-    logger.warn(`[resolvePostSurface][diag] ${candidates.length} heading khớp tiêu đề:`);
-    candidates.forEach((c, i) => {
+    logger.warn(`[resolvePostSurface][diag] ${candidates.headings.length} heading khớp tiêu đề:`);
+    candidates.headings.forEach((c, i) => {
       logger.warn(`  [${i + 1}] heading=${c.headingTag} text="${c.headingText}" qualified=${c.qualified || 'KHÔNG (hết root trước khi đạt điều kiện)'}`);
       c.trace.forEach(line => logger.warn(`      -> ${line}`));
     });
@@ -1084,10 +1083,10 @@ async function submitPost(page, shouldCancel = null) {
   for (let i = 0; i < 6; i++) {
     let surface;
     try {
-      surface = await resolvePostSurface(page, { requireEditor: false, timeout: 4000 });
+      surface = await resolvePostSurface(page, { requireEditor: false, timeout: 15000 });
     } catch (e) {
-      // resolvePostSurface tự chờ/poll bên trong suốt timeout rồi mới timeout —
-      // lặp lại ở đây vô ích (DOM không đổi), coi như thất bại hẳn ngay.
+      // Cho phép màn kế tiếp tải tối đa 15 giây, không giả định DOM ngừng
+      // thay đổi sau 4 giây. Hết hạn vẫn trả lỗi thật kèm chẩn đoán.
       //
       // KHÔNG được set cancelled:true ở đây — đây là lỗi KHÔNG tìm thấy
       // composer (vd sau khi bấm "Tiếp", màn "Cài đặt bài viết" không hiện

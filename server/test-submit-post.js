@@ -46,7 +46,7 @@ test('personal submit moves from Next to Post without a dialog-only wait', async
   assert.equal((await api.run()).success, true);
   assert.deepEqual(api.clicks, ['Tiếp', 'Đăng']);
   assert.equal(api.waits.length, 2);
-  assert.ok(api.waits.every(options => options.timeout === 4000));
+  assert.ok(api.waits.every(options => options.timeout === 15000));
 });
 
 test('surface failure is a real error, NOT a fake cancellation (lỗi gộp nhầm "cancelled" từng khiến dòng kẹt mãi "Đang đăng" và mất log lỗi thật)', async () => {

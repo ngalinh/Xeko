@@ -86,7 +86,7 @@ function diagnosePostSurface() {
   const describe = el => el.tagName +
     (el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : '') +
     (el.getAttribute('aria-label') ? ` aria-label="${el.getAttribute('aria-label').slice(0, 40)}"` : '');
-  const out = [];
+  const out = { headings: [] };
   for (const heading of document.querySelectorAll('h1,h2,h3,h4,[role="heading"],span')) {
     const text = (heading.textContent || '').trim();
     if (!visible(heading) || !title.test(text)) continue;
@@ -102,7 +102,7 @@ function diagnosePostSurface() {
         break;
       }
     }
-    out.push({ headingText: text.slice(0, 60), headingTag: describe(heading), qualified, trace: trace.slice(0, 12) });
+    out.headings.push({ headingText: text.slice(0, 60), headingTag: describe(heading), qualified, trace: trace.slice(0, 12) });
   }
   // Nút Đăng/Tiếp khớp regex có thể nằm NGOÀI dialog đã khớp tiêu đề (vd FB
   // render action-bar như layer riêng, không phải con của dialog nội dung) —
