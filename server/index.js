@@ -500,6 +500,28 @@ const jobProfileMap = new Map();
 // profile, cùng cơ chế owner_email ở post_logs (job all/allgroup không có DB row).
 const jobOwnerMap = new Map();
 
+// Chrome của máy đăng bài có thể bị đóng/crash GIỮA LÚC Playwright đang await
+// (vd page.goto/page.click) — CDP không phải lúc nào cũng reject ngay, có thể
+// treo vô thời hạn. executePost() treo mãi → postJobs giữ status='pending' mãi
+// → markTimedOutPending() (post-logger.js, quét mỗi 10 phút) coi job này vẫn
+// "còn sống" nên KHÔNG BAO GIỜ đánh dấu "Cần kiểm tra" được (đúng lỗi thật gặp:
+// dòng kẹt mãi ở "Đang đăng"), và vì post-queue.js serialize theo profile, job
+// treo còn chặn LUÔN mọi bài đăng sau của profile đó. Đặt trần thời gian cứng
+// quanh executePost() để promise LUÔN settle, bất kể Playwright có treo hay
+// không — bài gốc vẫn có thể tiếp tục chạy ngầm (không hủy được browser đang
+// treo), nhưng hàng đợi và trạng thái DB không còn bị kẹt theo.
+function withJobTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(
+      `Timeout - quá ${Math.round(ms / 60000)} phút không có phản hồi từ máy đăng bài (${label}). Trình duyệt có thể đã bị đóng/treo giữa chừng — kiểm tra Facebook thủ công trước khi đăng lại để tránh trùng bài.`
+    )), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+const SINGLE_POST_TIMEOUT_MS = 10 * 60 * 1000; // 1 kênh: vài phút là cùng, 10 phút đã rất dư.
+const MULTI_POST_TIMEOUT_MS = 45 * 60 * 1000; // "Đăng tất cả"/"tất cả Group": nhiều kênh, có delay giữa mỗi kênh.
+
 function createJob() {
   const id = crypto.randomBytes(8).toString('hex');
   postJobs.set(id, { status: 'pending', createdAt: Date.now() });
@@ -709,7 +731,7 @@ async function executePost({ profile, profileDisplayName, message, target, group
 async function runRetry(record) {
   const a = record.args || {};
   logger.info(`[retry] đăng lại post_log=${record.postLogId} (lần ${record.attempt}) — target=${a.target}, ảnh=${(record.imagePaths || []).length}`);
-  return executePost({
+  return withJobTimeout(executePost({
     profile: a.profile,
     profileDisplayName: a.profileDisplayName,
     message: a.message,
@@ -723,7 +745,7 @@ async function runRetry(record) {
     pendingLogId: record.postLogId,
     jobId: null,
     _retryAttempt: record.attempt,
-  });
+  }), SINGLE_POST_TIMEOUT_MS, 'retry');
 }
 
 // Dang bai (async job)
@@ -821,8 +843,10 @@ app.post('/api/post', upload.array('images', 20), async (req, res) => {
       }
       const tStart = Date.now();
       logger.info(`[job ${jobId}] start (waited ${tStart - tQueued}ms in queue) — profile=${profile || '(active)'}, target=${targetDesc}`);
-      return executePost({ profile, profileDisplayName, message, target, groupId, groupKeywords, imagePaths, imageUrls, batchId, pendingLogId, jobId, website })
-        .finally(() => logger.info(`[job ${jobId}] done in ${Date.now() - tStart}ms`));
+      return withJobTimeout(
+        executePost({ profile, profileDisplayName, message, target, groupId, groupKeywords, imagePaths, imageUrls, batchId, pendingLogId, jobId, website }),
+        SINGLE_POST_TIMEOUT_MS, 'single target',
+      ).finally(() => logger.info(`[job ${jobId}] done in ${Date.now() - tStart}ms`));
     }, _gateProfileKey)
       .then(result => setJobResult(jobId, result))
       .catch(error => {
@@ -848,8 +872,10 @@ app.post('/api/post', upload.array('images', 20), async (req, res) => {
   queuePost(() => {
     const tStart = Date.now();
     logger.info(`[job ${jobId}] start (waited ${tStart - tQueued}ms in queue) — profile=${profile || '(active)'}, target=${targetDesc}`);
-    return executePost({ profile, profileDisplayName, message, target, groupId, groupKeywords, imagePaths, imageUrls, batchId, jobId, website })
-      .finally(() => logger.info(`[job ${jobId}] done in ${Date.now() - tStart}ms`));
+    return withJobTimeout(
+      executePost({ profile, profileDisplayName, message, target, groupId, groupKeywords, imagePaths, imageUrls, batchId, jobId, website }),
+      MULTI_POST_TIMEOUT_MS, 'multi target: ' + target,
+    ).finally(() => logger.info(`[job ${jobId}] done in ${Date.now() - tStart}ms`));
   }, _gateProfileKey)
     .then(result => setJobResult(jobId, result))
     .catch(error => {
