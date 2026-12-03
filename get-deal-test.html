@@ -12,8 +12,14 @@
           <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="all" id="deal-all-colors" data-deal-id="all-colors"> Tất cả color còn hàng</label>
         </div>
       </div>
-      <button id="deal-go" data-deal-id="go">Lấy deal</button>
+      <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
     </div>
+      <div class="deal-post-target-row">
+        <label class="field-label">Đăng từ profile<select id="deal-post-profile" data-deal-id="post-profile"><option value="">— Chọn profile —</option></select></label>
+        <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn profile trước</div></div></div>
+      </div>
+    <button type="button" data-deal-id="quick-post">Lấy và đăng bài</button>
+    <p class="hint">Tự lấy ảnh theo lựa chọn màu, AI viết caption và đăng ngay tới các nơi đã chọn (tối đa 20 ảnh). Giữ trang mở đến khi gửi xong.</p>
     <div class="status" role="status" aria-live="polite" id="deal-status" data-deal-id="status"></div>
     <div class="error" role="alert" id="deal-error" data-deal-id="error"></div>
     <section data-deal-id="product-info" class="deal-product-info" hidden>
@@ -33,23 +39,43 @@
       </div>
     </section>
     <section class="images-section" data-deal-id="images-section" hidden>
-      <div class="field-label">Hình ảnh sản phẩm</div>
-      <p id="deal-images-status" data-deal-id="images-status" class="status"></p>
-      <div class="images-toolbar" data-deal-id="images-toolbar" hidden>
-        <input type="checkbox" data-deal-id="images-select-all" aria-label="Chọn tất cả ảnh" title="Chọn / bỏ chọn tất cả ảnh">
-        <span class="images-selected-count" data-deal-id="images-selected-count"></span>
-        <button type="button" data-deal-id="images-download-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 19h16"/></svg> Download all</button>
+      <div class="images-header">
+        <div class="field-label">Hình ảnh sản phẩm</div>
+        <div class="images-toolbar" data-deal-id="images-toolbar" hidden>
+          <label class="images-select-pill">
+            <input type="checkbox" data-deal-id="images-select-all" aria-label="Chọn tất cả ảnh" title="Chọn / bỏ chọn tất cả ảnh">
+            <span class="images-selected-count" data-deal-id="images-selected-count"></span>
+          </label>
+          <button type="button" data-deal-id="images-download-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 19h16"/></svg> Download all</button>
+        </div>
       </div>
+      <p id="deal-images-status" data-deal-id="images-status" class="status"></p>
+      <pre id="deal-gallery-diag" data-deal-id="gallery-diag" hidden style="white-space:pre-wrap; font-size:11px; color:#6b7280; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:8px 10px; margin-top:6px; max-height:200px; overflow:auto;"></pre>
       <div id="deal-images" data-deal-id="images" class="product-images"></div>
     </section>
     <section id="deal-draft-panel" data-deal-id="draft-panel" hidden>
-      <div class="deal-content-grid">
-        <label class="field-label">Nội dung<textarea id="deal-draft-description" data-deal-id="draft-description" rows="4" placeholder="Nhập thông tin hoặc yêu cầu để AI viết nội dung"></textarea></label>
-        <label class="field-label">Lựa chọn phong cách<select id="deal-draft-style" data-deal-id="draft-style"><option value="short">Ngắn gọn</option><option value="detailed">Chi tiết</option><option value="story">Kể chuyện</option></select></label>
+      <label class="field-label">Nội dung<div style="position:relative; display:flex;"><textarea id="deal-draft-description" data-deal-id="draft-description" rows="4" placeholder="Nhập thông tin hoặc yêu cầu để AI viết nội dung" style="flex:1;"></textarea><button type="button" id="dealAiSuggest" data-deal-id="ai-suggest" class="ai-badge-btn" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button></div></label>
+      <div id="deal-ai-panel" data-deal-id="ai-panel" class="deal-ai-panel" hidden>
+        <div data-deal-id="ai-styles" class="deal-ai-styles">
+          <button type="button" class="deal-ai-style active" data-style="short"><span class="chip-icon">⚡</span><span class="chip-label">Ngắn gọn</span></button>
+          <button type="button" class="deal-ai-style" data-style="detailed"><span class="chip-icon">📖</span><span class="chip-label">Chi tiết</span></button>
+          <button type="button" class="deal-ai-style" data-style="story"><span class="chip-icon">✨</span><span class="chip-label">Kể chuyện</span></button>
+          <button type="button" class="deal-ai-style" data-style="promo"><span class="chip-icon">🔥</span><span class="chip-label">Quảng cáo</span></button>
+          <button type="button" class="deal-ai-style" data-style="viral"><span class="chip-icon">🚀</span><span class="chip-label">Viral</span></button>
+        </div>
+        <div data-deal-id="ai-result" class="deal-ai-result loading">Chọn phong cách và nhấn tạo content...</div>
+        <div class="deal-ai-actions">
+          <button type="button" data-deal-id="ai-retry" class="deal-ai-retry" title="Tạo lại">↻</button>
+          <button type="button" data-deal-id="ai-apply" class="deal-ai-apply" disabled>Dùng nội dung này</button>
+        </div>
       </div>
       <button id="deal-create-draft" data-deal-id="create-draft" type="button">Tạo nội dung</button>
       <div id="deal-draft-status" data-deal-id="draft-status" class="status" role="status"></div>
       <a id="deal-draft-library" data-deal-id="draft-library" hidden>Mở bản nháp vừa tạo để duyệt</a>
+      <button type="button" id="deal-use-for-post" data-deal-id="use-for-post" hidden title="Chuyển nội dung + ảnh sang tab Đăng bài để chọn kênh và gửi"
+        style="padding:9px 18px; background:#D1FAE5; color:#065F46; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; margin-top:14px; margin-left:10px;">
+        Dùng để đăng bài
+      </button>
     </section>
 
     <details class="deal-options"><summary>Cài đặt (proxy, trình duyệt &amp; kiểm tra)</summary><label class="field-label" for="deal-proxy">Proxy (tuỳ chọn)</label><input type="text" id="deal-proxy" data-deal-id="proxy" placeholder="(tuy chon) proxy: user:pass@host:port" style="margin-top:8px;">

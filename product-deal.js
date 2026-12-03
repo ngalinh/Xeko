@@ -8,6 +8,115 @@ const btn = $('go');
 let currentDeal = null;
 let currentDownloads = []; // hàm tải từng ảnh, dùng lại cho nút "Tải tất cả ảnh"
 
+// Quick posting captures destinations before asynchronous work and never retries a POST.
+let _quickPosting = false;
+const quickPostBtn = $('quick-post');
+let _quickSubmittedUrl = '';
+$('url').addEventListener('input', () => {
+  if (!quickPostBtn || _quickPosting) return;
+  quickPostBtn.disabled = !!_quickSubmittedUrl && $('url').value.trim() === _quickSubmittedUrl;
+  if (!quickPostBtn.disabled) quickPostBtn.textContent = 'Lấy và đăng bài';
+});
+function quickPostTargets(profile, selected) {
+  const cfg = (_dealChannelsData.profileChannels || {})[profile] || {};
+  const targets = [];
+  for (const ch of selected) {
+    if (ch.type === 'personal') targets.push({ label: 'Profile', path: '/api/post', fields: { target: 'personal', profile } });
+    else if (ch.type === 'group' || ch.type === 'page') {
+      const groups = ch.type === 'group'
+        ? (_dealChannelsData.fbGroups || []).filter(g => (cfg.fbGroups || []).includes(g.key) && ((g.category || '').trim() || 'Chưa phân loại') === ch.category)
+        : (_dealChannelsData.fbPages || []).filter(g => (cfg.fbPages || []).includes(g.key) && g.key === ch.key);
+      if (!groups.length || groups.some(g => !g.id)) throw new Error('Nơi đăng Facebook không còn hợp lệ. Hãy tải lại danh sách kênh.');
+      for (const g of groups) targets.push({ label: g.name || g.id, path: '/api/post', fields: { target: ch.type, groupId: g.id, profile } });
+    } else if (ch.type === 'zalo') {
+      const g = (_dealChannelsData.zaloGroups || []).find(g => g.key === ch.key && (cfg.zaloGroups || []).includes(g.key));
+      if (!g || !cfg.zaloAccount) throw new Error('Chưa cấu hình tài khoản/nhóm Zalo cho profile này.');
+      targets.push({ label: g.name, path: '/api/zalo/post', fields: { zaloAccountName: cfg.zaloAccount, groupName: g.name } });
+    } else if (ch.type === 'instagram') {
+      targets.push({ label: ch.label, path: '/api/post-instagram', fields: { profile: ch.key, profileName: ch.label } });
+    } else throw new Error('Nơi đăng không được hỗ trợ.');
+  }
+  return targets;
+}
+if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
+  if (_quickPosting || btn.disabled) return;
+  let submissionStarted = false;
+  try {
+    const profile = $('post-profile').value;
+    const website = $('url').value.trim();
+    if (!website || !profile || !_dealSelectedChannels.length) throw new Error('Nhập link, chọn profile và ít nhất một nơi đăng trước.');
+    const targets = quickPostTargets(profile, _dealSelectedChannels);
+    const profileName = $('post-profile').selectedOptions[0].textContent;
+    _quickPosting = true;
+    quickPostBtn.disabled = true;
+    root.inert = true;
+    if (!await fetchDeal()) return;
+    // Use every extracted product image, never silently truncate to the UI's first 20.
+    const urls = [...new Set(currentDeal.images)];
+    if (!urls.length || urls.length > 20) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–20 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
+    const title = $('draft-title').value.trim();
+    if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
+    setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
+    const images = [];
+    for (const url of urls) {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (!response.ok) throw new Error('Không tải được đủ ảnh (HTTP ' + response.status + '). Chưa đăng bài.');
+      const blob = await response.blob();
+      if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Ảnh tải về không hợp lệ. Chưa đăng bài.');
+      images.push(blob);
+    }
+    root.querySelectorAll('.draft-image').forEach(cb => { cb.checked = true; });
+    updateSelectedCount();
+    setStatus('AI đang viết caption theo ảnh và tên sản phẩm…');
+    const aiForm = new FormData();
+    images.slice(0, 5).forEach((blob, i) => aiForm.append('images', blob, 'product-' + i + '.jpg'));
+    aiForm.append('productName', title);
+    aiForm.append('style', _dealAiStyle);
+    const aiResponse = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', body: aiForm });
+    const aiData = await aiResponse.json();
+    if (!aiResponse.ok) throw new Error(aiData.error || 'AI không tạo được caption.');
+    const message = typeof aiData.suggestions?.[0] === 'string' ? aiData.suggestions[0].trim() : '';
+    if (!message) throw new Error('AI trả caption trống. Chưa đăng bài.');
+    $('draft-description').value = message;
+    const batchId = crypto.randomUUID();
+    const results = [];
+    for (const target of targets) {
+      setStatus('Đang gửi yêu cầu tới ' + target.label + '…');
+      const form = new FormData();
+      for (const [key, value] of Object.entries(target.fields)) form.append(key, value);
+      form.append('profileDisplayName', profileName);
+      form.append('message', message);
+      form.append('website', website);
+      form.append('batchId', batchId);
+      images.forEach((blob, i) => form.append('images', blob, 'product-' + i + '.jpg'));
+      submissionStarted = true;
+      _quickSubmittedUrl = website;
+      try {
+        const response = await fetch(BASE_URL + target.path, { method: 'POST', body: form });
+        const data = await response.json();
+        if (!response.ok || data.error || data.success === false) throw new Error(data.error || 'Server không xác nhận yêu cầu');
+        if (!data.jobId && !data.success) throw new Error('Phản hồi chưa xác định');
+        results.push(target.label + ': ' + (data.jobId ? 'đã gửi yêu cầu, đang xử lý' : 'server báo thành công'));
+      } catch (error) {
+        results.push(target.label + ': chưa xác nhận — ' + error.message);
+        // Stop on ambiguous delivery; do not risk resubmitting or hiding a partial batch.
+        results.push('Đã dừng gửi các nơi còn lại. Kiểm tra Dashboard và bài thực tế trước khi thử lại.');
+        break;
+      }
+    }
+    setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
+    quickPostBtn.textContent = 'Đã gửi lượt đăng — kiểm tra Dashboard';
+  } catch (error) {
+    setError(error.message);
+    setStatus('Đã dừng đăng nhanh.');
+  } finally {
+    _quickPosting = false;
+    root.inert = false;
+    // A new explicit page load is needed after submission, including network uncertainty.
+    quickPostBtn.disabled = submissionStarted;
+  }
+});
+
 // ===== Chọn trước profile + nơi đăng (tuỳ chọn) =====
 // Chỉ ảnh hưởng tới nút "Dùng để đăng bài": nếu để trống thì hành vi y hệt
 // trước giờ (qua tab Đăng bài rồi tự chọn kênh). Dữ liệu kênh lấy từ cùng
@@ -424,7 +533,8 @@ $('proxy').addEventListener('input', () => {
   } catch {}
 });
 
-btn.addEventListener('click', async () => {
+btn.addEventListener('click', () => { if (!_quickPosting) fetchDeal(); });
+async function fetchDeal() {
   const url = $('url').value.trim();
   if (!url) { setError('Chưa nhập link'); return; }
 
@@ -662,6 +772,7 @@ btn.addEventListener('click', async () => {
       img.src = BASE_URL + '/api/get-deal-image?file=' + encodeURIComponent(data.screenshotFile);
       $('shot').append(img);
     }
+    return true;
   } catch (e) {
     setStatus('');
     setError('❌ ' + e.message);
@@ -670,7 +781,7 @@ btn.addEventListener('click', async () => {
     btn.disabled = false;
     $('engines').disabled = false;
   }
-});
+}
 $('images-select-all').addEventListener('change', (event) => {
   root.querySelectorAll('.draft-image').forEach(cb => { cb.checked = event.target.checked; });
   updateSelectedCount();

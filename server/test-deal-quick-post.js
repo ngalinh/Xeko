@@ -1,0 +1,77 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { JSDOM } = require('jsdom');
+const path = require('node:path');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+async function fixture(options = {}) {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.AbortSignal = AbortSignal;
+  const calls = [];
+  const images = Array.from({ length: options.count || 3 }, (_, i) => 'https://cdn.example/' + i + '.jpg');
+  const reply = data => ({ ok: true, json: async () => data });
+  w.fetch = async (url, opts = {}) => {
+    calls.push({ url, body: opts.body });
+    if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
+    if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: ['g'], fbPages: ['p'], zaloGroups: ['z'], zaloAccount: 'Zalo A', instagram: [] } }, fbGroups: [{ key: 'g', id: '123', name: 'Group', category: 'Deals' }], fbPages: [{ key: 'p', id: '456', name: 'Page' }], zaloGroups: [{ key: 'z', name: 'Zalo group' }] });
+    if (url.includes('/api/deal-history')) return reply([]);
+    if (url.endsWith('/api/get-deal')) return reply({ jobId: 'extract' });
+    if (url.includes('/api/deal-job/')) return reply({ status: 'done', ok: true, result: { images, debug: { pageTitle: 'Product' } } });
+    if (url.startsWith('https://cdn.example/')) return { ok: !options.badImage, status: 403, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
+    if (url.endsWith('/api/ai/suggest')) return reply({ suggestions: options.emptyAi ? [] : ['Caption sản phẩm'] });
+    if (url.endsWith('/api/post') || url.endsWith('/api/zalo/post')) {
+      if (options.networkError) throw new Error('Network lost');
+      return reply({ jobId: 'post-job' });
+    }
+    throw new Error('Unexpected ' + url);
+  };
+  w.eval(read('product-deal.js'));
+  await tick();
+  const get = id => w.document.querySelector('[data-deal-id="' + id + '"]');
+  get('url').value = 'https://shop.example/product';
+  get('post-profile').value = 'chosen';
+  get('post-profile').dispatchEvent(new w.Event('change'));
+  const boxes = get('post-target-list').querySelectorAll('input');
+  for (const box of options.allTargets ? boxes : [boxes[0]]) box.click();
+  return { dom, w, calls, get };
+}
+for (const [name, options] of [['success', { allTargets: true }], ['missing image', { badImage: true }], ['empty AI', { emptyAi: true }], ['too many images', { count: 21 }], ['uncertain delivery', { networkError: true, allTargets: true }]]) {
+  test('quick post: ' + name, async () => {
+    const { dom, calls, get } = await fixture(options);
+    get('quick-post').click();
+    get('quick-post').click();
+    await tick(); await tick();
+    const posts = calls.filter(c => c.url.endsWith('/api/post') || c.url.endsWith('/api/zalo/post'));
+    assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 1);
+    if (options.badImage || options.emptyAi || options.count) {
+      assert.equal(posts.length, 0);
+      assert.equal(get('quick-post').disabled, false);
+      assert.ok(get('error').textContent);
+    } else {
+      assert.equal(posts.length, options.networkError ? 1 : 4);
+      assert.equal(posts[0].body.get('profile'), 'chosen');
+      assert.equal(posts[0].body.get('message'), 'Caption sản phẩm');
+      assert.equal(posts[0].body.getAll('images').length, 3);
+      assert.equal(get('quick-post').disabled, true);
+      if (options.networkError) assert.match(get('status').textContent, /chưa xác nhận/);
+      else {
+        assert.equal(posts[1].body.get('groupId'), '123');
+        assert.equal(posts[2].body.get('groupId'), '456');
+        assert.equal(posts[3].body.get('zaloAccountName'), 'Zalo A');
+        assert.match(get('status').textContent, /đang xử lý/);
+        assert.equal(new Set(posts.map(p => p.body.get('batchId'))).size, 1);
+      }
+    }
+    dom.window.close();
+  });
+}
+test('quick post requires an explicit destination before extraction', async () => {
+  const { dom, calls, get } = await fixture();
+  get('post-profile').value = '';
+  get('quick-post').click(); await tick();
+  assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 0);
+  assert.match(get('error').textContent, /chọn profile/);
+  dom.window.close();
+});

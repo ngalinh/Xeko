@@ -31,3 +31,11 @@ node --test server/test-category-deal.js server/test-product-deal-ui.js server/t
 ```
 
 Cần thử link category thật sau triển khai để xác nhận markup Macy’s, ảnh và phân trang hiện tại.
+
+## Lấy và đăng bài
+
+Chọn link, màu, profile và nơi đăng rồi bấm Lấy và đăng bài. Tự tải toàn bộ ảnh tìm được (1–20 ảnh), AI viết caption theo tên sản phẩm và tối đa 5 ảnh mẫu, rồi gửi tới các nơi đã chọn. Không tự cắt ảnh khi quá giới hạn. Thiếu ảnh hoặc AI lỗi thì chưa đăng. Giữ trang mở đến khi gửi xong.
+
+Theo dõi kết quả thật tại Dashboard / Kho content. Mất kết nối khi gửi: dừng các nơi còn lại, không tự gửi lại. Kiểm tra bài thực tế trước khi tải lại trang để gửi lại. Nhập link khác để bắt đầu lượt mới. Bộ quét không bảo đảm tìm đủ ảnh trên mọi website. Caption giữ ở ô nội dung; không tự lưu nháp.
+
+Kiểm thử: node --test server/test-deal-quick-post.js server/test-product-deal-ui.js
