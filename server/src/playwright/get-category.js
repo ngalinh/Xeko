@@ -131,7 +131,11 @@ async function attemptGetCategory(url, engine, proxy) {
     // các trang này, nên tăng số lần thử; vòng lặp đã có điều kiện dừng sớm
     // khi đủ 120 sản phẩm nên trang ngắn không bị kéo dư nhiều.
     for (let i = 0; i < 25; i++) {
-      if (/access denied|you don.t have permission to access/i.test(await page.locator('body').innerText({ timeout: 5000 }))) throw new Error('Trang đang báo Access Denied — có thể bị chặn bot, hãy thử lại sau hoặc kiểm tra proxy trong Cài đặt.');
+      // page.locator('body').innerText() chờ body "visible/stable" trước khi đọc
+      // — dễ timeout khi DOM đã phình to sau nhiều lần kéo xuống (banner + ảnh
+      // lazy-load). page.evaluate đọc thẳng DOM, không chờ actionability.
+      const bodyText = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => '');
+      if (/access denied|you don.t have permission to access/i.test(bodyText)) throw new Error('Trang đang báo Access Denied — có thể bị chặn bot, hãy thử lại sau hoặc kiểm tra proxy trong Cài đặt.');
       const data = await page.evaluate(extractCategoryProducts);
       data.products.forEach(p => products.set(p.id, p));
       if (data.nextUrl) {
