@@ -125,7 +125,12 @@ async function attemptGetCategory(url, engine, proxy) {
     await page.waitForSelector('img', { timeout: 12000 }).catch(() => {});
     const products = new Map();
     let nextUrl = null;
-    for (let i = 0; i < 7; i++) {
+    // Nhiều site xếp hàng loạt banner/carousel thương hiệu (không có giá)
+    // TRƯỚC lưới sản phẩm thật — ví dụ belk.com/beauty/ phải kéo qua nhiều
+    // màn hình banner mới tới sản phẩm. 7 lần kéo (7*1200px) không đủ xa cho
+    // các trang này, nên tăng số lần thử; vòng lặp đã có điều kiện dừng sớm
+    // khi đủ 120 sản phẩm nên trang ngắn không bị kéo dư nhiều.
+    for (let i = 0; i < 25; i++) {
       if (/access denied|you don.t have permission to access/i.test(await page.locator('body').innerText({ timeout: 5000 }))) throw new Error('Trang đang báo Access Denied — có thể bị chặn bot, hãy thử lại sau hoặc kiểm tra proxy trong Cài đặt.');
       const data = await page.evaluate(extractCategoryProducts);
       data.products.forEach(p => products.set(p.id, p));
