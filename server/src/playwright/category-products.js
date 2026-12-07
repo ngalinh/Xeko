@@ -73,6 +73,23 @@ function extractCategoryProducts() {
   // giống cách đã làm cho gallery ảnh (diagnoseGalleryRoots).
   const isNavLandmark = el => !!el.closest('nav, header, footer, [role="navigation"]');
 
+  // Nhiều site (vd belk.com) chỉ dùng Tailwind utility class cho giá
+  // ("font-bold text-utilities-red-700"), không có class ngữ nghĩa nào để
+  // khoá theo tên như .price/.prices — đoán tên class sẽ không ổn định. Thay
+  // vào đó tìm 1 element LÁ (không có element con) mà TOÀN BỘ text CHỈ là số
+  // tiền dạng "$12.34", khác hẳn mô tả quảng cáo nhúng dấu $ trong 1 câu dài
+  // (vd "$69 with any Clinique purchase") — giá thật không bao giờ đứng
+  // riêng 1 mình trong 1 câu mô tả như vậy.
+  function findIsolatedPrice(container) {
+    if (!container) return '';
+    for (const el of container.querySelectorAll('*')) {
+      if (el.children.length) continue;
+      const text = (el.textContent || '').trim();
+      if (/^\$[\d,]+(?:\.\d{2})?$/.test(text)) return text;
+    }
+    return '';
+  }
+
   for (const a of document.querySelectorAll('a[href]')) {
     if (isNavLandmark(a)) continue;
     // Ảnh PHẢI nằm trong chính thẻ <a> — tín hiệu chung cho "đây là link ảnh
@@ -86,7 +103,7 @@ function extractCategoryProducts() {
     const source = [img.currentSrc, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), img.src, ...(img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)[0])].find(imageUrl);
     const title = card?.querySelector('.productDescription, .product-description, [data-testid="product-title"], .product-name');
     const price = card?.querySelector('.prices, .price, .product-price, [data-testid="product-price"]');
-    add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, price?.textContent, card);
+    add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, price?.textContent || findIsolatedPrice(card), card);
   }
   function visit(node) {
     if (!node || typeof node !== 'object') return;

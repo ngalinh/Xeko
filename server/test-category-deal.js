@@ -87,6 +87,20 @@ test('extractCategoryProducts: không đọc được giá thì kèm RAW html c�
   dom.window.close();
 });
 
+test('extractCategoryProducts: đọc được giá khi card chỉ có Tailwind utility class, không có class ngữ nghĩa (thực tế gặp trên belk.com: giá là <span class="font-bold text-utilities-red-700">$19.99</span>)', () => {
+  const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div><span class="font-bold text-utilities-red-700">$19.99</span></div></li></ul>', { url: 'https://www.belk.com/beauty', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '$19.99');
+});
+
+test('extractCategoryProducts: không nhầm giá khuyến mãi nhúng trong câu mô tả banner thành giá sản phẩm (thực tế gặp trên belk.com: banner "Shop by Brand" có $ trong alt text)', () => {
+  const dom = new JSDOM('<ul><li><a href="/shop-by-brand/clinique/"><img src="' + image + '" width="200" height="200" alt="9 piece Get Ready with Clinique Set. $69 with any Clinique purchase."></a></li></ul>', { url: 'https://www.belk.com/beauty', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '', 'giá nhúng trong câu mô tả banner không được đoán nhầm thành giá sản phẩm');
+});
+
 test('extractCategoryProducts: đọc được giá bình thường thì KHÔNG cần kèm _cardHtml (đỡ phình payload)', () => {
   const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div class="prices">20 USD</div></li></ul>', { url: "https://www.lacoste.com/category", runScripts: "outside-only" });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
