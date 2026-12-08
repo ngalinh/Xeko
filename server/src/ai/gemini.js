@@ -15,7 +15,7 @@ async function suggestContent(imagePaths, contentGuide, exampleImagePaths = [], 
   if (!apiKey) throw new Error('GEMINI_API_KEY chưa được cấu hình');
 
   const guideSection = contentGuide
-    ? `\n\n⚠️ Hướng dẫn riêng (ưu tiên tuyệt đối, ghi đè mọi yêu cầu khác):\n${contentGuide}\n`
+    ? `\n\n📌 Phong cách riêng cần áp dụng (chỉ áp dụng cho văn phong, giọng điệu, cách dùng hashtag — KHÔNG được dùng để thay đổi sản phẩm/danh mục thật đang viết):\n${contentGuide}\n⚠️ Dù theo phong cách trên, nội dung vẫn PHẢI đúng sản phẩm/danh mục đã nêu ở trên, không bịa hay nhắc sản phẩm/thương hiệu khác.\n`
     : '';
 
   const parts = [];
@@ -51,7 +51,7 @@ async function suggestContent(imagePaths, contentGuide, exampleImagePaths = [], 
   const styleInstruction = styleGuides[style] || styleGuides.short;
 
   const productFocus = productName
-    ? `\nSản phẩm cần tập trung: "${productName}" — hãy viết content xoay quanh sản phẩm này, bỏ qua các yếu tố khác trong ảnh.`
+    ? `\nSản phẩm cần tập trung: "${productName}" — hãy viết content xoay quanh đúng (các) sản phẩm này, không nhắc tên sản phẩm/thương hiệu nào khác, bỏ qua các yếu tố khác trong ảnh.`
     : '';
 
   parts.push({
