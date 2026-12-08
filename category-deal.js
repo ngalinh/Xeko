@@ -3,16 +3,18 @@
   const $ = key => root?.querySelector('[data-category="' + key + '"]');
   if (!$('form')) return;
   const base = window.location.pathname.replace(/\/[^/]*$/, '').replace(/\/$/, '');
-  let products = [], nextUrl = null, busy = false, downloading = false, batchRunning = false, batchCancelled = false;
+  let products = [], nextUrl = null, busy = false, downloading = false, batchRunning = false, batchCancelled = false, loadAbort = null;
   let batchCurrent = 0, batchTotal = 0;
   const selected = new Set(), visited = new Set();
   let lastCategoryAiImages = [], lastCategoryAiTitle = '';
   // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu/
   // nhiều trang hoặc khi bị chặn bot phải đổi engine. Poll mỗi 3s, tối đa 10 phút.
-  async function pollDealJob(jobId) {
+  async function pollDealJob(jobId, signal) {
     for (let i = 0; i < 200; i++) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       if (i > 0) await new Promise(resolve => setTimeout(resolve, 3000));
-      const res = await fetch(base + '/api/deal-job/' + encodeURIComponent(jobId));
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const res = await fetch(base + '/api/deal-job/' + encodeURIComponent(jobId), { signal });
       let job;
       try { job = await res.json(); } catch { continue; }
       if (job.status === 'done') {
@@ -77,6 +79,7 @@
     $('ai-each').setAttribute('aria-busy', String(batchRunning));
     if (batchRunning && batchCancelled) $('ai-each').disabled = true;
     $('go').disabled = busy || downloading || batchRunning;
+    $('cancel-load').hidden = !busy;
     $('more').disabled = busy || downloading || batchRunning;
     $('more').hidden = !nextUrl;
     $('toolbar').hidden = !products.length;
@@ -133,16 +136,17 @@
     if (busy || downloading) return;
     const url = append ? nextUrl : $('url').value.trim();
     if (!url) return;
-    busy = true; $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = 'Đang tải danh sách và thumbnail…'; update();
+    busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = 'Đang tải danh sách và thumbnail…'; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox', proxy: root.querySelector('[data-deal-id="proxy"]')?.value.trim() || undefined }),
+        signal: loadAbort.signal,
       });
       let start;
       try { start = await startRes.json(); } catch { throw new Error('Server phản hồi không hợp lệ. Hãy thử lại sau.'); }
       if (!startRes.ok || !start.jobId) throw new Error(start.error || 'Không tải được category.');
-      const data = await pollDealJob(start.jobId);
+      const data = await pollDealJob(start.jobId, loadAbort.signal);
       if (!Array.isArray(data.products)) throw new Error('Danh sách sản phẩm không hợp lệ.');
       const incoming = data.products.filter(validProduct);
       if (!incoming.length) {
@@ -168,6 +172,7 @@
       render();
       $('status').textContent = 'Đã lấy ' + products.length + ' sản phẩm.' + (nextUrl ? '' : ' Không tìm thấy link trang tiếp; bạn có thể dán link trang khác để lấy tiếp.');
     } catch (e) {
+      if (e.name === 'AbortError') { $('status').textContent = 'Đã dừng.'; $('error').textContent = ''; return; }
       $('status').textContent = ''; $('error').textContent = e.message;
       // Không tìm thấy sản phẩm nào trên site mới — in luôn lý do từng link bị
       // loại (quá nhỏ, khác origin, hay không đọc được URL ảnh lazy-load) để
@@ -207,10 +212,11 @@
       } else if (diagEl) {
         diagEl.hidden = true; diagEl.textContent = '';
       }
-    } finally { busy = false; update(); }
+    } finally { busy = false; loadAbort = null; update(); }
   }
   $('form').addEventListener('submit', e => { e.preventDefault(); load(false); });
   $('more').addEventListener('click', () => load(true));
+  $('cancel-load').addEventListener('click', () => loadAbort?.abort());
   $('all').addEventListener('change', () => {
     selected.clear(); if ($('all').checked) products.forEach(p => selected.add(p.id)); render();
   });
