@@ -131,8 +131,13 @@ function extractCategoryProducts() {
     const card = a.closest('[data-product-id], [data-productid], .productThumbnail, .product-thumbnail, .product-tile, .productTile, li') || a.parentElement;
     const source = [img.currentSrc, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), img.src, ...(img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)[0])].find(imageUrl);
     const title = card?.querySelector('.productDescription, .product-description, [data-testid="product-title"], .product-name');
+    // .badge-price-section (Macy's, bản Vue mới) LUÔN là giá bán thật dù
+    // aria-hidden="true" (ẩn với screen-reader vì đã có text mô tả riêng) —
+    // ưu tiên nó trước các class giá chung chung .price/.prices vì những
+    // class đó có lúc khớp nhầm đúng phần tử giá gốc trên cùng card.
+    const saleBadge = card?.querySelector('.badge-price-section');
     const priceEls = card ? [...card.querySelectorAll('.prices, .price, .product-price, [data-testid="product-price"]')] : [];
-    const priceEl = priceEls.find(el => !looksLikeOriginalPrice(el)) || priceEls[0];
+    const priceEl = saleBadge || priceEls.find(el => !looksLikeOriginalPrice(el)) || priceEls[0];
     add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, priceEl?.textContent || findIsolatedPrice(card), card);
   }
   function visit(node) {

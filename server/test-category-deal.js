@@ -118,6 +118,14 @@ test('extractCategoryProducts: blob accessible "Current price/Previous price" th
   dom.window.close();
 });
 
+test('extractCategoryProducts: .badge-price-section (Macy\u2019s bản Vue mới, aria-hidden) thắng phần tử .price chung chung chứa giá gốc', () => {
+  const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/dress?ID=1"><img src="${image}"></a><div class="product-description">Dyson Supersonic Travel Hair Dryer</div><span class="badge-price-section" aria-hidden="true">$169.15  <span class="sale-percent percent-small">(15% off)</span></span><span class="price">$199.00</span></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '$169.15 (15% off)');
+  dom.window.close();
+});
+
 test('extractCategoryProducts: đọc được giá bình thường thì KHÔNG cần kèm _cardHtml (đỡ phình payload)', () => {
   const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div class="prices">20 USD</div></li></ul>', { url: "https://www.lacoste.com/category", runScripts: "outside-only" });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
