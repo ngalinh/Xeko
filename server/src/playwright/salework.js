@@ -856,7 +856,19 @@ async function _imageThreadState(page) {
         if (/^https?:/.test(s)) http++; else threadBlob++;
       }
     }
-    return { http, threadBlob, composerBlob, threadSources, composerSources, composerPresent: !!ta };
+    // Album lớn bị thu gọn: chỉ hiện vài ảnh đầu + ô phủ "+N" (vd 4 ảnh + "+14").
+    // Ghi lại các số N trong khung chat (ngoài ô soạn) để cộng vào số ảnh đã lên.
+    const threadOverlays = [];
+    for (const el of document.querySelectorAll('div, span, p')) {
+      if (el.children && el.children.length) continue;
+      const m = (el.textContent || '').trim().match(/^\+\s?(\d{1,3})$/);
+      if (!m) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (root && root.contains(el)) continue;
+      threadOverlays.push(Number(m[1]));
+    }
+    return { http, threadBlob, composerBlob, threadSources, composerSources, threadOverlays, composerPresent: !!ta };
   });
 }
 
@@ -877,14 +889,27 @@ function _imageDeliveryReady(before, after, expected = 1) {
   if (before.pendingSources?.some(src => remaining.has(src))) return false;
   const oldSources = new Set(before.threadSources);
   const delivered = new Set(after.threadSources.filter(src => /^https?:/.test(src) && !oldSources.has(src)));
-  return delivered.size >= expected;
+  if (delivered.size >= expected) return true;
+  // Album thu gọn: ảnh hiển thị + số "+N" MỚI xuất hiện (không có trước khi gửi) phải
+  // khớp đủ album. Vẫn bắt buộc có ảnh mới thật và không còn ảnh local đang upload.
+  if (!delivered.size) return false;
+  if (after.threadSources.some(src => /^(blob:|data:)/.test(src) && !oldSources.has(src))) return false;
+  const oldOverlays = [...(before.threadOverlays || [])];
+  let hidden = 0;
+  for (const n of after.threadOverlays || []) {
+    const i = oldOverlays.indexOf(n);
+    if (i >= 0) oldOverlays.splice(i, 1); else hidden = Math.max(hidden, n);
+  }
+  return hidden > 0 && delivered.size + hidden >= expected;
 }
 
 async function waitImageSent(page, expected = 1, before = null) {
   if (!before) return { sent: false, stillInDraft: false };
   // Chờ đủ ảnh mới và composer trống trước khi gửi text.
   let lastState = null;
-  for (let attempt = 0; attempt < 60; attempt++) {
+  // Album nhiều ảnh upload lâu hơn: 30s + 4s/ảnh, tối đa 2 phút (18 ảnh ≈ 102s).
+  const maxAttempts = Math.min(240, 60 + expected * 8);
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const after = await _imageThreadState(page).catch(e => {
       logger.warn(`[basso][verify] Không đọc được trạng thái: ${e.message}`);
       return null;
@@ -900,7 +925,8 @@ async function waitImageSent(page, expected = 1, before = null) {
   // caller tự bấm Gửi lại. Composer đã trống nhưng không xác nhận được ảnh mới = kết
   // quả mơ hồ (có thể đã lên nhóm), caller KHÔNG được tự gửi lại trong trường hợp đó.
   const stillInDraft = !!(lastState && lastState.composerSources && lastState.composerSources.length > 0);
-  logger.warn(`[basso][verify] Chưa xác nhận đủ ảnh mới sau 30s; không gửi text hoặc gửi lại album (stillInDraft=${stillInDraft})`);
+  const seen = lastState ? new Set(lastState.threadSources.filter(src => /^https?:/.test(src) && !(before.threadSources || []).includes(src))).size : 0;
+  logger.warn(`[basso][verify] Chưa xác nhận đủ ảnh mới sau ${maxAttempts / 2}s (thấy ${seen}/${expected} ảnh mới, overlays=${JSON.stringify(lastState?.threadOverlays || [])}); không gửi text hoặc gửi lại album (stillInDraft=${stillInDraft})`);
   return { sent: false, stillInDraft };
 }
 

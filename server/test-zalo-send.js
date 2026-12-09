@@ -160,6 +160,25 @@ for (const expected of [4, 6]) {
   });
 }
 
+test('collapsed album counts a new "+N" overlay toward delivery', () => {
+  const c = harness();
+  const before = { threadSources: ['https://cdn/old'], composerSources: [], threadOverlays: [3] };
+  const shown = Array.from({length: 4}, (_, i) => 'https://cdn/new-' + i);
+  const after = { composerPresent: true, composerSources: [], threadSources: ['https://cdn/old', ...shown], threadOverlays: [3] };
+  // Old album's "+3" must not count.
+  assert.equal(c._imageDeliveryReady(before, after, 18), false);
+  after.threadOverlays = [3, 13];
+  assert.equal(c._imageDeliveryReady(before, after, 18), false);
+  after.threadOverlays = [3, 14];
+  assert.equal(c._imageDeliveryReady(before, after, 18), true);
+  // Still uploading (new local preview in thread) → not yet.
+  after.threadSources.push('blob:uploading');
+  assert.equal(c._imageDeliveryReady(before, after, 18), false);
+  // Overlay alone without any new remote image is not evidence.
+  const empty = { composerPresent: true, composerSources: [], threadSources: ['https://cdn/old'], threadOverlays: [3, 18] };
+  assert.equal(c._imageDeliveryReady(before, empty, 18), false);
+});
+
 test('draft evidence deduplicates nested image nodes and excludes historical images', () => {
   const c = harness();
   const before = { threadSources: ['https://cdn/old', 'blob:old'], composerSources: [] };
