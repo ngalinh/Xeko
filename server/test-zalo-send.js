@@ -85,14 +85,20 @@ for (const failsDuringSet of [false, true]) {
       sets++;
       if (failsDuringSet) throw new Error('detached after change');
     } };
+    let menuTries = 0;
     const page = {
       $$: async () => [input, input],
       evaluate: async () => ({ local: 0, scoped: 0 }),
       waitForFunction: async () => { throw new Error('preview timeout'); },
-      locator: () => assert.fail('must not fall back to menu or paste'),
+      waitForLoadState: async () => {},
+      // Không thấy preview nào sau setInputFiles thành công → được thử menu Hình ảnh
+      // đúng 1 lần (ô soạn chắc chắn trống). setInputFiles lỗi → không thử lại.
+      locator: () => { menuTries++; throw new Error('no menu in test'); },
     };
+    input.evaluate = async () => 0;
     assert.equal(await c.attachImages(page, ['photo.jpg']), false);
     assert.equal(sets, 1);
+    assert.equal(menuTries, failsDuringSet ? 0 : 1);
   });
 }
 
@@ -128,7 +134,10 @@ for (const scenario of ['detached-previews', 'virtualized-image', 'draft-cleared
     const page = { locator: () => ({ first: () => field }),
       waitForFunction: async () => {}, waitForLoadState: async () => {} };
     const run = c.sendMessage(page, 'caption', Array(7).fill('photo.jpg'), null, async () => {});
-    if (scenario === 'full-album') {
+    if (scenario === 'full-album' || scenario === 'partial-album') {
+      // partial: từng có preview local, nay ô soạn trống, preview đã biến mất, đã có
+      // ảnh mới từ server và ổn định → coi như album đã lên (Basso không hiện đủ N ảnh).
+      // virtualized-image không có preview local nào → vẫn là kết quả mơ hồ.
       await run;
       assert.deepEqual(events, ['attach', 'send', 'caption', 'send']);
     } else if (scenario === 'draft-remains') {
@@ -142,6 +151,24 @@ for (const scenario of ['detached-previews', 'virtualized-image', 'draft-cleared
     }
   });
 }
+
+test('partial evidence requires a remote image and no local upload in progress', () => {
+  const c = harness();
+  const before = { threadSources: ['https://cdn/old'], composerSources: [], pendingSources: ['blob:p0'] };
+  const after = { composerPresent: true, composerSources: [], threadSources: ['https://cdn/old'] };
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  after.threadSources = ['https://cdn/old', 'https://cdn/new-0', 'blob:p0'];
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  after.threadSources = ['https://cdn/old', 'https://cdn/new-0', 'blob:other-upload'];
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  after.threadSources = ['https://cdn/old', 'https://cdn/new-0', 'https://cdn/new-1'];
+  assert.equal(c._imagePartialEvidence(before, after), 2);
+  after.composerSources = ['blob:p0'];
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  // Chưa từng thấy preview local của album → ảnh mới trong chat không phải bằng chứng.
+  after.composerSources = [];
+  assert.equal(c._imagePartialEvidence({ ...before, pendingSources: [] }, after), 0);
+});
 
 for (const expected of [4, 6]) {
   test(`delivery requires all ${expected} remote images, deduplicated`, () => {
