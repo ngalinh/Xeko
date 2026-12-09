@@ -4662,14 +4662,23 @@
     <div class="deal-scroll"><div class="deal-workspace" data-deal-app>
   <div class="card deal-url-bar" data-deal-url-bar>
     <label class="field-label" for="deal-shared-url">Link sản phẩm hoặc link danh mục<input type="text" id="deal-shared-url" data-category="url" data-deal-id="url" placeholder="Dán link sản phẩm hoặc link trang danh mục/sale..."></label>
+    <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
+      <button type="submit" data-category="go">Lấy danh sách</button>
+      <button type="button" class="category-secondary" data-category="cancel-load" hidden>Dừng</button>
+    </form>
+    <div class="deal-url-color-row deal-url-actions" data-deal-panel="product">
+      <div class="field-label deal-color-field">Color/Variant
+        <div class="deal-color-options" role="group" aria-label="Color/Variant">
+          <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="current" checked> Color đang chọn</label>
+          <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="all" id="deal-all-colors" data-deal-id="all-colors"> Tất cả color còn hàng</label>
+        </div>
+      </div>
+      <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
+    </div>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp.</p></header>
     <div class="card category-source">
-      <form data-category="form" class="category-input-row">
-        <button type="submit" data-category="go">Lấy danh sách</button>
-        <button type="button" class="category-secondary" data-category="cancel-load" hidden>Dừng</button>
-      </form>
       <p class="category-help">Dùng trình duyệt và proxy đã chọn trong Cài đặt.</p>
       <p class="status" data-category="status" role="status" aria-live="polite"></p>
       <p class="error" data-category="error" role="alert"></p>
@@ -4730,15 +4739,6 @@
   <h2>Lấy thông tin sản phẩm</h2>
   <div class="hint">Dán link sản phẩm, chọn ảnh và để AI viết bản nháp. Bạn duyệt trước khi đăng.</div>
   <div class="card">
-    <div class="deal-url-color-row">
-      <div class="field-label deal-color-field">Color/Variant
-        <div class="deal-color-options" role="group" aria-label="Color/Variant">
-          <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="current" checked> Color đang chọn</label>
-          <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="all" id="deal-all-colors" data-deal-id="all-colors"> Tất cả color còn hàng</label>
-        </div>
-      </div>
-      <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
-    </div>
       <div class="deal-post-target-row">
         <label class="field-label">Đăng từ profile<select id="deal-post-profile" data-deal-id="post-profile"><option value="">— Chọn profile —</option></select></label>
         <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn profile trước</div></div></div>
