@@ -7802,7 +7802,7 @@
 
     // Gọi AI suggest trực tiếp từ URL ảnh, không qua AI Editor sheet — dùng cho các luồng
     // tự động xử lý hàng loạt (vd Tạo nội dung cho từng sản phẩm ở tab Theo category).
-    async function aiSuggestFromUrls(urls, style, category, productName) {
+    async function aiSuggestFromUrls(urls, style, category, productName, captionContext) {
       const form = new FormData();
       for (const url of (urls || []).slice(0, 5)) {
         try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
@@ -7810,6 +7810,11 @@
       form.append('style', style || 'short');
       form.append('category', category || '');
       if (productName) form.append('productName', productName);
+      if (captionContext?.type === 'category') {
+        form.append('contentType', 'category');
+        form.append('categoryName', captionContext.categoryName || '');
+        form.append('website', captionContext.website || '');
+      }
       const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');

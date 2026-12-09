@@ -276,10 +276,10 @@
     $('ai-content').disabled = true;
     editorChips.forEach(chip => { chip.disabled = true; });
     $('editor-result').classList.add('loading');
-    $('editor-result').textContent = 'AI đang phân tích ảnh sản phẩm…';
+    $('editor-result').textContent = 'AI đang viết nội dung danh mục…';
     $('editor-result').setAttribute('aria-busy', 'true');
     try {
-      editorResult = await window.aiSuggestFromUrls(editorContext.images, editorStyle, '', editorContext.productName);
+      editorResult = await window.aiSuggestFromUrls(editorContext.images, editorStyle, '', editorContext.productName, editorContext.captionContext);
       $('editor-result').textContent = editorResult || '(Không có kết quả)';
       $('editor-apply').disabled = !editorResult;
     } catch (error) {
@@ -321,14 +321,15 @@
     const images = items.map(p => p.thumbnail).slice(0, 5);
     const names = items.slice(0, 5).map(p => p.title);
     const contextLabel = categoryContext?.label ? categoryContext.label + ' — ' : '';
-    const productName = contextLabel + 'Chương trình sale gồm ' + items.length + ' sản phẩm: ' + names.join('; ') + (items.length > names.length ? '…' : '');
+    const productName = contextLabel + 'Danh mục gồm ' + items.length + ' sản phẩm: ' + names.join('; ') + (items.length > names.length ? '…' : '');
     editorContext = {
       images, productName, items: items.slice(0, 5),
+      captionContext: { type: 'category', categoryName: categoryContext?.category || '', website: categoryContext?.website || '' },
       // AI chỉ cần xem 5 ảnh đại diện để viết nội dung, nhưng bài đăng/bản
       // nháp lưu lại nên có đủ ảnh của các sản phẩm đã chọn — giới hạn 30 cho
       // khớp với giới hạn upload hiện có của /api/contents (server/index.js).
       allImages: items.map(p => p.thumbnail).slice(0, 30),
-      title: 'Nội dung sale danh mục (' + items.length + ' sản phẩm)',
+      title: 'Nội dung danh mục (' + items.length + ' sản phẩm)',
       label: 'Ảnh gửi AI: ' + images.length + '/' + items.length + ' sản phẩm đã chọn',
     };
     $('ai-result').hidden = false;

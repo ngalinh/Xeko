@@ -234,7 +234,7 @@ test('category selects, appends without duplicates, preserves tab state and open
 test('"Tạo nội dung cho danh mục" generates inline with selected thumbnails/titles and copies result', async () => {
   const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
   const category = w.document.querySelector('[data-deal-tab="category"]'); category.click();
-  get('url').value = 'https://www.macys.com/shop/sale';
+  get('url').value = 'https://www.macys.com/shop/womens/shoes';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   assert.equal(get('ai-content').disabled, false);
   let args;
@@ -245,6 +245,12 @@ test('"Tạo nội dung cho danh mục" generates inline with selected thumbnail
   assert.equal(args[0][0], product('1').thumbnail);
   assert.match(args[3], /Dress 1/);
   assert.match(args[3], /Dress 2/);
+  assert.equal(args[4].type, 'category');
+  assert.equal(args[4].categoryName, 'Womens Shoes');
+  assert.equal(args[4].website, 'Macys');
+  assert.doesNotMatch(args[3], /Chương trình sale/);
+  get('editor-retry').click(); await tick();
+  assert.equal(args[4].categoryName, 'Womens Shoes');
   assert.equal(get('editor-panel').hidden, false);
   get('editor-apply').click();
   assert.equal(get('ai-result-text').value, 'Nội dung mẫu');
@@ -308,7 +314,7 @@ test('"Lưu bản nháp" cho danh mục gửi đúng ảnh/tiêu đề đã dùn
   };
   get('ai-result-save').click(); await tick(); await tick();
   assert.equal(saved.method, 'POST');
-  assert.equal(saved.body.get('title'), 'Nội dung sale danh mục (2 sản phẩm)');
+  assert.equal(saved.body.get('title'), 'Nội dung danh mục (2 sản phẩm)');
   assert.equal(saved.body.get('body'), 'Nội dung sale mẫu');
   assert.equal(saved.body.getAll('images').length, 2);
   assert.match(get('ai-result-save-status').textContent, /Đã lưu bản nháp #42/);

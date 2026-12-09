@@ -2513,7 +2513,12 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
       .map(e => localUrlToPath(e.imageUrl))
       .filter(p => p && require('fs').existsSync(p));
     const imagePaths = files.map(f => f.path);
-    const suggestions = await suggestContent(imagePaths, guide, examplePaths, style, category, productName);
+    const captionContext = req.body.contentType === 'category' ? {
+      type: 'category',
+      categoryName: String(req.body.categoryName || '').trim().slice(0, 300),
+      website: String(req.body.website || '').trim().slice(0, 200),
+    } : null;
+    const suggestions = await suggestContent(imagePaths, guide, examplePaths, style, category, productName, captionContext);
     res.json({ suggestions });
   } catch (err) {
     logger.error('AI suggest error:', err.message);
