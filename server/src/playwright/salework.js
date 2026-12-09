@@ -970,6 +970,9 @@ function _imageDeliveryReady(before, after, expected = 1) {
 // 0 nếu chưa đủ điều kiện.
 function _imagePartialEvidence(before, after) {
   if (!after || !after.composerPresent || after.composerSources.length) return 0;
+  // Phải từng thấy preview local của album rồi preview đó biến mất. Không có preview
+  // nào → ảnh có thể chưa từng vào ô soạn; ảnh lịch sử lazy-load không phải bằng chứng.
+  if (!before.pendingSources?.length) return 0;
   const remaining = new Set([...after.threadSources, ...after.composerSources]);
   if (before.pendingSources?.some(src => remaining.has(src))) return 0;
   const oldSources = new Set(before.threadSources);

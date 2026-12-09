@@ -134,9 +134,10 @@ for (const scenario of ['detached-previews', 'virtualized-image', 'draft-cleared
     const page = { locator: () => ({ first: () => field }),
       waitForFunction: async () => {}, waitForLoadState: async () => {} };
     const run = c.sendMessage(page, 'caption', Array(7).fill('photo.jpg'), null, async () => {});
-    if (scenario === 'full-album' || scenario === 'partial-album' || scenario === 'virtualized-image') {
-      // partial/virtualized: ô soạn trống, không còn preview local, đã có ảnh mới từ
-      // server và ổn định → coi như album đã lên (Basso không hiện đủ N ảnh).
+    if (scenario === 'full-album' || scenario === 'partial-album') {
+      // partial: từng có preview local, nay ô soạn trống, preview đã biến mất, đã có
+      // ảnh mới từ server và ổn định → coi như album đã lên (Basso không hiện đủ N ảnh).
+      // virtualized-image không có preview local nào → vẫn là kết quả mơ hồ.
       await run;
       assert.deepEqual(events, ['attach', 'send', 'caption', 'send']);
     } else if (scenario === 'draft-remains') {
@@ -164,6 +165,9 @@ test('partial evidence requires a remote image and no local upload in progress',
   assert.equal(c._imagePartialEvidence(before, after), 2);
   after.composerSources = ['blob:p0'];
   assert.equal(c._imagePartialEvidence(before, after), 0);
+  // Chưa từng thấy preview local của album → ảnh mới trong chat không phải bằng chứng.
+  after.composerSources = [];
+  assert.equal(c._imagePartialEvidence({ ...before, pendingSources: [] }, after), 0);
 });
 
 for (const expected of [4, 6]) {
