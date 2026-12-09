@@ -85,14 +85,20 @@ for (const failsDuringSet of [false, true]) {
       sets++;
       if (failsDuringSet) throw new Error('detached after change');
     } };
+    let menuTries = 0;
     const page = {
       $$: async () => [input, input],
       evaluate: async () => ({ local: 0, scoped: 0 }),
       waitForFunction: async () => { throw new Error('preview timeout'); },
-      locator: () => assert.fail('must not fall back to menu or paste'),
+      waitForLoadState: async () => {},
+      // Không thấy preview nào sau setInputFiles thành công → được thử menu Hình ảnh
+      // đúng 1 lần (ô soạn chắc chắn trống). setInputFiles lỗi → không thử lại.
+      locator: () => { menuTries++; throw new Error('no menu in test'); },
     };
+    input.evaluate = async () => 0;
     assert.equal(await c.attachImages(page, ['photo.jpg']), false);
     assert.equal(sets, 1);
+    assert.equal(menuTries, failsDuringSet ? 0 : 1);
   });
 }
 

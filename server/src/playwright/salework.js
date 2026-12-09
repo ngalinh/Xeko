@@ -543,31 +543,69 @@ async function attachImages(page, imagePaths) {
   // Count unique image sources, never preview wrappers or nested thumbnail nodes.
   // Detached local previews are supported; historical HTTP images are excluded.
   const expected = imagePaths.length;
+  // Lần mở đầu (trình duyệt lạnh) khung chat còn lazy-load ảnh lịch sử. Chụp baseline
+  // giữa lúc đó thì ảnh lịch sử tải SAU baseline bị tưởng là ảnh vừa đính → báo "đã
+  // đính đủ" dù ô soạn trống, rồi bấm Gửi trên ô soạn rỗng. Chờ khung chat lắng trước.
+  await _waitThreadSettled(page);
   const baseline = await _imageThreadState(page);
+  let maxSeen = 0;
   const imageAttached = async (need, timeout = 20000) => {
     for (let elapsed = 0; elapsed < timeout; elapsed += 500) {
       const state = await _imageThreadState(page).catch(() => null);
-      if (state && _newDraftImageSources(baseline, state).length >= need) return true;
+      const seen = state ? _newDraftImageSources(baseline, state).length : 0;
+      maxSeen = Math.max(maxSeen, seen);
+      if (seen >= need) return true;
       await sleep(500);
     }
     return false;
   };
 
-  // CÁCH TRUSTED: input[type=file] sẵn có; rồi .ic-violet → menu "Hình ảnh" → filechooser.
+  // CÁCH TRUSTED 1: input[type=file] sẵn có — ưu tiên input nhận ảnh (accept image)
+  // nằm trong khu soạn tin; input đầu tiên trên trang có thể là input khác (avatar,
+  // file tài liệu...) nên trước đây đưa ảnh vào nhầm chỗ → ảnh không vào ô soạn.
   let attachmentAttempted = false;
+  let inputSetFailed = false;
   const viaFileInput = async () => {
-    for (const input of await page.$$('input[type="file"]')) {
-      try {
-        attachmentAttempted = true;
-        await input.setInputFiles(imagePaths);
-        // Chờ xác minh đủ ảnh. Kể cả khi không thấy preview, không đưa cùng
-        // bộ file vào input/menu khác vì lượt này có thể vẫn đang xử lý.
-        return await imageAttached(expected, 20000);
-      } catch (e) {
-        logger.warn(`[basso] Đính ảnh chưa xác nhận: ${e.message}`);
-        return false;
-      }
+    const inputs = await page.$$('input[type="file"]');
+    if (!inputs.length) return false;
+    const scored = [];
+    for (const input of inputs) {
+      let score = 0;
+      try { score = await input.evaluate((el) => {
+        let sc = 0;
+        const accept = (el.getAttribute('accept') || '').toLowerCase();
+        if (/image|\.jpe?g|\.png/.test(accept)) sc += 2;
+        if (/video|pdf|\.doc|\*\/\*/.test(accept) && !/image/.test(accept)) sc -= 2;
+        if (el.multiple) sc += 1;
+        const ta = document.querySelector('textarea.msg-textarea') || document.querySelector('textarea');
+        let root = ta;
+        for (let i = 0; root && i < 8 && root.parentElement; i++) {
+          root = root.parentElement;
+          if (root.querySelector('button.send-btn')) break;
+        }
+        if (root && root.contains(el)) sc += 3;
+        return sc;
+      }); } catch { score = 0; }
+      scored.push({ input, score });
     }
+    scored.sort((a, b) => b.score - a.score);
+    logger.info(`[basso] ${inputs.length} input[type=file], điểm: ${scored.map(x => x.score).join(',')}`);
+    try {
+      attachmentAttempted = true;
+      await scored[0].input.setInputFiles(imagePaths);
+      // Chờ xác minh đủ ảnh. Không đưa cùng bộ file vào input khác nếu đã thấy
+      // preview (dù chưa đủ) vì lượt này có thể vẫn đang xử lý.
+      return await imageAttached(expected, 20000);
+    } catch (e) {
+      // setInputFiles lỗi giữa chừng: CRM có thể đã nhận file → không đính lại.
+      inputSetFailed = true;
+      logger.warn(`[basso] Đính ảnh chưa xác nhận: ${e.message}`);
+      return false;
+    }
+  };
+
+  // CÁCH TRUSTED 2: nút .ic-violet → menu "Hình ảnh" → filechooser (giống người bấm).
+  const viaMenu = async () => {
     try {
       const attach = page.locator('button.ic-violet').first();
       const menuId = await attach.getAttribute('aria-controls').catch(() => null);
@@ -636,6 +674,13 @@ async function attachImages(page, imagePaths) {
   // Chỉ dùng paste nếu CHƯA đưa file vào CRM. Timeout/lỗi sau setFiles không
   // chứng minh bản nháp rỗng; đính lại có thể cộng thêm cả album vào bản nháp.
   let uploaded = await viaFileInput();
+  // Input không nhận ảnh (KHÔNG hề có preview nào sau 20s) → ô soạn chắc chắn còn
+  // trống, đính lại qua menu "Hình ảnh" không thể gây trùng. Đã thấy preview (dù
+  // thiếu) thì KHÔNG đính lại để tránh cộng thêm album vào bản nháp.
+  if (!uploaded && maxSeen === 0 && !inputSetFailed) {
+    logger.warn('[basso] Input file không đưa được ảnh vào ô soạn (0 preview) — thử lại qua menu Hình ảnh');
+    uploaded = await viaMenu();
+  }
   if (!uploaded && !attachmentAttempted) uploaded = await viaPaste();
 
   if (uploaded) {
@@ -822,6 +867,21 @@ async function sendMessage(page, message, imagePaths = [], shouldCancel = null, 
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await sleep(5000);
   return true;
+}
+
+// Chờ khung chat hết lazy-load ảnh lịch sử: network rảnh + tập nguồn ảnh không đổi
+// trong ~2s (tối đa ~12s). Không chờ được cũng đi tiếp.
+async function _waitThreadSettled(page, maxMs = 12000) {
+  try { await page.waitForLoadState('networkidle', { timeout: 6000 }); } catch {}
+  let last = '', stable = 0;
+  for (let elapsed = 0; elapsed < maxMs; elapsed += 500) {
+    const st = await _imageThreadState(page).catch(() => null);
+    const key = st ? [...(st.threadSources || []), '|', ...(st.composerSources || [])].join('\n') : '';
+    if (key === last) { if (++stable >= 4) return true; } else stable = 0;
+    last = key;
+    await sleep(500);
+  }
+  return false;
 }
 
 // Snapshot khu soạn và nguồn ảnh để nhận diện ảnh mới ngay cả khi chat virtualized
