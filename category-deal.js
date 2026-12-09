@@ -38,7 +38,7 @@
       form.append('body', body);
       if (link) form.append('link', link);
       if (price) form.append('price', price);
-      for (const url of (images || []).slice(0, 20)) {
+      for (const url of (images || []).slice(0, 30)) {
         try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
       }
       const response = await fetch(base + '/api/contents', { method: 'POST', body: form });
@@ -280,9 +280,9 @@
     editorContext = {
       images, productName, items: items.slice(0, 5),
       // AI chỉ cần xem 5 ảnh đại diện để viết nội dung, nhưng bài đăng/bản
-      // nháp lưu lại nên có đủ ảnh của các sản phẩm đã chọn — giới hạn 20 cho
+      // nháp lưu lại nên có đủ ảnh của các sản phẩm đã chọn — giới hạn 30 cho
       // khớp với giới hạn upload hiện có của /api/contents (server/index.js).
-      allImages: items.map(p => p.thumbnail).slice(0, 20),
+      allImages: items.map(p => p.thumbnail).slice(0, 30),
       title: 'Nội dung sale danh mục (' + items.length + ' sản phẩm)',
       label: 'Ảnh gửi AI: ' + images.length + '/' + items.length + ' sản phẩm đã chọn',
     };

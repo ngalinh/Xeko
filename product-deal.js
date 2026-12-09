@@ -51,9 +51,9 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     quickPostBtn.disabled = true;
     root.inert = true;
     if (!await fetchDeal()) return;
-    // Use every extracted product image, never silently truncate to the UI's first 20.
+    // Use every extracted product image, never silently truncate to the UI's first 30.
     const urls = [...new Set(currentDeal.images)];
-    if (!urls.length || urls.length > 20) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–20 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
+    if (!urls.length || urls.length > 30) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
     const title = $('draft-title').value.trim();
     if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
     setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
@@ -752,7 +752,7 @@ async function fetchDeal() {
         checkbox.className = 'draft-image';
         checkbox.value = src;
         const isAiExcluded = irrelevantSet.has(index);
-        checkbox.checked = index < 20 && !isAiExcluded;
+        checkbox.checked = index < 30 && !isAiExcluded;
         checkbox.setAttribute('aria-label', 'Chọn ảnh ' + (index + 1));
         if (isAiExcluded) item.title = 'AI nhận diện đây có thể không phải ảnh thật sản phẩm (banner/icon/ảnh trống...) — đã tự bỏ chọn, bấm chọn lại nếu cần dùng.';
         choice.append(checkbox);
@@ -798,8 +798,8 @@ $('create-draft').addEventListener('click', async () => {
   const images = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value);
   const title = $('draft-title').value.trim();
   const description = $('draft-description').value.trim();
-  if (!title || !description || !images.length || images.length > 20) {
-    $('draft-status').textContent = 'Nhập tên sản phẩm, nội dung bài đăng và chọn từ 1 đến 20 ảnh.';
+  if (!title || !description || !images.length || images.length > 30) {
+    $('draft-status').textContent = 'Nhập tên sản phẩm, nội dung bài đăng và chọn từ 1 đến 30 ảnh.';
     return;
   }
   $('create-draft').disabled = true;

@@ -37,8 +37,8 @@ async function downloadImage(url, destination, fetchFn = fetch) {
 async function createProductDraft(input, deps) {
   const title = typeof input.title === 'string' ? input.title.trim().slice(0, 500) : '';
   if (!title) throw new Error('Cần tên sản phẩm để viết nội dung.');
-  if (!Array.isArray(input.images) || !input.images.length || input.images.length > 20) {
-    throw new Error('Chọn từ 1 đến 20 ảnh sản phẩm.');
+  if (!Array.isArray(input.images) || !input.images.length || input.images.length > 30) {
+    throw new Error('Chọn từ 1 đến 30 ảnh sản phẩm.');
   }
   // Nội dung do người dùng tự gõ (có thể nhờ nút AI gợi ý rồi chỉnh sửa) —
   // dùng thẳng làm bài đăng cuối cùng, không gọi AI viết lại ở bước này.

@@ -422,7 +422,7 @@ function inspectPictureImages() {
     }
     out.push({ alt: img.getAttribute('alt') || '', chain });
   }
-  return out.slice(0, 20);
+  return out.slice(0, 30);
 }
 
 // DEBUG ONLY — does not affect which images get collected. Chạy khi
