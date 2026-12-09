@@ -7,6 +7,29 @@
   let batchCurrent = 0, batchTotal = 0;
   const selected = new Set(), visited = new Set();
   let lastCategoryAiImages = [], lastCategoryAiTitle = '';
+  let categoryContext = null;
+  // Suy luận tên danh mục + website từ link category (vd macys.com/shop/womens/
+  // clothing/blazers -> "Womens Clothing Blazers trên Macys") để AI viết bài
+  // danh mục có ngữ cảnh đúng sản phẩm/website thay vì chỉ liệt kê tên từng
+  // sản phẩm. Chỉ suy luận từ URL (không gọi thêm API), không hardcode theo
+  // site cụ thể — khớp hướng tổng quát hoá category đã có sẵn trong file này.
+  function describeCategoryUrl(url) {
+    try {
+      const u = new URL(url);
+      const hostParts = u.hostname.replace(/^www\./, '').split('.');
+      const website = hostParts.length >= 2 ? hostParts[hostParts.length - 2] : hostParts[0];
+      const skip = new Set(['shop', 'shop-all', 'c', 'category', 'categories', 'collections', 'collection', 'products', 'product', 'sale', 'clearance', 'deals', 'browse', 'by-category', 'en', 'en-us', 'us']);
+      const category = u.pathname.split('/')
+        .filter(Boolean)
+        .filter(seg => !/^\d+$/.test(seg) && !skip.has(seg.toLowerCase()))
+        .map(seg => seg.replace(/[-_]+/g, ' ').trim())
+        .filter(Boolean)
+        .map(seg => seg.replace(/\b\w/g, c => c.toUpperCase()))
+        .join(' ');
+      const websiteLabel = website ? website.charAt(0).toUpperCase() + website.slice(1) : '';
+      return { category, website: websiteLabel, label: [category, websiteLabel && ('trên ' + websiteLabel)].filter(Boolean).join(' ') };
+    } catch { return null; }
+  }
   // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu/
   // nhiều trang hoặc khi bị chặn bot phải đổi engine. Poll mỗi 3s, tối đa 10 phút.
   async function pollDealJob(jobId, signal) {
@@ -164,7 +187,7 @@
         }
         throw err;
       }
-      if (!append) { products = []; selected.clear(); visited.clear(); }
+      if (!append) { products = []; selected.clear(); visited.clear(); categoryContext = describeCategoryUrl(url); }
       const ids = new Set(products.map(p => p.id));
       for (const p of incoming) if (!ids.has(p.id)) { products.push(p); ids.add(p.id); selected.add(p.id); }
       visited.add(url);
@@ -297,7 +320,8 @@
     if (!items.length) return;
     const images = items.map(p => p.thumbnail).slice(0, 5);
     const names = items.slice(0, 5).map(p => p.title);
-    const productName = 'Chương trình sale gồm ' + items.length + ' sản phẩm: ' + names.join('; ') + (items.length > names.length ? '…' : '');
+    const contextLabel = categoryContext?.label ? categoryContext.label + ' — ' : '';
+    const productName = contextLabel + 'Chương trình sale gồm ' + items.length + ' sản phẩm: ' + names.join('; ') + (items.length > names.length ? '…' : '');
     editorContext = {
       images, productName, items: items.slice(0, 5),
       // AI chỉ cần xem 5 ảnh đại diện để viết nội dung, nhưng bài đăng/bản
