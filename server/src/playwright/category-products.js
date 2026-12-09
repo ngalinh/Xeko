@@ -42,12 +42,34 @@ function extractCategoryProducts() {
     if (prev && prev !== sale) out += ' · Giá gốc ' + prev;
     return out;
   }
+  // Macy's bản Vue mới: giá bán nằm trong .badge-price-section, giá gốc gạch
+  // ngang nằm trong .price-strike-sm — cả 2 đều aria-hidden="true" (ẩn với
+  // screen-reader) nên không lẫn trong blob "Current price.../Previous
+  // price..." của đoạn mô tả; đôi khi blob chỉ có % off mà THIẾU hẳn
+  // "Previous price" dù sản phẩm chắc chắn có giá gốc. Đáng tin hơn blob và
+  // hơn hẳn .price/.prices chung chung (có lúc khớp nhầm đúng giá gốc) —
+  // ưu tiên cao nhất khi có.
+  function extractBadgePrice(card) {
+    const badge = card?.querySelector('.badge-price-section');
+    if (!badge) return '';
+    const badgeText = clean(badge.textContent);
+    const sale = badgeText.match(/\$[\d,]+(?:\.\d{2})?/)?.[0];
+    if (!sale) return '';
+    const off = badgeText.match(/(\d+)%/)?.[1];
+    const strike = card.querySelector('.price-strike-sm, del, s, strike');
+    const orig = strike ? clean(strike.textContent).match(/\$[\d,]+(?:\.\d{2})?/)?.[0] : '';
+    let out = sale;
+    if (off) out += ' (-' + off + '%)';
+    if (orig && orig !== sale) out += ' · Giá gốc ' + orig;
+    return out;
+  }
   function add(url, title, image, price, card) {
     const link = productUrl(url);
     const thumbnail = imageUrl(image);
     if (!link || !thumbnail) return;
     const old = products.get(link.id);
     const { title: titlePart, blob } = splitTitlePriceBlob(title);
+    const badgePrice = extractBadgePrice(card);
     // Đoạn blob accessible (vd "Current price $X; N% off;...Previous price
     // $Y...") đã TỰ GHI RÕ đâu là giá hiện tại/giá gốc — đáng tin hơn hẳn 1
     // phần tử .price/.prices tìm mù trên card, vì card giảm giá nhiều mức
@@ -56,7 +78,7 @@ function extractCategoryProducts() {
     // phần tử .price/.prices khi không có blob để đọc.
     const parsedPrice = parsePriceBlob(blob);
     const cleanedPrice = parsedPrice ? '' : clean(price);
-    const finalPrice = parsedPrice || cleanedPrice || old?.price || '';
+    const finalPrice = badgePrice || parsedPrice || cleanedPrice || old?.price || '';
     const entry = { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, price: finalPrice };
     // Không đọc được giá — kèm theo RAW html của khối card để biết giá thật
     // (nếu có) đang nằm ở đâu/dùng class gì, thay vì đoán lại selector mù.
@@ -131,13 +153,8 @@ function extractCategoryProducts() {
     const card = a.closest('[data-product-id], [data-productid], .productThumbnail, .product-thumbnail, .product-tile, .productTile, li') || a.parentElement;
     const source = [img.currentSrc, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), img.src, ...(img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)[0])].find(imageUrl);
     const title = card?.querySelector('.productDescription, .product-description, [data-testid="product-title"], .product-name');
-    // .badge-price-section (Macy's, bản Vue mới) LUÔN là giá bán thật dù
-    // aria-hidden="true" (ẩn với screen-reader vì đã có text mô tả riêng) —
-    // ưu tiên nó trước các class giá chung chung .price/.prices vì những
-    // class đó có lúc khớp nhầm đúng phần tử giá gốc trên cùng card.
-    const saleBadge = card?.querySelector('.badge-price-section');
     const priceEls = card ? [...card.querySelectorAll('.prices, .price, .product-price, [data-testid="product-price"]')] : [];
-    const priceEl = saleBadge || priceEls.find(el => !looksLikeOriginalPrice(el)) || priceEls[0];
+    const priceEl = priceEls.find(el => !looksLikeOriginalPrice(el)) || priceEls[0];
     add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, priceEl?.textContent || findIsolatedPrice(card), card);
   }
   function visit(node) {

@@ -122,7 +122,15 @@ test('extractCategoryProducts: .badge-price-section (Macy\u2019s bản Vue mới
   const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/dress?ID=1"><img src="${image}"></a><div class="product-description">Dyson Supersonic Travel Hair Dryer</div><span class="badge-price-section" aria-hidden="true">$169.15  <span class="sale-percent percent-small">(15% off)</span></span><span class="price">$199.00</span></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
   assert.equal(data.products.length, 1);
-  assert.equal(data.products[0].price, '$169.15 (15% off)');
+  assert.equal(data.products[0].price, '$169.15 (-15%)');
+  dom.window.close();
+});
+
+test('extractCategoryProducts: gộp .badge-price-section + .price-strike-sm thành giá bán kèm giá gốc (thực tế gặp trên macys.com: blob accessible đôi lúc có % off nhưng THIẾU "Previous price" dù sản phẩm chắc chắn có giá gốc)', () => {
+  const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/dress?ID=1"><img src="${image}"></a><div class="product-description">Yves Saint Laurent 2-Piece Libre Parfum Mini Set</div><span class="badge-price-section" aria-hidden="true">$30.60  <span class="sale-percent percent-small">(15% off)</span></span><span class="price-strike-sm" aria-hidden="true">$36.00 </span></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '$30.60 (-15%) \u00b7 Gi\u00e1 g\u1ed1c $36.00');
   dom.window.close();
 });
 
