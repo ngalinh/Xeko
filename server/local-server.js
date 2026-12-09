@@ -100,6 +100,8 @@ if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 // Format mở rộng để chấp nhận ảnh từ iPhone (HEIC/HEIF), webp, ...
 const ACCEPTED_IMAGE_EXTS = /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i;
+// Số ảnh tối đa mỗi bài — đồng bộ với frontend (product-deal.js, category-deal.js) và image-server.
+const MAX_POST_IMAGES = 30;
 const upload = multer({
   storage: multer.diskStorage({
     destination: TEMP_DIR,
@@ -110,7 +112,7 @@ const upload = multer({
   }),
   limits: {
     fileSize: 25 * 1024 * 1024,
-    files: 20,
+    files: MAX_POST_IMAGES,
   },
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/') || ACCEPTED_IMAGE_EXTS.test(file.originalname)) {
@@ -226,7 +228,7 @@ app.post('/api/job/:jobId/cancel', (req, res) => {
 });
 
 // ===== ĐĂNG BÀI FACEBOOK =====
-app.post('/api/post', upload.array('images', 20), async (req, res) => {
+app.post('/api/post', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const { message, target, groupId } = req.body;
   const imagePaths = (req.files || []).map(f => f.path);
 
@@ -472,7 +474,7 @@ app.post('/api/do-comment', upload.array('images', 10), async (req, res) => {
 // ===== TEST: FB QUICK POST V2 — ASYNC JOB pattern =====
 // Tránh tunnel/proxy timeout khi test chạy > 1-2 phút.
 // Trả jobId ngay, chạy background, store result vào postJobs.
-app.post('/api/fb-quick-post-test', upload.array('images', 20), async (req, res) => {
+app.post('/api/fb-quick-post-test', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const { profile, message } = req.body;
   const imagePaths = (req.files || []).map(f => f.path);
 
@@ -542,7 +544,7 @@ const zaloJobs = new Map(); // jobId → { status, success, error }
 // bấm Gửi để chặn KỊP — kể cả khi job vẫn đang chờ trong zaloQueue/account lock.
 const cancelledZaloJobIds = new Set();
 
-app.post('/api/zalo/post', upload.array('images', 20), async (req, res) => {
+app.post('/api/zalo/post', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const { profile, zaloAccountName, groupName, message } = req.body;
   const imagePaths = (req.files || []).map(f => f.path);
   const accountName = zaloAccountName || profile;
@@ -1461,8 +1463,8 @@ app.use((err, req, res, next) => {
   if (err && err.name === 'MulterError') {
     const map = {
       LIMIT_FILE_SIZE: 'Ảnh quá lớn (>25MB/ảnh). Resize trước khi upload nhé!',
-      LIMIT_FILE_COUNT: 'Vượt quá 20 ảnh / bài. Chia thành nhiều bài nha.',
-      LIMIT_UNEXPECTED_FILE: 'Vượt quá 20 ảnh / bài.',
+      LIMIT_FILE_COUNT: `Vượt quá ${MAX_POST_IMAGES} ảnh / bài. Chia thành nhiều bài nha.`,
+      LIMIT_UNEXPECTED_FILE: `Vượt quá ${MAX_POST_IMAGES} ảnh / bài.`,
       LIMIT_PART_COUNT: 'Form data quá nhiều phần.',
     };
     const msg = map[err.code] || `Upload lỗi: ${err.message}`;

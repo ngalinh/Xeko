@@ -353,6 +353,8 @@ async function persistImages(imagePaths) {
 
 // Format mimetype mở rộng để chấp nhận ảnh từ iPhone (HEIC/HEIF) và webp
 const ACCEPTED_IMAGE_EXTS = /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i;
+// Số ảnh tối đa mỗi bài — đồng bộ với frontend (product-deal.js, category-deal.js) và image-server.
+const MAX_POST_IMAGES = 30;
 const upload = multer({
   storage: multer.diskStorage({
     destination: TEMP_DIR,
@@ -363,7 +365,7 @@ const upload = multer({
   }),
   limits: {
     fileSize: 25 * 1024 * 1024, // 25MB/ảnh — iPhone HD photo thường <15MB
-    files: 20,                   // tối đa 20 ảnh/bài
+    files: MAX_POST_IMAGES,      // tối đa ảnh/bài
   },
   fileFilter: (req, file, cb) => {
     // Một số iPhone export với mimetype 'application/octet-stream' — fallback
@@ -749,7 +751,7 @@ async function runRetry(record) {
 }
 
 // Dang bai (async job)
-app.post('/api/post', upload.array('images', 20), async (req, res) => {
+app.post('/api/post', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   checkDailyReset();
 
   const { message, target, groupId, profile, profileDisplayName, batchId, website } = req.body;
@@ -1086,7 +1088,7 @@ app.get('/api/post-instagram-job/:id', async (req, res) => {
 // ===== TEST: FB Quick Post v2 (dev only) — ASYNC JOB pattern =====
 // Test có thể chạy > 2 phút → cloud proxy nginx 502 nếu sync.
 // Trả jobId ngay, chạy background, UI poll /api/job/:id.
-app.post('/api/fb-quick-post-test', upload.array('images', 20), async (req, res) => {
+app.post('/api/fb-quick-post-test', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const { profile, message } = req.body;
   const imagePaths = (req.files || []).map(f => f.path);
 
@@ -1661,7 +1663,7 @@ app.get('/api/sessions', async (req, res) => {
 const scheduler = require('./src/utils/scheduler');
 
 // Lên lịch đăng bài
-app.post('/api/schedule', upload.array('images', 20), (req, res) => {
+app.post('/api/schedule', upload.array('images', MAX_POST_IMAGES), (req, res) => {
   const { time, target, groupId, message, profile, profileDisplayName, type, groupName, zaloAccount, groupKeywords, website } = req.body;
   const imagePaths = (req.files || []).map(f => f.path);
 
@@ -2365,7 +2367,7 @@ app.get('/api/contents', (req, res) => {
   res.json(contentStore.list({ search, platform }));
 });
 
-app.post('/api/contents', upload.array('images', 20), async (req, res) => {
+app.post('/api/contents', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const { title, body, tags, platform, category, profiles, link, price } = req.body;
   if (!body) return res.status(400).json({ error: 'Thiếu nội dung bài viết' });
   const imagePaths = (req.files || []).map(f => f.path);
@@ -2380,7 +2382,7 @@ app.post('/api/contents', upload.array('images', 20), async (req, res) => {
   res.json(item);
 });
 
-app.put('/api/contents/:id', upload.array('images', 20), async (req, res) => {
+app.put('/api/contents/:id', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const id = Number(req.params.id);
   const { title, body, tags, platform, category, profiles, link, price } = req.body;
   if (!body) return res.status(400).json({ error: 'Thiếu nội dung bài viết' });
@@ -2637,7 +2639,7 @@ function _completeZaloJob(jobId, { success, error }) {
   }
 }
 
-app.post('/api/zalo/post', upload.array('images', 20), async (req, res) => {
+app.post('/api/zalo/post', upload.array('images', MAX_POST_IMAGES), async (req, res) => {
   const LOCAL_URL = getLocalUrl();
   if (!LOCAL_URL) {
     // Ghi log Failed ngay — nếu không, bài biến mất hoàn toàn khỏi dashboard vì
@@ -3087,7 +3089,7 @@ app.get('/api/saved-posts', (req, res) => {
   res.json({ posts: loadSavedPosts() });
 });
 
-app.post('/api/saved-posts', upload.array('images', 20), (req, res) => {
+app.post('/api/saved-posts', upload.array('images', MAX_POST_IMAGES), (req, res) => {
   const { message, category, profile, channel } = req.body;
   const id = Date.now();
   const posts = loadSavedPosts();
@@ -3107,7 +3109,7 @@ app.post('/api/saved-posts', upload.array('images', 20), (req, res) => {
   res.json({ success: true, post });
 });
 
-app.put('/api/saved-posts/:id', upload.array('images', 20), (req, res) => {
+app.put('/api/saved-posts/:id', upload.array('images', MAX_POST_IMAGES), (req, res) => {
   const id = parseInt(req.params.id);
   const posts = loadSavedPosts();
   const idx = posts.findIndex(p => p.id === id);
@@ -3303,8 +3305,8 @@ app.use((err, req, res, next) => {
   if (err && err.name === 'MulterError') {
     const map = {
       LIMIT_FILE_SIZE: 'Ảnh quá lớn (>25MB/ảnh). Resize trước khi upload nhé!',
-      LIMIT_FILE_COUNT: 'Vượt quá 20 ảnh / bài. Chia thành nhiều bài nha.',
-      LIMIT_UNEXPECTED_FILE: 'Vượt quá 20 ảnh / bài.',
+      LIMIT_FILE_COUNT: `Vượt quá ${MAX_POST_IMAGES} ảnh / bài. Chia thành nhiều bài nha.`,
+      LIMIT_UNEXPECTED_FILE: `Vượt quá ${MAX_POST_IMAGES} ảnh / bài.`,
       LIMIT_PART_COUNT: 'Form data quá nhiều phần.',
     };
     const msg = map[err.code] || `Upload lỗi: ${err.message}`;

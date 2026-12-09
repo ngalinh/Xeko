@@ -43,7 +43,7 @@ const upload = multer({
   }),
   limits: {
     fileSize: 25 * 1024 * 1024,
-    files: 20,
+    files: 30,
   },
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/') || ACCEPTED_IMAGE_EXTS.test(file.originalname)) {
@@ -58,7 +58,7 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, uploadsDir: UPLOADS_DIR });
 });
 
-app.post('/upload', requireApiKey, upload.array('images', 20), (req, res) => {
+app.post('/upload', requireApiKey, upload.array('images', 30), (req, res) => {
   const files = req.files || [];
   const dateDir = req._dateDir;
   const urls = files.map((f) => {
