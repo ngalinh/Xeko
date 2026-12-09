@@ -4653,7 +4653,8 @@
     </div>
     <nav class="content-library-tabs" aria-label="Lấy deal">
       <div class="deal-mode-toggle" role="group" aria-label="Chế độ lấy deal">
-        <button type="button" aria-current="page" data-deal-tab="product" aria-controls="deal-product-panel">Theo sản phẩm</button>
+        <button type="button" aria-current="page" data-deal-tab="auto">Tự động</button>
+        <button type="button" data-deal-tab="product" aria-controls="deal-product-panel">Theo sản phẩm</button>
         <button type="button" data-deal-tab="category" aria-controls="deal-category-panel">Theo category</button>
       </div>
       <button type="button" data-deal-tab="history" aria-controls="deal-history-panel">Lịch sử lấy deal</button>
@@ -4667,15 +4668,19 @@
         <svg class="deal-url-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         <input type="text" id="deal-shared-url" data-category="url" data-deal-id="url" placeholder="Dán link sản phẩm hoặc link trang danh mục/sale...">
       </div>
+      <div class="deal-url-actions" data-deal-panel="auto">
+        <button type="button" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
+      </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go">Lấy danh sách</button>
         <button type="button" class="category-secondary" data-category="cancel-load" hidden>Dừng</button>
       </form>
-      <div class="deal-url-actions" data-deal-panel="product">
+      <div class="deal-url-actions" data-deal-panel="product" hidden>
         <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
       </div>
     </div>
-    <div class="deal-color-row" data-deal-panel="product">
+    <p class="status" data-deal-panel="auto" data-auto-status role="status" aria-live="polite"></p>
+    <div class="deal-color-row" data-deal-panel="product" hidden>
       <span class="deal-color-label" id="deal-color-label">Màu / biến thể</span>
       <div class="deal-color-options" role="group" aria-labelledby="deal-color-label">
         <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="current" checked> Màu đang chọn</label>
@@ -4742,7 +4747,7 @@
       </section>
     </div>
   </section>
-  <div id="deal-product-panel" data-deal-panel="product">
+  <div id="deal-product-panel" data-deal-panel="product" hidden>
   <div class="card">
     <div class="deal-quick-post">
       <div class="deal-section-head">

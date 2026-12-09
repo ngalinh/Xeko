@@ -516,7 +516,7 @@ for (const tab of dealTabs) {
     root.querySelectorAll('[data-deal-panel]').forEach(panel => {
       panel.hidden = panel.dataset.dealPanel !== selected;
     });
-    if (dealUrlBar) dealUrlBar.hidden = selected !== 'product' && selected !== 'category';
+    if (dealUrlBar) dealUrlBar.hidden = selected !== 'auto' && selected !== 'product' && selected !== 'category';
     if (selected === 'history') loadDealHistory();
   });
 }
@@ -528,6 +528,7 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
   const active = document.querySelector('[data-deal-tab][aria-current="page"]')?.dataset.dealTab;
   if (active === 'category') root.querySelector('[data-category="go"]')?.click();
   else if (active === 'product') btn.click();
+  else if (active === 'auto') root.querySelector('[data-auto-go]')?.click();
 });
 
 // Nhớ proxy đã nhập lần trước để khỏi phải gõ lại mỗi lần lấy deal.

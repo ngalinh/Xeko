@@ -16,6 +16,7 @@
 /* Thanh link: ô nhập + nút hành động cùng một hàng, chọn màu nằm ngay dưới. */
 .deal-workspace .deal-url-bar { margin-bottom:20px; box-shadow:0 1px 3px rgba(15,23,42,.04), 0 8px 24px -12px rgba(37,99,235,.18); }
 .deal-workspace .deal-url-bar > .field-label { margin-top:0; }
+.deal-workspace .deal-url-bar > .status { margin-top:12px; }
 .deal-workspace .deal-url-input-row { display:flex; align-items:stretch; gap:10px; margin-top:8px; }
 .deal-workspace .deal-url-input { position:relative; flex:1; min-width:0; }
 .deal-workspace .deal-url-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--deal-muted); pointer-events:none; }
@@ -24,7 +25,7 @@
 .deal-workspace .deal-url-input input[type=text]:focus { outline:none; background:var(--deal-bg); border-color:#3b82f6; box-shadow:0 0 0 4px rgba(59,130,246,.15); }
 .deal-workspace .deal-url-input-row > .deal-url-actions { display:flex; flex:0 0 auto; width:auto; gap:8px; margin:0; }
 .deal-workspace .deal-url-actions button { margin-top:0; height:48px; padding:0 22px; border-radius:10px; font-size:14px; white-space:nowrap; }
-.deal-workspace #deal-go { display:inline-flex; align-items:center; min-width:132px; justify-content:center; box-shadow:0 4px 12px -2px rgba(59,130,246,.45); }
+.deal-workspace #deal-go, .deal-workspace [data-auto-go] { display:inline-flex; align-items:center; min-width:132px; justify-content:center; box-shadow:0 4px 12px -2px rgba(59,130,246,.45); }
 .deal-workspace .deal-color-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin-top:14px; }
 .deal-workspace .deal-color-label { font-size:13px; font-weight:600; color:var(--deal-muted); }
 @media(max-width:600px) { .deal-workspace .deal-url-input-row { flex-direction:column; } .deal-workspace .deal-url-actions button { flex:1; } .deal-workspace .deal-color-row { align-items:flex-start; flex-direction:column; } }

@@ -215,6 +215,27 @@
     } finally { busy = false; loadAbort = null; update(); }
   }
   $('form').addEventListener('submit', e => { e.preventDefault(); load(false); });
+
+  // Chế độ "Tự động" (mặc định): không biết link là sản phẩm hay category nên
+  // thử lấy danh sách category trước — tìm được >=2 sản phẩm thì coi là
+  // category, ngược lại chuyển sang chạy lấy 1 sản phẩm (link sản phẩm chạy
+  // nhầm bên category chỉ ra danh sách rỗng, dễ nhận biết hơn chiều ngược lại).
+  const autoGoBtn = root.querySelector('[data-auto-go]');
+  const autoStatus = root.querySelector('[data-auto-status]');
+  autoGoBtn?.addEventListener('click', async () => {
+    if (busy || downloading) return;
+    autoGoBtn.disabled = true;
+    if (autoStatus) autoStatus.textContent = 'Đang kiểm tra link…';
+    await load(false);
+    if (autoStatus) autoStatus.textContent = '';
+    if (products.length >= 2) {
+      document.querySelector('[data-deal-tab="category"]')?.click();
+    } else {
+      document.querySelector('[data-deal-tab="product"]')?.click();
+      root.querySelector('[data-deal-id="go"]')?.click();
+    }
+    autoGoBtn.disabled = false;
+  });
   $('more').addEventListener('click', () => load(true));
   $('cancel-load').addEventListener('click', () => loadAbort?.abort());
   $('all').addEventListener('change', () => {
