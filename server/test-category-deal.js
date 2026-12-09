@@ -109,6 +109,15 @@ test('extractCategoryProducts: card giảm giá nhiều mức (clearance) có 2 
   dom.window.close();
 });
 
+test('extractCategoryProducts: blob accessible "Current price/Previous price" thắng phần tử .price riêng chứa giá gốc (thực tế gặp trên macys.com: card FRIEND-discount có cả 2, .price chỉ hiện giá gốc $199.00 trong khi blob mới đúng là giá bán $169.15)', () => {
+  const titleWithBlob = 'DIOR 2-Piece Miss Dior Eau de Parfum Gift SetCurrent price $169.15; 15% off;$169.15 (15% off)Previous price $199.00;$199.00';
+  const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/dress?ID=1"><img src="${image}"></a><div class="product-description">${titleWithBlob}</div><span class="price">$199.00</span></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '$169.15 (-15%) \u00b7 Gi\u00e1 g\u1ed1c $199.00');
+  dom.window.close();
+});
+
 test('extractCategoryProducts: đọc được giá bình thường thì KHÔNG cần kèm _cardHtml (đỡ phình payload)', () => {
   const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div class="prices">20 USD</div></li></ul>', { url: "https://www.lacoste.com/category", runScripts: "outside-only" });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');

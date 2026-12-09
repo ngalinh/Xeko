@@ -48,9 +48,15 @@ function extractCategoryProducts() {
     if (!link || !thumbnail) return;
     const old = products.get(link.id);
     const { title: titlePart, blob } = splitTitlePriceBlob(title);
-    const cleanedPrice = clean(price);
-    const parsedPrice = cleanedPrice ? '' : parsePriceBlob(blob);
-    const finalPrice = cleanedPrice || parsedPrice || old?.price || '';
+    // Đoạn blob accessible (vd "Current price $X; N% off;...Previous price
+    // $Y...") đã TỰ GHI RÕ đâu là giá hiện tại/giá gốc — đáng tin hơn hẳn 1
+    // phần tử .price/.prices tìm mù trên card, vì card giảm giá nhiều mức
+    // (clearance/FRIEND, kiểu macys.com) hay có phần tử chỉ chứa giá gốc mà
+    // selector không phân biệt được là giá gốc. Ưu tiên blob trước; chỉ dùng
+    // phần tử .price/.prices khi không có blob để đọc.
+    const parsedPrice = parsePriceBlob(blob);
+    const cleanedPrice = parsedPrice ? '' : clean(price);
+    const finalPrice = parsedPrice || cleanedPrice || old?.price || '';
     const entry = { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, price: finalPrice };
     // Không đọc được giá — kèm theo RAW html của khối card để biết giá thật
     // (nếu có) đang nằm ở đâu/dùng class gì, thay vì đoán lại selector mù.
