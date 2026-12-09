@@ -101,6 +101,14 @@ test('extractCategoryProducts: không nhầm giá khuyến mãi nhúng trong câ
   assert.equal(data.products[0].price, '', 'giá nhúng trong câu mô tả banner không được đoán nhầm thành giá sản phẩm');
 });
 
+test('extractCategoryProducts: card giảm giá nhiều mức (clearance) có 2 phần tử cùng khớp .price — không lấy nhầm giá gốc đứng trước giá sale (thực tế gặp trên macys.com: card có cả data-auto="price-original" và data-auto="price-sales")', () => {
+  const dom = new JSDOM('<ul><li><a href="/shop/product/bag?ID=1"><img src="' + image + '" width="200" height="200"></a><span class="price" data-auto="price-original">$259.50</span><span class="price" data-auto="price-sales">$129.75</span></li></ul>', { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '$129.75');
+  dom.window.close();
+});
+
 test('extractCategoryProducts: đọc được giá bình thường thì KHÔNG cần kèm _cardHtml (đỡ phình payload)', () => {
   const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div class="prices">20 USD</div></li></ul>', { url: "https://www.lacoste.com/category", runScripts: "outside-only" });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');

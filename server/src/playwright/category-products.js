@@ -80,14 +80,37 @@ function extractCategoryProducts() {
   // tiền dạng "$12.34", khác hẳn mô tả quảng cáo nhúng dấu $ trong 1 câu dài
   // (vd "$69 with any Clinique purchase") — giá thật không bao giờ đứng
   // riêng 1 mình trong 1 câu mô tả như vậy.
+  // Card giảm giá nhiều mức (clearance + sale + giá gốc, kiểu Macy's) có thể có
+  // NHIỀU phần tử cùng khớp .price/.prices (vd 1 cái data-auto="price-original",
+  // 1 cái data-auto="price-sales") — lấy phần tử ĐẦU TIÊN khớp (querySelector)
+  // có thể vớ đúng giá gốc bị gạch ngang thay vì giá bán thật. Loại các phần tử
+  // rõ ràng là giá gốc (gạch ngang, class/data-auto original/regular/was/list)
+  // trước khi chọn; nếu còn nhiều ứng viên không rõ giá gốc, lấy giá trị THẤP
+  // NHẤT (giống cách product-price.js xử lý trang chi tiết sản phẩm).
+  function looksLikeOriginalPrice(el) {
+    if (el.closest('del, s, strike')) return true;
+    const hint = (el.className || '') + ' ' + (el.getAttribute?.('data-auto') || '') + ' ' + (el.getAttribute?.('data-testid') || '');
+    if (/original|regular|was-price|list-price|price-list/i.test(hint)) return true;
+    try {
+      const deco = window.getComputedStyle(el).textDecorationLine || window.getComputedStyle(el).textDecoration || '';
+      if (/line-through/.test(deco)) return true;
+    } catch {}
+    return false;
+  }
   function findIsolatedPrice(container) {
     if (!container) return '';
+    const isolated = [];
     for (const el of container.querySelectorAll('*')) {
       if (el.children.length) continue;
       const text = (el.textContent || '').trim();
-      if (/^\$[\d,]+(?:\.\d{2})?$/.test(text)) return text;
+      if (!/^\$[\d,]+(?:\.\d{2})?$/.test(text)) continue;
+      isolated.push({ text, value: parseFloat(text.replace(/[^\d.]/g, '')), original: looksLikeOriginalPrice(el) });
     }
-    return '';
+    if (!isolated.length) return '';
+    const pool = isolated.filter(p => !p.original);
+    const candidates = pool.length ? pool : isolated;
+    candidates.sort((a, b) => a.value - b.value);
+    return candidates[0].text;
   }
 
   for (const a of document.querySelectorAll('a[href]')) {
@@ -102,8 +125,9 @@ function extractCategoryProducts() {
     const card = a.closest('[data-product-id], [data-productid], .productThumbnail, .product-thumbnail, .product-tile, .productTile, li') || a.parentElement;
     const source = [img.currentSrc, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), img.src, ...(img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)[0])].find(imageUrl);
     const title = card?.querySelector('.productDescription, .product-description, [data-testid="product-title"], .product-name');
-    const price = card?.querySelector('.prices, .price, .product-price, [data-testid="product-price"]');
-    add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, price?.textContent || findIsolatedPrice(card), card);
+    const priceEls = card ? [...card.querySelectorAll('.prices, .price, .product-price, [data-testid="product-price"]')] : [];
+    const priceEl = priceEls.find(el => !looksLikeOriginalPrice(el)) || priceEls[0];
+    add(a.href, title?.textContent || img.alt || a.getAttribute('aria-label') || a.textContent, source, priceEl?.textContent || findIsolatedPrice(card), card);
   }
   function visit(node) {
     if (!node || typeof node !== 'object') return;
