@@ -505,6 +505,7 @@ loadDealHistory();
 
 // Chuyển tab chỉ ẩn panel để giữ nguyên form và ảnh đang chọn.
 const dealTabs = document.querySelectorAll('[data-deal-tab]');
+const dealUrlBar = root.querySelector('[data-deal-url-bar]');
 for (const tab of dealTabs) {
   tab.addEventListener('click', () => {
     const selected = tab.dataset.dealTab;
@@ -515,9 +516,19 @@ for (const tab of dealTabs) {
     root.querySelectorAll('[data-deal-panel]').forEach(panel => {
       panel.hidden = panel.dataset.dealPanel !== selected;
     });
+    if (dealUrlBar) dealUrlBar.hidden = selected !== 'product' && selected !== 'category';
     if (selected === 'history') loadDealHistory();
   });
 }
+
+// Ô link dùng chung cho cả 2 chế độ (sản phẩm/category) — Enter sẽ bấm nút
+// hành động của chế độ đang chọn, vì input không còn nằm trong <form> category.
+root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const active = document.querySelector('[data-deal-tab][aria-current="page"]')?.dataset.dealTab;
+  if (active === 'category') root.querySelector('[data-category="go"]')?.click();
+  else if (active === 'product') btn.click();
+});
 
 // Nhớ proxy đã nhập lần trước để khỏi phải gõ lại mỗi lần lấy deal.
 const PROXY_STORAGE_KEY = 'xeko-deal-proxy';

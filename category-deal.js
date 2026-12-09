@@ -135,7 +135,7 @@
   async function load(append) {
     if (busy || downloading) return;
     const url = append ? nextUrl : $('url').value.trim();
-    if (!url) return;
+    if (!url) { if (!append) $('error').textContent = 'Chưa nhập link'; return; }
     busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = 'Đang tải danh sách và thumbnail…'; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {

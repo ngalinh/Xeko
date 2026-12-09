@@ -4660,11 +4660,13 @@
       <button type="button" id="dealSettingsTab" data-deal-tab="settings" aria-controls="deal-settings-panel" style="display:none;">Cài đặt</button>
     </nav>
     <div class="deal-scroll"><div class="deal-workspace" data-deal-app>
+  <div class="card deal-url-bar" data-deal-url-bar>
+    <label class="field-label" for="deal-shared-url">Link sản phẩm hoặc link danh mục<input type="text" id="deal-shared-url" data-category="url" data-deal-id="url" placeholder="Dán link sản phẩm hoặc link trang danh mục/sale..."></label>
+  </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp.</p></header>
     <div class="card category-source">
       <form data-category="form" class="category-input-row">
-        <label class="field-label">Link danh mục<input type="text" data-category="url" required placeholder="https://www.macys.com/shop/sale/… hoặc https://usa.tommy.com/en/sale…"></label>
         <button type="submit" data-category="go">Lấy danh sách</button>
         <button type="button" class="category-secondary" data-category="cancel-load" hidden>Dừng</button>
       </form>
@@ -4729,7 +4731,6 @@
   <div class="hint">Dán link sản phẩm, chọn ảnh và để AI viết bản nháp. Bạn duyệt trước khi đăng.</div>
   <div class="card">
     <div class="deal-url-color-row">
-      <label class="field-label" for="deal-url">Link sản phẩm<input type="text" id="deal-url" data-deal-id="url" placeholder="https://www.macys.com/shop/product/..."></label>
       <div class="field-label deal-color-field">Color/Variant
         <div class="deal-color-options" role="group" aria-label="Color/Variant">
           <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="current" checked> Color đang chọn</label>
