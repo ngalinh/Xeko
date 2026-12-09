@@ -903,10 +903,28 @@ function _imageDeliveryReady(before, after, expected = 1) {
   return hidden > 0 && delivered.size + hidden >= expected;
 }
 
+// Bằng chứng gửi MỘT PHẦN đủ tin cậy: ô soạn đã trống, không còn preview local
+// (blob/data) nào đang upload trong ô soạn hay khung chat, và ĐÃ có ≥1 ảnh mới từ
+// server trong lịch sử. Basso có thể không render đủ N ảnh của album (thu gọn,
+// lazy-load, virtualized) nên đếm đủ N là quá khắt khe. Trả số ảnh mới thấy được,
+// 0 nếu chưa đủ điều kiện.
+function _imagePartialEvidence(before, after) {
+  if (!after || !after.composerPresent || after.composerSources.length) return 0;
+  const remaining = new Set([...after.threadSources, ...after.composerSources]);
+  if (before.pendingSources?.some(src => remaining.has(src))) return 0;
+  const oldSources = new Set(before.threadSources);
+  if (after.threadSources.some(src => /^(blob:|data:)/.test(src) && !oldSources.has(src))) return 0;
+  return new Set(after.threadSources.filter(src => /^https?:/.test(src) && !oldSources.has(src))).size;
+}
+
+// Số vòng (500ms/vòng) bằng chứng một phần phải đứng yên trước khi chấp nhận.
+const PARTIAL_STABLE_POLLS = 20; // 10s
+
 async function waitImageSent(page, expected = 1, before = null) {
   if (!before) return { sent: false, stillInDraft: false };
   // Chờ đủ ảnh mới và composer trống trước khi gửi text.
   let lastState = null;
+  let partialCount = 0, partialStable = 0;
   // Album nhiều ảnh upload lâu hơn: 30s + 4s/ảnh, tối đa 2 phút (18 ảnh ≈ 102s).
   const maxAttempts = Math.min(240, 60 + expected * 8);
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -917,6 +935,14 @@ async function waitImageSent(page, expected = 1, before = null) {
     if (after) lastState = after;
     if (after && _imageDeliveryReady(before, after, expected)) {
       logger.info(`[basso][verify] Đã xác nhận đủ ảnh mới trong lịch sử; chuyển sang text (album=${expected}, threadImages=${after.threadSources.length})`);
+      return { sent: true };
+    }
+    const partial = _imagePartialEvidence(before, after);
+    if (partial > 0 && partial === partialCount) partialStable++;
+    else partialStable = 0;
+    partialCount = partial;
+    if (partial > 0 && partialStable >= PARTIAL_STABLE_POLLS) {
+      logger.warn(`[basso][verify] Album đã rời ô soạn, thấy ${partial}/${expected} ảnh mới (Basso không hiện đủ, overlays=${JSON.stringify(after.threadOverlays || [])}) và ổn định 10s — coi như đã gửi, chuyển sang text`);
       return { sent: true };
     }
     await sleep(500);

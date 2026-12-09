@@ -128,7 +128,9 @@ for (const scenario of ['detached-previews', 'virtualized-image', 'draft-cleared
     const page = { locator: () => ({ first: () => field }),
       waitForFunction: async () => {}, waitForLoadState: async () => {} };
     const run = c.sendMessage(page, 'caption', Array(7).fill('photo.jpg'), null, async () => {});
-    if (scenario === 'full-album') {
+    if (scenario === 'full-album' || scenario === 'partial-album' || scenario === 'virtualized-image') {
+      // partial/virtualized: ô soạn trống, không còn preview local, đã có ảnh mới từ
+      // server và ổn định → coi như album đã lên (Basso không hiện đủ N ảnh).
       await run;
       assert.deepEqual(events, ['attach', 'send', 'caption', 'send']);
     } else if (scenario === 'draft-remains') {
@@ -142,6 +144,21 @@ for (const scenario of ['detached-previews', 'virtualized-image', 'draft-cleared
     }
   });
 }
+
+test('partial evidence requires a remote image and no local upload in progress', () => {
+  const c = harness();
+  const before = { threadSources: ['https://cdn/old'], composerSources: [], pendingSources: ['blob:p0'] };
+  const after = { composerPresent: true, composerSources: [], threadSources: ['https://cdn/old'] };
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  after.threadSources = ['https://cdn/old', 'https://cdn/new-0', 'blob:p0'];
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  after.threadSources = ['https://cdn/old', 'https://cdn/new-0', 'blob:other-upload'];
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+  after.threadSources = ['https://cdn/old', 'https://cdn/new-0', 'https://cdn/new-1'];
+  assert.equal(c._imagePartialEvidence(before, after), 2);
+  after.composerSources = ['blob:p0'];
+  assert.equal(c._imagePartialEvidence(before, after), 0);
+});
 
 for (const expected of [4, 6]) {
   test(`delivery requires all ${expected} remote images, deduplicated`, () => {
