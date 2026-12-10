@@ -10,7 +10,7 @@ async function fixture(options = {}) {
   const w = dom.window;
   w.AbortSignal = AbortSignal;
   const calls = [];
-  const images = Array.from({ length: options.count || 3 }, (_, i) => 'https://cdn.example/' + i + '.jpg');
+  const images = Array.from({ length: options.count || 3 }, (_, i) => (options.cors ? 'https://slimages.macysassets.com/is/image/MCY/products/' : 'https://cdn.example/') + i + '.jpg');
   const reply = data => ({ ok: true, json: async () => data });
   w.fetch = async (url, opts = {}) => {
     calls.push({ url, body: opts.body });
@@ -19,6 +19,12 @@ async function fixture(options = {}) {
     if (url.includes('/api/deal-history')) return reply([]);
     if (url.endsWith('/api/get-deal')) return reply({ jobId: 'extract' });
     if (url.includes('/api/deal-job/')) return reply({ status: 'done', ok: true, result: { images, debug: { pageTitle: 'Product' } } });
+    if (url.startsWith('https://slimages.macysassets.com/')) throw new TypeError('Failed to fetch');
+    if (url.includes('/api/product-image?')) {
+      if (options.fallbackError) throw new TypeError('Failed to fetch');
+      return { ok: true, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
+    }
+    if (url.endsWith('/api/ai/suggest') && options.aiNetworkError) throw new TypeError('Failed to fetch');
     if (url.startsWith('https://cdn.example/')) return { ok: !options.badImage, status: 403, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
     if (url.endsWith('/api/ai/suggest')) return reply({ suggestions: options.emptyAi ? [] : ['Caption sản phẩm'] });
     if (url.endsWith('/api/post') || url.endsWith('/api/zalo/post')) {
@@ -37,7 +43,7 @@ async function fixture(options = {}) {
   for (const box of options.allTargets ? boxes : [boxes[0]]) box.click();
   return { dom, w, calls, get };
 }
-for (const [name, options] of [['success', { allTargets: true }], ['missing image', { badImage: true }], ['empty AI', { emptyAi: true }], ['too many images', { count: 21 }], ['uncertain delivery', { networkError: true, allTargets: true }]]) {
+for (const [name, options] of [['success', { allTargets: true }], ['missing image', { badImage: true }], ['empty AI', { emptyAi: true }], ['too many images', { count: 31 }], ['uncertain delivery', { networkError: true, allTargets: true }]]) {
   test('quick post: ' + name, async () => {
     const { dom, calls, get } = await fixture(options);
     const icon = get('quick-post').querySelector('svg');
@@ -92,3 +98,23 @@ test('quick post keeps its icon when the URL is entered or cleared', async () =>
   }
   dom.window.close();
 });
+
+for (const options of [{ cors: true }, { cors: true, fallbackError: true }, { aiNetworkError: true }]) {
+  test('quick post network handling: ' + JSON.stringify(options), async () => {
+    const { dom, calls, get } = await fixture(options);
+    get('quick-post').click();
+    await tick(); await tick();
+    const posts = calls.filter(c => c.url.endsWith('/api/post'));
+    if (options.fallbackError || options.aiNetworkError) {
+      assert.equal(posts.length, 0);
+      assert.match(get('error').textContent, options.fallbackError ? /tải ảnh 1\/3/ : /tạo caption bằng AI/);
+      assert.match(get('status').textContent, /Chưa gửi bài/);
+      assert.equal(get('quick-post').disabled, false);
+    } else {
+      assert.equal(posts.length, 1);
+      assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, 3);
+      assert.equal(posts[0].body.getAll('images').length, 3);
+    }
+    dom.window.close();
+  });
+}

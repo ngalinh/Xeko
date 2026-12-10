@@ -41,6 +41,7 @@ function quickPostTargets(profile, selected) {
 if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPosting || btn.disabled) return;
   let submissionStarted = false;
+  let stage = 'chuẩn bị đăng';
   try {
     const profile = $('post-profile').value;
     const website = $('url').value.trim();
@@ -58,8 +59,20 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
     setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
     const images = [];
-    for (const url of urls) {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    for (const [index, url] of urls.entries()) {
+      stage = 'tải ảnh ' + (index + 1) + '/' + urls.length;
+      let response;
+      try {
+        response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      } catch (error) {
+        // Only the existing, validated Macy's CDN is supported by this fallback.
+        const imageUrl = new URL(url);
+        if (imageUrl.protocol !== 'https:' || imageUrl.hostname !== 'slimages.macysassets.com' ||
+            !imageUrl.pathname.startsWith('/is/image/MCY/products/')) throw error;
+        response = await fetch(BASE_URL + '/api/product-image?url=' + encodeURIComponent(url), {
+          signal: AbortSignal.timeout(35000),
+        });
+      }
       if (!response.ok) throw new Error('Không tải được đủ ảnh (HTTP ' + response.status + '). Chưa đăng bài.');
       const blob = await response.blob();
       if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Ảnh tải về không hợp lệ. Chưa đăng bài.');
@@ -72,6 +85,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     images.slice(0, 5).forEach((blob, i) => aiForm.append('images', blob, 'product-' + i + '.jpg'));
     aiForm.append('productName', title);
     aiForm.append('style', _dealAiStyle);
+    stage = 'tạo caption bằng AI';
     const aiResponse = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', body: aiForm });
     const aiData = await aiResponse.json();
     if (!aiResponse.ok) throw new Error(aiData.error || 'AI không tạo được caption.');
@@ -107,8 +121,8 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
     $('quick-post-label').textContent = 'Đã gửi lượt đăng — kiểm tra Dashboard';
   } catch (error) {
-    setError(error.message);
-    setStatus('Đã dừng đăng nhanh.');
+    setError('Lỗi ở bước ' + stage + ': ' + error.message);
+    setStatus(submissionStarted ? 'Đã dừng đăng nhanh. Kiểm tra Dashboard trước khi thử lại.' : 'Chưa gửi bài tới kênh nào. Bạn có thể thử lại sau khi kiểm tra kết nối.');
   } finally {
     _quickPosting = false;
     root.inert = false;

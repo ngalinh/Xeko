@@ -2532,6 +2532,25 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
 
 // Create a passive content-library draft only; posting remains a separate user action.
 const { createProductDraft } = require('./src/ai/product-draft');
+// Same-origin fallback for browsers blocked by CDN CORS. Reuse the restricted
+// downloader (HTTPS Macy's product images only, no redirects, 12 MB, 30 seconds).
+app.get('/api/product-image', async (req, res) => {
+  const fsp = require('node:fs/promises');
+  const { validateImageUrl, downloadImage } = require('./src/ai/product-draft');
+  let dir;
+  try {
+    const url = validateImageUrl(String(req.query.url || ''));
+    dir = await fsp.mkdtemp(path.join(TEMP_DIR, 'product-image-'));
+    const file = await downloadImage(url, path.join(dir, 'image'));
+    const bytes = await fsp.readFile(file);
+    res.type(path.extname(file)).send(bytes);
+  } catch (error) {
+    res.status(400).json({ error: 'Không tải được ảnh sản phẩm: ' + error.message });
+  } finally {
+    if (dir) await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+});
+
 app.post('/api/product-drafts', async (req, res) => {
   try {
     const item = await createProductDraft(req.body, { persistImages, create: value => contentStore.create(value) });
