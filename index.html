@@ -12269,9 +12269,16 @@
     // Khoi dong: restore neu co state cu, neu khong thi welcome moi
     if (restoreChatState()) {
       // Nút trong lịch sử restore chỉ là HTML — handler (addEventListener) đã mất,
-      // bấm vào không ăn gì → khoá hết, chỉ banner welcome-back mới còn hoạt động.
+      // bấm vào không ăn gì → khoá hết. Đang dừng đúng bước chọn kênh thì dựng
+      // lại khung MỚI còn hoạt động luôn (khung cũ bị khoá nhưng nhìn vẫn như
+      // bấm được, dễ khiến tưởng "Tiếp tục" bị đứng), thay vì bắt bấm thêm 1
+      // nút "Chọn nơi đăng" ở banner mới thấy mới dùng được.
       disablePrevButtons();
-      showWelcomeBack();
+      if (step === 'target') {
+        showTargetSelect();
+      } else {
+        showWelcomeBack();
+      }
       resumePendingJobs();
     } else {
       showWelcome();
