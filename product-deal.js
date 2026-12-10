@@ -514,7 +514,7 @@ for (const tab of dealTabs) {
       else button.removeAttribute('aria-current');
     }
     root.querySelectorAll('[data-deal-panel]').forEach(panel => {
-      panel.hidden = panel.dataset.dealPanel !== selected;
+      panel.hidden = !panel.dataset.dealPanel.split(' ').includes(selected);
     });
     if (dealUrlBar) dealUrlBar.hidden = selected !== 'auto' && selected !== 'product' && selected !== 'category';
     if (selected === 'history') loadDealHistory();
