@@ -9404,13 +9404,9 @@
         <td style="padding:8px 12px;">${destinationsHtml}</td>
         <td style="padding:8px 12px; font-size:12px; color:#1e1e2e; white-space:nowrap;">${dt}</td>
         <td style="padding:8px 12px; text-align:center; white-space:nowrap;">
-          ${profiles.length ? `<button onclick="postContentNow(${item.id})" title="Đăng ngay lên nơi đăng đã lưu"
+          <button onclick="openContentModal(${item.id}, true)" title="Chỉnh sửa nội dung và chọn nơi đăng"
             style="padding:5px 10px;background:#FEF3C7;color:#92400E;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin:2px;">
             Đăng
-          </button>` : ''}
-          <button onclick="useContent(${item.id})" title="Dùng để đăng bài"
-            style="padding:5px 10px;background:#D1FAE5;color:#065F46;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin:2px;">
-            Dùng
           </button>
           <button onclick="openContentModal(${item.id})" title="Sửa"
             style="padding:5px 10px;background:#EFF6FF;color:#1D4ED8;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin:2px;">
@@ -9449,7 +9445,7 @@
     // Đăng ngay từ Kho content — chỉ hỗ trợ đích đã có adapter rõ ràng sang
     // /api/post (Facebook: trang cá nhân + nhóm lẻ). Zalo cá nhân hoặc key lạ
     // thì báo bỏ qua, không đoán — tránh đăng nhầm/thiếu nơi.
-    async function postContentNow(id) {
+    async function postContentNow(id, selectedAccountKey) {
       const item = _contentItems.find(c => c.id === id);
       if (!item) return;
       const profiles = item.profiles || [];
@@ -9457,7 +9453,7 @@
 
       await _loadContentProfiles();
       const accounts = _contentAccounts();
-      const accountKey = profiles.find(k => accounts.some(a => a.key === k));
+      const accountKey = selectedAccountKey || profiles.find(k => accounts.some(a => a.key === k));
       const account = accounts.find(a => a.key === accountKey);
       if (!account) {
         alert('Không xác định được tài khoản để đăng. Vào Sửa để chọn lại Nơi đăng.');
@@ -9470,10 +9466,10 @@
 
       const destinations = [];
       const skipped = [];
-      if (account.type === 'facebook') {
+      if (account.type === 'facebook' && profiles.includes(accountKey)) {
         destinations.push({ kind: 'fb-personal' });
-      } else {
-        skipped.push(`Trang cá nhân ${account.type === 'zalo' ? 'Zalo' : account.type} (chưa hỗ trợ Đăng ngay — dùng nút Dùng)`);
+      } else if (profiles.includes(accountKey)) {
+        skipped.push(`Trang cá nhân ${account.type === 'zalo' ? 'Zalo' : account.type} (chưa hỗ trợ Đăng ngay)`);
       }
       for (const gk of groupKeys) {
         const group = allFbGroups.find(g => g.key === gk);
@@ -9632,7 +9628,7 @@
       if (btn) btn.style.borderColor = isOpen ? '#ddd' : '#3B82F6';
     }
 
-    async function openContentModal(id) {
+    async function openContentModal(id, forPosting = false) {
       const modal = document.getElementById('contentModal');
       const titleEl = document.getElementById('contentModalTitle');
       const editId = document.getElementById('contentEditId');
@@ -9665,6 +9661,10 @@
         renderContentImgPreview();
       }
 
+      const saveBtn = document.getElementById('contentSaveBtn');
+      saveBtn.dataset.forPosting = forPosting ? 'true' : 'false';
+      saveBtn.textContent = forPosting ? 'Đăng' : 'Lưu';
+      if (forPosting) titleEl.textContent = 'Chỉnh sửa nội dung và chọn nơi đăng';
       modal.style.display = 'flex';
       document.addEventListener('paste', _contentPasteHandler);
       setTimeout(() => bodyInput.focus(), 50);
@@ -9764,11 +9764,19 @@
       const tagsRaw = document.getElementById('contentTagsInput').value;
       const errEl = document.getElementById('contentModalError');
       const saveBtn = document.getElementById('contentSaveBtn');
+      if (saveBtn.disabled) return;
+      const forPosting = saveBtn.dataset.forPosting === 'true';
+      const accountKey = document.getElementById('contentAccountSelect').value;
       const selectedProfiles = Array.from(
         document.querySelectorAll('#contentDestCheckboxes input[name="contentDest"]:checked')
       ).map(cb => cb.value);
 
       if (!body)  { errEl.textContent = 'Vui lòng nhập nội dung bài viết.'; errEl.style.display = 'block'; return; }
+      if (forPosting && (!accountKey || !selectedProfiles.length)) {
+        errEl.textContent = 'Vui lòng chọn profile và nơi đăng.';
+        errEl.style.display = 'block';
+        return;
+      }
       errEl.style.display = 'none';
       saveBtn.disabled = true;
       saveBtn.textContent = 'Đang lưu...';
@@ -9798,14 +9806,15 @@
         const res = await fetch(url, { method, body: fd });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Lỗi lưu content');
+        await loadContents();
+        if (forPosting) await postContentNow(Number(id), accountKey);
         closeContentModal();
-        loadContents();
       } catch (e) {
         errEl.textContent = e.message;
         errEl.style.display = 'block';
       } finally {
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Lưu';
+        saveBtn.textContent = forPosting ? 'Đăng' : 'Lưu';
       }
     }
 
