@@ -61,19 +61,30 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     const images = [];
     for (const [index, url] of urls.entries()) {
       stage = 'tải ảnh ' + (index + 1) + '/' + urls.length;
+      const imageUrl = new URL(url, window.location.href);
+      const useServer = imageUrl.protocol === 'https:' &&
+        imageUrl.hostname === 'slimages.macysassets.com' &&
+        !imageUrl.port && !imageUrl.username && !imageUrl.password &&
+        imageUrl.pathname.startsWith('/is/image/MCY/products/');
       let response;
       try {
-        response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+        response = await fetch(useServer
+          ? BASE_URL + '/api/product-image?url=' + encodeURIComponent(imageUrl.href)
+          : imageUrl.href, { signal: AbortSignal.timeout(35000) });
       } catch (error) {
-        // Only the existing, validated Macy's CDN is supported by this fallback.
-        const imageUrl = new URL(url);
-        if (imageUrl.protocol !== 'https:' || imageUrl.hostname !== 'slimages.macysassets.com' ||
-            !imageUrl.pathname.startsWith('/is/image/MCY/products/')) throw error;
-        response = await fetch(BASE_URL + '/api/product-image?url=' + encodeURIComponent(url), {
-          signal: AbortSignal.timeout(35000),
-        });
+        throw new Error(useServer
+          ? 'Không kết nối được API tải ảnh của Xeko (' + error.message + '). Chưa gửi bài.'
+          : 'Không tải trực tiếp được ảnh từ ' + imageUrl.hostname +
+            '; nguồn ảnh này chưa có đường tải dự phòng qua server (' + error.message + '). Chưa gửi bài.');
       }
-      if (!response.ok) throw new Error('Không tải được đủ ảnh (HTTP ' + response.status + '). Chưa đăng bài.');
+      if (!response.ok) {
+        let detail = '';
+        if (useServer) {
+          try { detail = (await response.json()).error || ''; } catch { /* Non-JSON gateway response. */ }
+        }
+        throw new Error('Không tải được đủ ảnh (HTTP ' + response.status + ')' +
+          (detail ? ': ' + detail : '') + '. Chưa đăng bài.');
+      }
       const blob = await response.blob();
       if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Ảnh tải về không hợp lệ. Chưa đăng bài.');
       images.push(blob);

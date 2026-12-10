@@ -21,10 +21,12 @@ async function fixture(options = {}) {
     if (url.includes('/api/deal-job/')) return reply({ status: 'done', ok: true, result: { images, debug: { pageTitle: 'Product' } } });
     if (url.startsWith('https://slimages.macysassets.com/')) throw new TypeError('Failed to fetch');
     if (url.includes('/api/product-image?')) {
+      if (options.fallbackHttpError) return { ok: false, status: 400, json: async () => ({ error: 'CDN từ chối tải ảnh' }) };
       if (options.fallbackError) throw new TypeError('Failed to fetch');
       return { ok: true, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
     }
     if (url.endsWith('/api/ai/suggest') && options.aiNetworkError) throw new TypeError('Failed to fetch');
+    if (url.startsWith('https://cdn.example/') && options.directNetworkError) throw new TypeError('Failed to fetch');
     if (url.startsWith('https://cdn.example/')) return { ok: !options.badImage, status: 403, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
     if (url.endsWith('/api/ai/suggest')) return reply({ suggestions: options.emptyAi ? [] : ['Caption sản phẩm'] });
     if (url.endsWith('/api/post') || url.endsWith('/api/zalo/post')) {
@@ -115,6 +117,24 @@ for (const options of [{ cors: true }, { cors: true, fallbackError: true }, { ai
       assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, 3);
       assert.equal(posts[0].body.getAll('images').length, 3);
     }
+    dom.window.close();
+  });
+}
+
+for (const [options, message] of [
+  [{ cors: true, fallbackError: true }, /API tải ảnh của Xeko/],
+  [{ cors: true, fallbackHttpError: true }, /HTTP 400.*CDN từ chối tải ảnh/],
+  [{ directNetworkError: true }, /cdn\.example.*chưa có đường tải dự phòng/],
+]) {
+  test('image download diagnosis: ' + JSON.stringify(options), async () => {
+    const { dom, calls, get } = await fixture(options);
+    get('quick-post').click();
+    await tick(); await tick();
+    assert.match(get('error').textContent, message);
+    assert.equal(calls.filter(c => c.url.endsWith('/api/post') || c.url.endsWith('/api/ai/suggest')).length, 0);
+    assert.equal(get('quick-post').disabled, false);
+    assert.equal(get('quick-post').closest('[data-deal-app]').inert, false);
+    if (options.cors) assert.equal(calls.filter(c => c.url.startsWith('https://slimages.macysassets.com/')).length, 0);
     dom.window.close();
   });
 }
