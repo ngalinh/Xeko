@@ -155,6 +155,32 @@
       return !!(p.id && u.protocol === 'https:' && img.protocol === 'https:' && String(p.price || '').trim());
     } catch { return false; }
   }
+  // Read fresh data without rendering the manual category picker.
+  window.extractQuickPostCategory = async function(url) {
+    if (busy || downloading || batchRunning) throw new Error('Đang xử lý danh mục khác. Hãy đợi hoàn tất.');
+    const parsed = new URL(url);
+    // Macy’s product URLs are explicit; do not confuse recommendation cards with a category.
+    const macys = /(^|\.)macys\.com$/.test(parsed.hostname);
+    if (macys && /^\/shop\/product\//i.test(parsed.pathname)) return null;
+    const knownCategory = macys && /^\/shop\//i.test(parsed.pathname);
+    const response = await fetch(base + '/api/get-category', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url,
+        engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox',
+        proxy: root.querySelector('[data-deal-id="proxy"]')?.value.trim() || undefined }),
+    });
+    const start = await response.json();
+    if (!response.ok || !start.jobId) throw new Error(start.error || 'Không kiểm tra được danh mục.');
+    const data = await pollDealJob(start.jobId);
+    if (!Array.isArray(data.products)) throw new Error('Danh sách sản phẩm không hợp lệ.');
+    const items = data.products.filter(validProduct);
+    if (!knownCategory && items.length < 2) return null;
+    if (!items.length) throw new Error('Danh mục chưa có sản phẩm hợp lệ. Chưa gửi bài.');
+    const context = describeCategoryUrl(url);
+    return { images: [...new Set(items.map(p => p.thumbnail))],
+      title: context?.label || 'Danh mục sản phẩm',
+      categoryName: context?.category || '', website: context?.website || '' };
+  };
   async function load(append) {
     if (busy || downloading) return;
     const url = append ? nextUrl : $('url').value.trim();

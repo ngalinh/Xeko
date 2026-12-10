@@ -17,6 +17,11 @@ async function fixture(options = {}) {
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
     if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: ['g'], fbPages: ['p'], zaloGroups: ['z'], zaloAccount: 'Zalo A', instagram: [] } }, fbGroups: [{ key: 'g', id: '123', name: 'Group', category: 'Deals' }], fbPages: [{ key: 'p', id: '456', name: 'Page' }], zaloGroups: [{ key: 'z', name: 'Zalo group' }] });
     if (url.includes('/api/deal-history')) return reply([]);
+    if (url.endsWith('/api/get-category')) {
+      if (options.categoryError) throw new TypeError('Failed to fetch');
+      return reply({ jobId: 'category' });
+    }
+    if (url.endsWith('/api/deal-job/category')) return reply({ status: 'done', ok: true, result: { products: options.category ? images.map((thumbnail, i) => ({ id: String(i), url: 'https://www.macys.com/shop/product/bag?id=' + i, thumbnail, price: '$20', title: 'Bag' })) : [] } });
     if (url.endsWith('/api/get-deal')) return reply({ jobId: 'extract' });
     if (url.includes('/api/deal-job/')) return reply({ status: 'done', ok: true, result: { images, debug: { pageTitle: 'Product' } } });
     if (url.startsWith('https://slimages.macysassets.com/')) throw new TypeError('Failed to fetch');
@@ -36,9 +41,10 @@ async function fixture(options = {}) {
     throw new Error('Unexpected ' + url);
   };
   w.eval(read('product-deal.js'));
+  w.eval(read('category-deal.js'));
   await tick();
   const get = id => w.document.querySelector('[data-deal-id="' + id + '"]');
-  get('url').value = 'https://shop.example/product';
+  get('url').value = options.category ? 'https://www.macys.com/shop/sale/by-category/womens/handbags-wallets?id=28273' : 'https://shop.example/product';
   get('post-profile').value = 'chosen';
   get('post-profile').dispatchEvent(new w.Event('change'));
   const boxes = get('post-target-list').querySelectorAll('input');
@@ -138,3 +144,44 @@ for (const [options, message] of [
     dom.window.close();
   });
 }
+
+for (const options of [{ category: true, cors: true }, { category: true, cors: true, count: 1 }, { category: true, count: 31 }, { category: true, categoryError: true }, { category: true, badImage: true }]) {
+  test('category quick post: ' + JSON.stringify(options), async () => {
+    const { dom, calls, get } = await fixture(options);
+    get('all-colors').checked = true;
+    get('quick-post').click();
+    await tick(); await tick(); await tick();
+    assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 0);
+    const scan = calls.find(c => c.url.endsWith('/api/get-category'));
+    assert.equal(JSON.parse(scan.body).allColors, undefined);
+    const posts = calls.filter(c => c.url.endsWith('/api/post'));
+    if (options.count > 30 || options.categoryError || options.badImage) {
+      assert.equal(posts.length, 0);
+      assert.ok(get('error').textContent);
+      assert.equal(get('quick-post').disabled, false);
+    } else {
+      const ai = calls.find(c => c.url.endsWith('/api/ai/suggest'));
+      assert.equal(ai.body.get('contentType'), 'category');
+      assert.equal(ai.body.get('categoryName'), 'Womens Handbags Wallets');
+      assert.equal(ai.body.get('website'), 'Macys');
+      assert.equal(posts.length, 1);
+      assert.equal(posts[0].body.get('profile'), 'chosen');
+      assert.equal(posts[0].body.getAll('images').length, options.count || 3);
+      assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, options.count || 3);
+    }
+    dom.window.close();
+  });
+}
+
+test('explicit Macy’s product skips category recommendations and retains color choice', async () => {
+  const { dom, calls, get } = await fixture();
+  get('url').value = 'https://www.macys.com/shop/product/bag?id=123';
+  get('all-colors').checked = true;
+  get('quick-post').click();
+  await tick(); await tick();
+  assert.equal(calls.filter(c => c.url.endsWith('/api/get-category')).length, 0);
+  assert.equal(JSON.parse(calls.find(c => c.url.endsWith('/api/get-deal')).body).allColors, true);
+  assert.equal(calls.find(c => c.url.endsWith('/api/ai/suggest')).body.get('contentType'), null);
+  assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 1);
+  dom.window.close();
+});

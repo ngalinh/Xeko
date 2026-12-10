@@ -34,8 +34,12 @@ Cần thử link category thật sau triển khai để xác nhận markup Macy�
 
 ## Lấy và đăng bài
 
-Chọn link, màu, profile và nơi đăng rồi bấm Lấy và đăng bài. Tự tải toàn bộ ảnh tìm được (1–20 ảnh), AI viết caption theo tên sản phẩm và tối đa 5 ảnh mẫu, rồi gửi tới các nơi đã chọn. Không tự cắt ảnh khi quá giới hạn. Thiếu ảnh hoặc AI lỗi thì chưa đăng. Giữ trang mở đến khi gửi xong.
+Chọn link, màu, profile và nơi đăng rồi bấm Lấy và đăng bài. Tự tải toàn bộ ảnh tìm được (1–30 ảnh), AI viết caption theo tên sản phẩm và tối đa 5 ảnh mẫu, rồi gửi tới các nơi đã chọn. Không tự cắt ảnh khi quá giới hạn. Thiếu ảnh hoặc AI lỗi thì chưa đăng. Giữ trang mở đến khi gửi xong.
 
 Theo dõi kết quả thật tại Dashboard / Kho content. Mất kết nối khi gửi: dừng các nơi còn lại, không tự gửi lại. Kiểm tra bài thực tế trước khi tải lại trang để gửi lại. Nhập link khác để bắt đầu lượt mới. Bộ quét không bảo đảm tìm đủ ảnh trên mọi website. Caption giữ ở ô nội dung; không tự lưu nháp.
 
 Kiểm thử: node --test server/test-deal-quick-post.js server/test-product-deal-ui.js
+
+Đăng nhanh nhận diện danh mục trước khi gửi bài. Với link danh mục Macy’s (kể cả chỉ tìm được một sản phẩm), dùng thumbnail của các sản phẩm có giá đọc được, bỏ trùng ảnh và bỏ qua lựa chọn màu. AI nhận riêng tên danh mục và website để viết bài tổng quan. Link `/shop/product/` Macy’s vẫn dùng bộ quét sản phẩm và lựa chọn màu. Các website khác dùng kết quả quét danh mục (ít nhất hai sản phẩm) để phân loại; lỗi quét sẽ dừng để người dùng kiểm tra, không tự coi lỗi mạng là link sản phẩm.
+
+Mỗi lượt danh mục chỉ dùng kết quả lần quét hiện tại, chưa tự lấy trang tiếp. Nếu quá 30 ảnh, hãy dùng “Lấy deal” để chọn ảnh thủ công; đăng nhanh không tự cắt bớt. Lỗi tải ảnh hoặc AI sẽ dừng trước khi gửi tới bất kỳ kênh nào. Kiểm thử bằng mock, chưa xác nhận CDN/AI hoặc đăng thật.

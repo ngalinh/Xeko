@@ -51,11 +51,16 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     _quickPosting = true;
     quickPostBtn.disabled = true;
     root.inert = true;
-    if (!await fetchDeal()) return;
-    // Use every extracted product image, never silently truncate to the UI's first 30.
-    const urls = [...new Set(currentDeal.images)];
+    setError('');
+    stage = 'nhận diện danh mục';
+    setStatus('Đang kiểm tra link sản phẩm / danh mục…');
+    if (!window.extractQuickPostCategory) throw new Error('Chưa tải được bộ nhận diện danh mục. Hãy tải lại trang.');
+    const category = await window.extractQuickPostCategory(website);
+    if (!category && !await fetchDeal()) return;
+    // Never reuse previous category/product results or silently truncate images.
+    const urls = [...new Set(category ? category.images : currentDeal.images)];
     if (!urls.length || urls.length > 30) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
-    const title = $('draft-title').value.trim();
+    const title = category ? category.title : $('draft-title').value.trim();
     if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
     setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
     const images = [];
@@ -89,20 +94,27 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
       if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Ảnh tải về không hợp lệ. Chưa đăng bài.');
       images.push(blob);
     }
-    root.querySelectorAll('.draft-image').forEach(cb => { cb.checked = true; });
-    updateSelectedCount();
-    setStatus('AI đang viết caption theo ảnh và tên sản phẩm…');
+    if (!category) {
+      root.querySelectorAll('.draft-image').forEach(cb => { cb.checked = true; });
+      updateSelectedCount();
+    }
+    setStatus(category ? 'AI đang viết caption cho danh mục…' : 'AI đang viết caption theo ảnh và tên sản phẩm…');
     const aiForm = new FormData();
     images.slice(0, 5).forEach((blob, i) => aiForm.append('images', blob, 'product-' + i + '.jpg'));
     aiForm.append('productName', title);
     aiForm.append('style', _dealAiStyle);
+    if (category) {
+      aiForm.append('contentType', 'category');
+      aiForm.append('categoryName', category.categoryName);
+      aiForm.append('website', category.website);
+    }
     stage = 'tạo caption bằng AI';
     const aiResponse = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', body: aiForm });
     const aiData = await aiResponse.json();
     if (!aiResponse.ok) throw new Error(aiData.error || 'AI không tạo được caption.');
     const message = typeof aiData.suggestions?.[0] === 'string' ? aiData.suggestions[0].trim() : '';
     if (!message) throw new Error('AI trả caption trống. Chưa đăng bài.');
-    $('draft-description').value = message;
+    if (!category) $('draft-description').value = message;
     const batchId = crypto.randomUUID();
     const results = [];
     for (const target of targets) {
