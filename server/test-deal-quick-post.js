@@ -40,9 +40,12 @@ async function fixture(options = {}) {
 for (const [name, options] of [['success', { allTargets: true }], ['missing image', { badImage: true }], ['empty AI', { emptyAi: true }], ['too many images', { count: 21 }], ['uncertain delivery', { networkError: true, allTargets: true }]]) {
   test('quick post: ' + name, async () => {
     const { dom, calls, get } = await fixture(options);
+    const icon = get('quick-post').querySelector('svg');
+    assert.ok(icon);
     get('quick-post').click();
     get('quick-post').click();
     await tick(); await tick();
+    assert.equal(get('quick-post').querySelector('svg'), icon);
     const posts = calls.filter(c => c.url.endsWith('/api/post') || c.url.endsWith('/api/zalo/post'));
     assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 1);
     if (options.badImage || options.emptyAi || options.count) {
@@ -73,5 +76,19 @@ test('quick post requires an explicit destination before extraction', async () =
   get('quick-post').click(); await tick();
   assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 0);
   assert.match(get('error').textContent, /chọn profile/);
+  dom.window.close();
+});
+
+test('quick post keeps its icon when the URL is entered or cleared', async () => {
+  const { dom, w, get } = await fixture();
+  const button = get('quick-post');
+  const icon = button.querySelector('svg');
+  assert.ok(icon);
+  for (const url of ['https://shop.example/new', '']) {
+    get('url').value = url;
+    get('url').dispatchEvent(new w.Event('input'));
+    assert.equal(button.querySelector('svg'), icon);
+    assert.equal(button.textContent.trim(), 'Lấy và đăng bài');
+  }
   dom.window.close();
 });

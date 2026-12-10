@@ -15,7 +15,7 @@ let _quickSubmittedUrl = '';
 $('url').addEventListener('input', () => {
   if (!quickPostBtn || _quickPosting) return;
   quickPostBtn.disabled = !!_quickSubmittedUrl && $('url').value.trim() === _quickSubmittedUrl;
-  if (!quickPostBtn.disabled) quickPostBtn.textContent = 'Lấy và đăng bài';
+  if (!quickPostBtn.disabled) $('quick-post-label').textContent = 'Lấy và đăng bài';
 });
 function quickPostTargets(profile, selected) {
   const cfg = (_dealChannelsData.profileChannels || {})[profile] || {};
@@ -105,7 +105,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
       }
     }
     setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
-    quickPostBtn.textContent = 'Đã gửi lượt đăng — kiểm tra Dashboard';
+    $('quick-post-label').textContent = 'Đã gửi lượt đăng — kiểm tra Dashboard';
   } catch (error) {
     setError(error.message);
     setStatus('Đã dừng đăng nhanh.');
