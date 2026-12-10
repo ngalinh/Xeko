@@ -745,7 +745,9 @@ async function sendMessage(page, message, imagePaths = [], shouldCancel = null, 
     const sizes = existing.map(p => { try { return `${path.basename(p)}(${fs.statSync(p).size}B)`; } catch { return `${path.basename(p)}(?)`; } });
     logger.info(`[basso][files] nhận ${imagePaths.length} ảnh, tồn tại ${existing.length}/${imagePaths.length}: ${sizes.join(', ')}`);
     if (existing.length < imagePaths.length) {
-      throw new Error(`Thiếu file ảnh khi gửi (${existing.length}/${imagePaths.length} còn tồn tại) — ảnh có thể đã bị dọn do đăng nhiều kênh cùng lúc. Đã HUỶ để không gửi thiếu hình. Thử đăng lại.`);
+      const missingErr = new Error(`Thiếu file ảnh khi gửi (${existing.length}/${imagePaths.length} còn tồn tại) — ảnh có thể đã bị dọn do đăng nhiều kênh cùng lúc. Đã HUỶ để không gửi thiếu hình. Thử đăng lại.`);
+      missingErr.imageSendError = true;
+      throw missingErr;
     }
   }
 
@@ -763,7 +765,9 @@ async function sendMessage(page, message, imagePaths = [], shouldCancel = null, 
     const attachmentBaseline = await _imageThreadState(page);
     const uploaded = await attachImages(page, imagePaths);
     if (!uploaded) {
-      throw new Error('Chưa xác nhận đủ ảnh trong bản nháp — đã dừng trước khi Gửi để tránh đính trùng.');
+      const attachErr = new Error('Chưa xác nhận đủ ảnh trong bản nháp — đã dừng trước khi Gửi để tránh đính trùng.');
+      attachErr.imageSendError = true;
+      throw attachErr;
     }
     const before = await _imageThreadState(page);
     // Preview Basso có thể nằm ngoài ancestor chứa nút Gửi. Theo dõi các URL
@@ -783,7 +787,9 @@ async function sendMessage(page, message, imagePaths = [], shouldCancel = null, 
     for (let sendAttempt = 1; sendAttempt <= MAX_IMAGE_SEND_ATTEMPTS; sendAttempt++) {
       _throwIfCancelled();
       if (!(await clickSend(page, verifyTarget))) {
-        throw new Error('Không tìm thấy nút Gửi ảnh — chưa gửi.');
+        const sendBtnErr = new Error('Không tìm thấy nút Gửi ảnh — chưa gửi.');
+        sendBtnErr.imageSendError = true;
+        throw sendBtnErr;
       }
       try {
         imageResult = await waitImageSent(page, imagePaths.length, before);
@@ -799,6 +805,7 @@ async function sendMessage(page, message, imagePaths = [], shouldCancel = null, 
       const err = new Error(imageResult.stillInDraft
         ? `Ảnh vẫn còn kẹt trong ô soạn sau ${MAX_IMAGE_SEND_ATTEMPTS} lần bấm Gửi — chưa gửi được, đã dừng. Thử đăng lại.`
         : 'Đã bấm Gửi ảnh nhưng chưa xác nhận được kết quả. Có thể album đã lên nhóm; không tự gửi lại album hoặc gửi text. Kiểm tra nhóm trước khi đăng lại.');
+      err.imageSendError = true;
       if (!imageResult.stillInDraft) err.deliveryUnknown = true;
       throw err;
     }
@@ -1036,11 +1043,25 @@ async function _withAccountLock(key, fn) {
   }
 }
 
+// Gửi ảnh lỗi do mạng/CRM chậm xảy ra khá thường xuyên và phần lớn AN TOÀN để tự
+// gửi lại (ảnh chưa rời máy — xem imageSendError ở sendMessage). Chỉ tự gửi lại
+// 1 lần: trường hợp deliveryUnknown (có thể đã lên nhóm) hoặc lỗi không liên quan
+// ảnh (tài khoản/nhóm/proxy — tự gửi lại ngay không giải quyết được) thì KHÔNG retry.
+const IMAGE_SEND_RETRY_DELAY_MS = 8000;
+
 async function postToZaloGroup({ zaloAccountName, accountKey, groupName, message, imagePaths, shouldCancel = null }) {
-  return _withAccountLock(accountKey || zaloAccountName, () =>
+  const attempt = () => _withAccountLock(accountKey || zaloAccountName, () =>
     withGroupPostGap(groupName, () =>
       _postToZaloGroupImpl({ zaloAccountName, accountKey, groupName, message, imagePaths, shouldCancel }), shouldCancel)
   );
+
+  const first = await attempt();
+  if (first.success || first.cancelled || first.deliveryUnknown || !first.imageSendError) return first;
+
+  logger.warn(`[salework] Gửi ảnh lỗi khi đăng "${groupName}" (${first.error}) — tự gửi lại sau ${IMAGE_SEND_RETRY_DELAY_MS / 1000}s`);
+  await sleep(IMAGE_SEND_RETRY_DELAY_MS);
+  if (typeof shouldCancel === 'function' && shouldCancel()) return first;
+  return attempt();
 }
 
 async function _postToZaloGroupImpl({ zaloAccountName, accountKey, groupName, message, imagePaths, shouldCancel = null }) {
@@ -1172,7 +1193,7 @@ async function _postToZaloGroupImpl({ zaloAccountName, accountKey, groupName, me
     if (e.cancelled) logger.info(`[salework] Đã bị dừng theo yêu cầu người dùng — không gửi`);
     else logger.error(`[salework] Lỗi: ${e.message}`);
     try { await screenshot(page, '99-error'); } catch {}
-    return { success: false, error: e.message, cancelled: !!e.cancelled };
+    return { success: false, error: e.message, cancelled: !!e.cancelled, deliveryUnknown: !!e.deliveryUnknown, imageSendError: !!e.imageSendError };
   } finally {
     for (const f of normalizedImageFiles) { try { fs.unlinkSync(f); } catch {} }
     // Keep the account queue occupied until close completes. On timeout the
