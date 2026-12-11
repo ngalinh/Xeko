@@ -123,7 +123,7 @@ test('quick post keeps its icon when the URL is entered or cleared', async () =>
     get('url').value = url;
     get('url').dispatchEvent(new w.Event('input'));
     assert.equal(button.querySelector('svg'), icon);
-    assert.equal(button.textContent.trim(), 'Lấy và đăng bài');
+    assert.equal(button.textContent.trim(), 'Đăng nhanh');
   }
   dom.window.close();
 });
