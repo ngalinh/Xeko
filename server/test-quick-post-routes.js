@@ -5,14 +5,18 @@ const path = require('node:path');
 const vm = require('node:vm');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
+function extractAfter(source, marker, from) {
+  const start = source.indexOf(marker, from) + marker.length;
+  const end = source.indexOf('\n});\n', start) + '\n}'.length;
+  return { source: source.slice(start, end), end };
+}
+
 function extractHandlers(source) {
-  const startMarker = "app.post('/api/quick-post-start', ";
-  const start = source.indexOf(startMarker) + startMarker.length;
-  const startEnd = source.indexOf('\n});\n', start) + '\n}'.length;
-  const jobsMarker = "app.get('/api/quick-post-jobs', ";
-  const jobsStart = source.indexOf(jobsMarker, startEnd) + jobsMarker.length;
-  const jobsEnd = source.indexOf('\n});\n', jobsStart) + '\n}'.length;
-  return { startHandler: source.slice(start, startEnd), jobsHandler: source.slice(jobsStart, jobsEnd) };
+  const start = extractAfter(source, "app.post('/api/quick-post-start', ", 0);
+  const jobs = extractAfter(source, "app.get('/api/quick-post-jobs', ", start.end);
+  const jobById = extractAfter(source, "app.get('/api/quick-post-jobs/:id', ", jobs.end);
+  const claim = extractAfter(source, "app.post('/api/quick-post-jobs/:id/claim', ", jobById.end);
+  return { startHandler: start.source, jobsHandler: jobs.source, jobByIdHandler: jobById.source, claimHandler: claim.source };
 }
 
 function makeContext(overrides = {}) {
@@ -25,6 +29,8 @@ function makeContext(overrides = {}) {
     quickPostJobStore: {
       create: args => { created.push(args); return { id: args.id, ...args }; },
       list: args => (overrides.listResult ? overrides.listResult(args) : []),
+      getById: id => (overrides.getByIdResult ? overrides.getByIdResult(id) : null),
+      claim: id => (overrides.claimResult ? overrides.claimResult(id) : null),
     },
     runQuickPostScan: (jobId, params) => { scanCalls.push({ jobId, params }); return overrides.scanResult || Promise.resolve(); },
     logger: { error: (...args) => logs.push(args) },
@@ -91,4 +97,47 @@ test('GET /api/quick-post-jobs forwards limit/status query params to the store',
   const { res: noStatus } = runHandler(jobsHandler, context, { query: {} });
   assert.equal(captured.status, undefined);
   void noStatus;
+});
+
+test('POST /api/quick-post-start forwards client-resolved targets/profileName onto the job row for later posting', () => {
+  const source = read('server/index.js');
+  const { startHandler } = extractHandlers(source);
+  const { context, created } = makeContext({ jobId: 'job-1' });
+  const targets = [{ label: 'Profile', path: '/api/post', fields: { target: 'personal', profile: 'chosen' } }];
+  runHandler(startHandler, context, { body: { url: 'https://shop.example/p', targets, profileName: 'Chosen Name' } });
+  assert.equal(JSON.stringify(created[0].targets), JSON.stringify({ profileName: 'Chosen Name', list: targets }));
+});
+
+test('POST /api/quick-post-start stores null targets when the client sends none', () => {
+  const source = read('server/index.js');
+  const { startHandler } = extractHandlers(source);
+  const { context, created } = makeContext({ jobId: 'job-1' });
+  runHandler(startHandler, context, { body: { url: 'https://shop.example/p' } });
+  assert.equal(created[0].targets, null);
+});
+
+test('GET /api/quick-post-jobs/:id returns the job or 404 when missing', () => {
+  const source = read('server/index.js');
+  const { jobByIdHandler } = extractHandlers(source);
+  const { context } = makeContext({ getByIdResult: id => (id === 'job-1' ? { id: 'job-1', status: 'success' } : null) });
+
+  const { res: found } = runHandler(jobByIdHandler, context, { params: { id: 'job-1' } });
+  assert.equal(found.data.status, 'success');
+
+  const { res: missing } = runHandler(jobByIdHandler, context, { params: { id: 'nope' } });
+  assert.equal(missing.statusCode, 404);
+});
+
+test('POST /api/quick-post-jobs/:id/claim returns ok with the job when claimed, 409 when not claimable', () => {
+  const source = read('server/index.js');
+  const { claimHandler } = extractHandlers(source);
+  const { context } = makeContext({ claimResult: id => (id === 'job-1' ? { id: 'job-1', status: 'posting' } : null) });
+
+  const { res: ok } = runHandler(claimHandler, context, { params: { id: 'job-1' } });
+  assert.equal(ok.data.ok, true);
+  assert.equal(ok.data.job.status, 'posting');
+
+  const { res: conflict } = runHandler(claimHandler, context, { params: { id: 'job-2' } });
+  assert.equal(conflict.statusCode, 409);
+  assert.equal(conflict.data.ok, false);
 });

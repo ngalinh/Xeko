@@ -47,6 +47,21 @@ test('update only overwrites the fields passed in, keeps the rest, and bumps upd
   } finally { db.close(); }
 });
 
+test('claim only succeeds exactly once on a success job, moving it to posting', () => {
+  const db = new Database(':memory:');
+  try {
+    const store = loadStore(db);
+    store.create({ id: 'job-1', url: 'https://example.com/item' });
+    assert.equal(store.claim('job-1'), null, 'still running, not claimable yet');
+    store.update('job-1', { status: 'success' });
+    const claimed = store.claim('job-1');
+    assert.equal(claimed.status, 'posting');
+    assert.equal(store.claim('job-1'), null, 'second claim on the same job loses');
+    assert.equal(store.getById('job-1').status, 'posting');
+    assert.equal(store.claim('missing-id'), null);
+  } finally { db.close(); }
+});
+
 test('list returns jobs newest first and supports filtering by status', () => {
   const db = new Database(':memory:');
   try {

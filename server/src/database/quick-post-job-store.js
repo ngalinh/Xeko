@@ -55,6 +55,15 @@ function update(id, { status, stage, results, error } = {}) {
   return getById(id);
 }
 
+// Chuyển success -> posting một cách NGUYÊN TỬ (chỉ 1 nơi thắng), để tránh
+// đăng trùng khi cả tab vừa bấm "Đăng nhanh" (tự đăng ngay lúc xong) lẫn tab
+// "Đang chạy" (người dùng tự bấm "Đăng ngay") cùng để ý thấy job đã xong.
+function claim(id) {
+  const now = new Date().toISOString();
+  const info = db.prepare(`UPDATE quick_post_jobs SET status='posting', updated_at=@updatedAt WHERE id=@id AND status='success'`).run({ id, updatedAt: now });
+  return info.changes > 0 ? getById(id) : null;
+}
+
 function list({ limit = 50, status = null } = {}) {
   const lim = Math.min(Math.max(Number(limit) || 50, 1), 200);
   const rows = status
@@ -74,4 +83,4 @@ function deserialize(row) {
   };
 }
 
-module.exports = { create, update, getById, list };
+module.exports = { create, update, getById, list, claim };

@@ -2556,7 +2556,12 @@ app.post('/api/quick-post-start', (req, res) => {
   let website = '';
   try { website = new URL(url).hostname; } catch { return res.status(400).json({ error: 'Link không hợp lệ.' }); }
   const jobId = crypto.randomBytes(8).toString('hex');
-  quickPostJobStore.create({ id: jobId, url, website });
+  // targets/profileName: client đã tự chọn profile + nơi đăng TRƯỚC khi bấm
+  // "Đăng nhanh" (như luồng cũ) — lưu lại theo job để tab "Đang chạy" vẫn
+  // biết đăng đi đâu dù job hoàn tất sau khi tab gốc đã reload/đóng.
+  const targets = Array.isArray(req.body?.targets) ? req.body.targets : null;
+  const profileName = typeof req.body?.profileName === 'string' ? req.body.profileName : '';
+  quickPostJobStore.create({ id: jobId, url, website, targets: targets ? { profileName, list: targets } : null });
   runQuickPostScan(jobId, {
     url,
     engine: req.body?.engine || 'firefox',
@@ -2569,6 +2574,20 @@ app.post('/api/quick-post-start', (req, res) => {
 
 app.get('/api/quick-post-jobs', (req, res) => {
   res.json(quickPostJobStore.list({ limit: req.query.limit, status: req.query.status || undefined }));
+});
+
+app.get('/api/quick-post-jobs/:id', (req, res) => {
+  const job = quickPostJobStore.getById(req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job không tồn tại hoặc đã hết hạn' });
+  res.json(job);
+});
+
+// Chuyển job đã quét/viết caption xong (status=success) sang "posting" —
+// NGUYÊN TỬ, chỉ 1 nơi gọi trước thì nơi đó mới được tự đăng (xem claim()).
+app.post('/api/quick-post-jobs/:id/claim', (req, res) => {
+  const job = quickPostJobStore.claim(req.params.id);
+  if (!job) return res.status(409).json({ ok: false, error: 'Job chưa xong hoặc đã được đăng.' });
+  res.json({ ok: true, job });
 });
 
 // Create a passive content-library draft only; posting remains a separate user action.
