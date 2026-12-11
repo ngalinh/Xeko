@@ -5,6 +5,10 @@ const os = require('node:os');
 const path = require('node:path');
 const { createQuickPostScanRunner, describeCategoryUrl, validProduct } = require('./src/quick-post-scan-job');
 
+// suggestContent is always mocked in these tests (no real Gemini call), so a
+// dummy key is enough to get past the orchestrator's own GEMINI_API_KEY check.
+process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-key';
+
 function makeStore() {
   const jobs = new Map();
   jobs.set('job-1', { id: 'job-1', status: 'running', stage: '' });
@@ -156,6 +160,26 @@ test('a failing image download marks the job as error at the right stage and cle
   assert.match(job.stage, /tải ảnh 2\/2/);
   assert.match(job.error, /HTTP 403/);
   assert.equal(fs.readdirSync(tempDir).length, 0, 'the first successfully-downloaded image is cleaned up too');
+});
+
+test('missing GEMINI_API_KEY fails the job at the AI stage with a clear message', async () => {
+  const localJobs = {
+    'cat-job': { status: 'done', ok: true, result: { products: [] } },
+    'deal-job': { status: 'done', ok: true, result: { images: ['https://img.test/1.jpg'], debug: { pageTitle: 'Dress' } } },
+  };
+  const { deps, store } = baseDeps({ localJobs });
+  const originalKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const run = createQuickPostScanRunner(deps);
+    await run('job-1', { url: 'https://shop.example/product' });
+  } finally {
+    if (originalKey !== undefined) process.env.GEMINI_API_KEY = originalKey;
+  }
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'error');
+  assert.equal(job.stage, 'tạo caption bằng AI');
+  assert.match(job.error, /GEMINI_API_KEY/);
 });
 
 test('AI returning an empty caption fails the job at the AI stage', async () => {

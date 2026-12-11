@@ -112,6 +112,7 @@ function createQuickPostScanRunner(deps) {
 
   // style/category dùng đúng cấu trúc guide "style|category" như /api/ai/suggest.
   async function generateCaption({ imagePaths, style, title, category }) {
+    if (!process.env.GEMINI_API_KEY) throw new Error('Tính năng AI chưa được cấu hình (thiếu GEMINI_API_KEY)');
     const guideCategory = category ? category.categoryName : '';
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
     const guide = guides[`${style}|${guideCategory}`]

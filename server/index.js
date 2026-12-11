@@ -2538,6 +2538,39 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
   }
 });
 
+const quickPostJobStore = require('./src/database/quick-post-job-store');
+const { createQuickPostScanRunner } = require('./src/quick-post-scan-job');
+const runQuickPostScan = createQuickPostScanRunner({
+  store: quickPostJobStore,
+  getFetch, getLocalUrl, localApiKey: LOCAL_API_KEY, tempDir: TEMP_DIR, fs, path,
+  settingsStore, suggestContent, localUrlToPath, persistImages,
+});
+
+// "Đăng nhanh" chạy phần quét link/tải ảnh/AI viết caption ở ĐÂY (nền, sống
+// qua reload/đóng tab trình duyệt) — khác /api/get-deal vốn chỉ proxy sang
+// máy local. Bước đăng bài thật KHÔNG nằm trong job này (xem lý do trong
+// quick-post-scan-job.js); client tự đăng sau khi thấy job status=success.
+app.post('/api/quick-post-start', (req, res) => {
+  const url = String(req.body?.url || '').trim();
+  if (!url) return res.status(400).json({ error: 'Thiếu link sản phẩm/danh mục.' });
+  let website = '';
+  try { website = new URL(url).hostname; } catch { return res.status(400).json({ error: 'Link không hợp lệ.' }); }
+  const jobId = crypto.randomBytes(8).toString('hex');
+  quickPostJobStore.create({ id: jobId, url, website });
+  runQuickPostScan(jobId, {
+    url,
+    engine: req.body?.engine || 'firefox',
+    proxy: req.body?.proxy || undefined,
+    allColors: !!req.body?.allColors,
+    style: req.body?.style || 'short',
+  }).catch(err => logger.error(`[quick-post-scan ${jobId}] lỗi không bắt được: ${err.message}`));
+  res.json({ jobId });
+});
+
+app.get('/api/quick-post-jobs', (req, res) => {
+  res.json(quickPostJobStore.list({ limit: req.query.limit, status: req.query.status || undefined }));
+});
+
 // Create a passive content-library draft only; posting remains a separate user action.
 const { createProductDraft } = require('./src/ai/product-draft');
 // Same-origin fallback for browsers blocked by CDN CORS. Reuse the restricted
