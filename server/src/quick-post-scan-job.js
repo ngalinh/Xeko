@@ -170,7 +170,7 @@ function createQuickPostScanRunner(deps) {
     } catch (error) {
       store.update(jobId, { status: 'error', error: error.message });
     } finally {
-      for (const f of tempFiles) fs.unlink(f, () => {});
+      await Promise.all(tempFiles.map(f => new Promise(resolve => fs.unlink(f, resolve))));
     }
   }
 

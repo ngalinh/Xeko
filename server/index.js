@@ -2339,14 +2339,6 @@ app.get('/api/deal-history', (req, res) => {
     : dealHistoryStore.list({ limit: req.query.limit }));
 });
 
-// Đăng nhanh chạy hoàn toàn ở trình duyệt (không qua job nền như /api/get-deal),
-// nên tự ghi log kết quả về đây để biết lượt nào lỗi và lỗi ở bước nào.
-app.post('/api/quick-post-log', (req, res) => {
-  const { title = '', brand = '', url = '', website = '', status = '', stage = '', error = null, results = null } = req.body || {};
-  dealHistoryStore.create({ title, brand, url, website, log: { action: 'quick-post', status, stage, error, results } });
-  res.json({ ok: true });
-});
-
 app.get('/api/get-deal-image', async (req, res) => {
   const file = req.query.file ? String(req.query.file) : '';
   if (!getLocalUrl()) {
