@@ -17,6 +17,7 @@ async function fixture(options = {}) {
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
     if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: ['g'], fbPages: ['p'], zaloGroups: ['z'], zaloAccount: 'Zalo A', instagram: [] } }, fbGroups: [{ key: 'g', id: '123', name: 'Group', category: 'Deals' }], fbPages: [{ key: 'p', id: '456', name: 'Page' }], zaloGroups: [{ key: 'z', name: 'Zalo group' }] });
     if (url.includes('/api/deal-history')) return reply([]);
+    if (url.endsWith('/api/quick-post-log')) return reply({ ok: true });
     if (url.endsWith('/api/get-category')) {
       if (options.categoryError) throw new TypeError('Failed to fetch');
       return reply({ jobId: 'category' });
@@ -84,6 +85,26 @@ for (const [name, options] of [['success', { allTargets: true }], ['missing imag
     dom.window.close();
   });
 }
+test('quick post logs the outcome with stage, for both success and a pre-image failure', async () => {
+  const ok = await fixture({ allTargets: true });
+  ok.get('quick-post').click();
+  await tick(); await tick();
+  const okLog = JSON.parse(ok.calls.find(c => c.url.endsWith('/api/quick-post-log')).body);
+  assert.equal(okLog.status, 'success');
+  assert.equal(okLog.title, 'Product');
+  assert.equal(okLog.website, 'shop.example');
+  ok.dom.window.close();
+
+  const failed = await fixture({ count: 31 });
+  failed.get('quick-post').click();
+  await tick(); await tick();
+  const failedLog = JSON.parse(failed.calls.find(c => c.url.endsWith('/api/quick-post-log')).body);
+  assert.equal(failedLog.status, 'error');
+  assert.equal(failedLog.stage, 'nhận diện danh mục');
+  assert.match(failedLog.error, /Tìm thấy 31 ảnh/);
+  failed.dom.window.close();
+});
+
 test('quick post requires an explicit destination before extraction', async () => {
   const { dom, calls, get } = await fixture();
   get('post-profile').value = '';

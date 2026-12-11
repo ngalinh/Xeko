@@ -65,6 +65,24 @@ test('each proxy outcome records exactly one history callback', async () => {
   }
 });
 
+test('quick-post-log route stores the outcome with action=quick-post for history display', () => {
+  const source = read('server/index.js');
+  const start = source.indexOf("app.post('/api/quick-post-log', ") + "app.post('/api/quick-post-log', ".length;
+  const end = source.indexOf('\n});\n', start) + '\n}'.length;
+  const created = [];
+  const context = { dealHistoryStore: { create(args) { created.push(args); } } };
+  vm.createContext(context);
+  const handler = vm.runInContext('(' + source.slice(start, end) + ')', context);
+  const res = { json(data) { this.data = data; return this; } };
+  handler({ body: { title: 'Bag', url: 'https://www.macys.com/shop/beauty/makeup?id=1', website: 'macys.com', status: 'error', stage: 'tải ảnh 1/3', error: 'Failed to fetch' } }, res);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].log.action, 'quick-post');
+  assert.equal(created[0].log.stage, 'tải ảnh 1/3');
+  assert.equal(created[0].log.status, 'error');
+  assert.equal(created[0].website, 'macys.com');
+  assert.equal(res.data.ok, true);
+});
+
 test('history pages cover older records without duplicates and clamp out-of-range pages', () => {
   const db = new Database(':memory:');
   try {

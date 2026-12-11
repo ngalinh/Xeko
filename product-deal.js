@@ -38,13 +38,26 @@ function quickPostTargets(profile, selected) {
   }
   return targets;
 }
+// Ghi lại lượt "Đăng nhanh" (kể cả lỗi) vào cùng "Lịch sử lấy deal", vì luồng
+// này chạy thẳng ở trình duyệt chứ không qua job nền như /api/get-deal nên
+// server không tự biết để ghi.
+function logQuickPost({ title, website, status, stage, error, results }) {
+  let host = '';
+  try { host = new URL(website).hostname; } catch { /* website chưa phải URL hợp lệ */ }
+  fetch(BASE_URL + '/api/quick-post-log', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: title || '', url: website || '', website: host, status, stage, error, results }),
+  }).catch(() => { /* ghi log là phụ, không chặn luồng đăng nhanh */ });
+}
 if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPosting || btn.disabled) return;
   let submissionStarted = false;
   let stage = 'chuẩn bị đăng';
+  let website = '';
+  let title = '';
   try {
     const profile = $('post-profile').value;
-    const website = $('url').value.trim();
+    website = $('url').value.trim();
     if (!website || !profile || !_dealSelectedChannels.length) throw new Error('Nhập link, chọn profile và ít nhất một nơi đăng trước.');
     const targets = quickPostTargets(profile, _dealSelectedChannels);
     const profileName = $('post-profile').selectedOptions[0].textContent;
@@ -61,7 +74,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     const urls = [...new Set(category ? category.images : currentDeal.images)];
     if (!urls.length || urls.length > 30) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy ' +
       (category ? 'dùng Lấy deal ở trên để chọn ảnh thủ công.' : 'đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.'));
-    const title = category ? category.title : $('draft-title').value.trim();
+    title = category ? category.title : $('draft-title').value.trim();
     if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
     setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
     const images = [];
@@ -118,6 +131,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     if (!category) $('draft-description').value = message;
     const batchId = crypto.randomUUID();
     const results = [];
+    stage = 'gửi bài tới các kênh';
     for (const target of targets) {
       setStatus('Đang gửi yêu cầu tới ' + target.label + '…');
       const form = new FormData();
@@ -144,9 +158,11 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     }
     setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
     $('quick-post-label').textContent = 'Đã gửi lượt đăng — kiểm tra Dashboard';
+    logQuickPost({ title, website, status: 'success', stage, results });
   } catch (error) {
     setError('Lỗi ở bước ' + stage + ': ' + error.message);
     setStatus(submissionStarted ? 'Đã dừng đăng nhanh. Kiểm tra Dashboard trước khi thử lại.' : 'Chưa gửi bài tới kênh nào. Bạn có thể thử lại sau khi kiểm tra kết nối.');
+    logQuickPost({ title, website, status: 'error', stage, error: error.message });
   } finally {
     _quickPosting = false;
     root.inert = false;
@@ -525,7 +541,7 @@ async function loadDealHistory(page = historyPage) {
       return `<tr>
         <td>${(historyPage - 1) * 20 + index + 1}</td>
         <td><span title="${escapeHtml(title)}">${escapeHtml(title)}</span>
-          ${r.log ? `<details class="deal-history-log"><summary>Chi tiết lượt lấy deal · ${r.log.status === 'error' ? 'Thất bại' : 'Thành công'}</summary><pre>${escapeHtml(JSON.stringify(r.log, null, 2))}</pre></details>` : '<div class="status">Chưa có log</div>'}
+          ${r.log ? `<details class="deal-history-log"><summary>Chi tiết lượt ${r.log.action === 'quick-post' ? 'đăng nhanh' : 'lấy deal'} · ${r.log.status === 'error' ? 'Thất bại' : 'Thành công'}</summary><pre>${escapeHtml(JSON.stringify(r.log, null, 2))}</pre></details>` : '<div class="status">Chưa có log</div>'}
         </td>
         <td>${escapeHtml(r.brand || '—')}</td>
         <td>${linkCell}</td>
