@@ -935,7 +935,11 @@ async function _imageThreadState(page) {
       if (root && root.contains(el)) continue;
       threadOverlays.push(Number(m[1]));
     }
-    return { http, threadBlob, composerBlob, threadSources, composerSources, threadOverlays, composerPresent: !!ta };
+    // .pending-row là khu preview ảnh CHỜ GỬI thật của Basso (xác nhận từ DOM thật,
+    // không phải đoán) — tin cậy hơn nhiều so với cách leo DOM chung chung ở trên để
+    // xác định "ảnh còn kẹt trong ô soạn hay đã gửi thật" (xem dùng ở waitImageSent).
+    const pendingCount = document.querySelectorAll('.pending-row .pending-tile').length;
+    return { http, threadBlob, composerBlob, threadSources, composerSources, threadOverlays, composerPresent: !!ta, pendingCount };
   });
 }
 
@@ -1020,7 +1024,10 @@ async function waitImageSent(page, expected = 1, before = null) {
   // Ảnh VẪN còn kẹt trong ô soạn (chưa rời đi đâu) = chắc chắn chưa gửi, an toàn để
   // caller tự bấm Gửi lại. Composer đã trống nhưng không xác nhận được ảnh mới = kết
   // quả mơ hồ (có thể đã lên nhóm), caller KHÔNG được tự gửi lại trong trường hợp đó.
-  const stillInDraft = !!(lastState && lastState.composerSources && lastState.composerSources.length > 0);
+  // Dùng pendingCount (selector .pending-row .pending-tile chính xác) thay vì đoán
+  // qua composerSources: tránh bắt nhầm ảnh đã rời ô soạn là "còn kẹt" rồi tự bấm
+  // Gửi lại, gây gửi trùng ảnh thật trong nhóm (đã xảy ra trên thực tế).
+  const stillInDraft = !!(lastState && lastState.pendingCount > 0);
   const seen = lastState ? new Set(lastState.threadSources.filter(src => /^https?:/.test(src) && !(before.threadSources || []).includes(src))).size : 0;
   logger.warn(`[basso][verify] Chưa xác nhận đủ ảnh mới sau ${maxAttempts / 2}s (thấy ${seen}/${expected} ảnh mới, overlays=${JSON.stringify(lastState?.threadOverlays || [])}); không gửi text hoặc gửi lại album (stillInDraft=${stillInDraft})`);
   return { sent: false, stillInDraft };
