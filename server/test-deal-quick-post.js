@@ -176,19 +176,20 @@ for (const options of [{ category: true, cors: true }, { category: true, cors: t
     const scan = calls.find(c => c.url.endsWith('/api/get-category'));
     assert.equal(JSON.parse(scan.body).allColors, undefined);
     const posts = calls.filter(c => c.url.endsWith('/api/post'));
-    if (options.count > 30 || options.categoryError || options.badImage) {
+    if (options.categoryError || options.badImage) {
       assert.equal(posts.length, 0);
       assert.ok(get('error').textContent);
       assert.equal(get('quick-post').disabled, false);
     } else {
+      const expectedImages = Math.min(options.count || 3, 30);
       const ai = calls.find(c => c.url.endsWith('/api/ai/suggest'));
       assert.equal(ai.body.get('contentType'), 'category');
       assert.equal(ai.body.get('categoryName'), 'Womens Handbags Wallets');
       assert.equal(ai.body.get('website'), 'Macys');
       assert.equal(posts.length, 1);
       assert.equal(posts[0].body.get('profile'), 'chosen');
-      assert.equal(posts[0].body.getAll('images').length, options.count || 3);
-      assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, options.count || 3);
+      assert.equal(posts[0].body.getAll('images').length, expectedImages);
+      assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, options.cors ? expectedImages : 0);
     }
     dom.window.close();
   });

@@ -71,10 +71,14 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     if (!window.extractQuickPostCategory) throw new Error('Chưa tải được bộ nhận diện danh mục. Hãy tải lại trang.');
     const category = await window.extractQuickPostCategory(website);
     if (!category && !await fetchDeal()) return;
-    // Never reuse previous category/product results or silently truncate images.
-    const urls = [...new Set(category ? category.images : currentDeal.images)];
-    if (!urls.length || urls.length > 30) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy ' +
-      (category ? 'bấm nút Lấy deal để chọn ảnh thủ công.' : 'đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.'));
+    // Never reuse previous category/product results. Category thật hầu như luôn
+    // >30 sản phẩm nên tự lấy 30 ảnh đầu mà đăng luôn (giống cách "Lấy deal" lưu
+    // bản nháp category) thay vì chặn cứng; sản phẩm (biến thể màu) vẫn chặn vì
+    // không có ảnh nào đáng tin hơn cái khác để tự cắt bớt.
+    const dedupedUrls = [...new Set(category ? category.images : currentDeal.images)];
+    if (!dedupedUrls.length) throw new Error('Không tìm thấy ảnh nào để đăng.');
+    if (!category && dedupedUrls.length > 30) throw new Error('Tìm thấy ' + dedupedUrls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
+    const urls = category ? dedupedUrls.slice(0, 30) : dedupedUrls;
     title = category ? category.title : $('draft-title').value.trim();
     if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
     setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
