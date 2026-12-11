@@ -1,0 +1,173 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createQuickPostScanRunner, describeCategoryUrl, validProduct } = require('./src/quick-post-scan-job');
+
+function makeStore() {
+  const jobs = new Map();
+  jobs.set('job-1', { id: 'job-1', status: 'running', stage: '' });
+  return {
+    jobs,
+    update(id, fields) {
+      const current = jobs.get(id) || {};
+      jobs.set(id, { ...current, ...fields });
+      return jobs.get(id);
+    },
+  };
+}
+
+function tempImageDir() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xeko-quick-post-test-'));
+  return dir;
+}
+
+function baseDeps(overrides = {}) {
+  const store = overrides.store || makeStore();
+  const tempDir = overrides.tempDir || tempImageDir();
+  const calls = [];
+  const localJobs = overrides.localJobs || {};
+  const fetchImpl = overrides.fetchImpl || (async (url, opts = {}) => {
+    calls.push({ url, opts });
+    if (url.endsWith('/api/get-category')) return { ok: true, json: async () => ({ jobId: 'cat-job' }) };
+    if (url.endsWith('/api/get-deal')) return { ok: true, json: async () => ({ jobId: 'deal-job' }) };
+    if (url.includes('/api/deal-job/')) {
+      const id = url.split('/api/deal-job/')[1];
+      const job = localJobs[id];
+      if (!job) throw new Error('unexpected job poll ' + id);
+      return { ok: true, json: async () => job };
+    }
+    if (url.startsWith('https://img.test/')) {
+      return { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => new TextEncoder().encode('fake-image-bytes').buffer };
+    }
+    throw new Error('Unexpected fetch ' + url);
+  });
+  const deps = {
+    store,
+    getFetch: async () => fetchImpl,
+    getLocalUrl: () => 'https://local.test',
+    localApiKey: 'key',
+    tempDir,
+    fs,
+    path,
+    settingsStore: overrides.settingsStore || { get: (key, def) => def },
+    suggestContent: overrides.suggestContent || (async () => ['Caption tự động']),
+    localUrlToPath: overrides.localUrlToPath || (() => null),
+    persistImages: overrides.persistImages || (async paths => paths.map((p, i) => '/api/image/test/' + i + '.jpg')),
+  };
+  return { deps, store, calls, tempDir };
+}
+
+test('describeCategoryUrl builds a readable label from the URL path, skipping noise segments', () => {
+  const info = describeCategoryUrl('https://www.macys.com/shop/sale/by-category/womens/handbags-wallets?id=28273');
+  assert.equal(info.website, 'Macys');
+  assert.equal(info.category, 'Womens Handbags Wallets');
+  assert.equal(info.label, 'Womens Handbags Wallets trên Macys');
+});
+
+test('validProduct requires an id, https product+image URLs and a non-empty price', () => {
+  assert.equal(validProduct({ id: '1', url: 'https://x/p', thumbnail: 'https://x/i.jpg', price: '$20' }), true);
+  assert.equal(validProduct({ id: '1', url: 'https://x/p', thumbnail: 'https://x/i.jpg', price: '' }), false);
+  assert.equal(validProduct({ id: '', url: 'https://x/p', thumbnail: 'https://x/i.jpg', price: '$20' }), false);
+  assert.equal(validProduct({ id: '1', url: 'not a url', thumbnail: 'https://x/i.jpg', price: '$20' }), false);
+});
+
+test('runs a product scan end to end: detects product, downloads images, writes a successful job result', async () => {
+  const product = id => ({ id, url: 'https://www.macys.com/shop/product/dress?ID=' + id, thumbnail: 'https://img.test/' + id + '.jpg', title: 'Dress', price: '$20' });
+  const localJobs = {
+    'cat-job': { status: 'done', ok: true, result: { products: [] } },
+    'deal-job': { status: 'done', ok: true, result: { images: ['https://img.test/1.jpg', 'https://img.test/2.jpg'], debug: { pageTitle: 'Nice Dress' } } },
+  };
+  const { deps, store, calls, tempDir } = baseDeps({ localJobs });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', { url: 'https://shop.example/product', engine: 'firefox', allColors: false, style: 'short' });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'success');
+  assert.equal(job.stage, 'hoàn tất — sẵn sàng đăng');
+  assert.equal(job.results.title, 'Nice Dress');
+  assert.equal(job.results.message, 'Caption tự động');
+  assert.deepEqual(job.results.images, ['/api/image/test/0.jpg', '/api/image/test/1.jpg']);
+  assert.equal(job.results.category, null);
+  // Temp image files got cleaned up after the job finished.
+  assert.equal(fs.readdirSync(tempDir).length, 0);
+  assert.ok(calls.some(c => c.url.endsWith('/api/get-category')));
+  assert.ok(calls.some(c => c.url.endsWith('/api/get-deal')));
+  void product;
+});
+
+test('runs a category scan: skips product detection, caps at 30 images, tags captionContext', async () => {
+  const products = Array.from({ length: 35 }, (_, i) => ({
+    id: String(i), url: 'https://www.macys.com/shop/product/bag?ID=' + i,
+    thumbnail: 'https://img.test/bag' + i + '.jpg', price: '$' + (20 + i),
+  }));
+  const localJobs = { 'cat-job': { status: 'done', ok: true, result: { products } } };
+  let capturedCaptionArgs = null;
+  const suggestContent = async (...args) => { capturedCaptionArgs = args; return ['Mua ngay danh mục này']; };
+  const { deps, store } = baseDeps({ localJobs, suggestContent });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', { url: 'https://www.macys.com/shop/sale/by-category/womens/handbags-wallets?id=28273', engine: 'firefox', style: 'short' });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'success');
+  assert.equal(job.results.images.length, 30, 'category caps at 30 images instead of failing');
+  assert.equal(job.results.category.categoryName, 'Womens Handbags Wallets');
+  assert.equal(job.results.category.website, 'Macys');
+  const captionContext = capturedCaptionArgs[6];
+  assert.equal(captionContext.type, 'category');
+  assert.equal(captionContext.categoryName, 'Womens Handbags Wallets');
+});
+
+test('product scan with more than 30 images fails with a clear error and no stray temp files', async () => {
+  const images = Array.from({ length: 31 }, (_, i) => 'https://img.test/' + i + '.jpg');
+  const localJobs = {
+    'cat-job': { status: 'done', ok: true, result: { products: [] } },
+    'deal-job': { status: 'done', ok: true, result: { images, debug: { pageTitle: 'Too Many' } } },
+  };
+  const { deps, store, tempDir } = baseDeps({ localJobs });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', { url: 'https://shop.example/product' });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'error');
+  assert.match(job.error, /Tìm thấy 31 ảnh/);
+  assert.equal(fs.readdirSync(tempDir).length, 0);
+});
+
+test('a failing image download marks the job as error at the right stage and cleans up partial downloads', async () => {
+  const localJobs = {
+    'cat-job': { status: 'done', ok: true, result: { products: [] } },
+    'deal-job': { status: 'done', ok: true, result: { images: ['https://img.test/1.jpg', 'https://broken.test/2.jpg'], debug: { pageTitle: 'Dress' } } },
+  };
+  const fetchImpl = async (url, opts = {}) => {
+    if (url.endsWith('/api/get-deal')) return { ok: true, json: async () => ({ jobId: 'deal-job' }) };
+    if (url.endsWith('/api/get-category')) return { ok: true, json: async () => ({ jobId: 'cat-job' }) };
+    if (url.includes('/api/deal-job/')) {
+      const id = url.split('/api/deal-job/')[1];
+      return { ok: true, json: async () => localJobs[id] };
+    }
+    if (url.startsWith('https://img.test/')) return { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => new TextEncoder().encode('x').buffer };
+    if (url.startsWith('https://broken.test/')) return { ok: false, status: 403, headers: { get: () => '' } };
+    throw new Error('unexpected ' + url);
+  };
+  const { deps, store, tempDir } = baseDeps({ localJobs, fetchImpl });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', { url: 'https://shop.example/product' });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'error');
+  assert.match(job.stage, /tải ảnh 2\/2/);
+  assert.match(job.error, /HTTP 403/);
+  assert.equal(fs.readdirSync(tempDir).length, 0, 'the first successfully-downloaded image is cleaned up too');
+});
+
+test('AI returning an empty caption fails the job at the AI stage', async () => {
+  const localJobs = {
+    'cat-job': { status: 'done', ok: true, result: { products: [] } },
+    'deal-job': { status: 'done', ok: true, result: { images: ['https://img.test/1.jpg'], debug: { pageTitle: 'Dress' } } },
+  };
+  const { deps, store } = baseDeps({ localJobs, suggestContent: async () => [] });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', { url: 'https://shop.example/product' });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'error');
+  assert.equal(job.stage, 'tạo caption bằng AI');
+  assert.match(job.error, /caption trống/);
+});

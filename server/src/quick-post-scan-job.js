@@ -1,0 +1,179 @@
+// Chạy nền toàn bộ phần "chậm & dễ mất" của Đăng nhanh — nhận diện danh mục/
+// sản phẩm, tải ảnh, gọi AI viết caption — để sống qua cả reload/đóng tab
+// trình duyệt (job chạy ở server, không phải trong tab). Bước đăng bài thật
+// (POST /api/post, /api/zalo/post, /api/post-instagram) CHƯA đưa vào đây —
+// các API đó yêu cầu cookie đăng nhập mà job nền không có; client vẫn tự làm
+// bước đăng sau khi lấy kết quả job (xem product-deal.js).
+//
+// Mirror logic của extractQuickPostCategory (category-deal.js) và luồng
+// "Lấy và đăng bài" cũ (product-deal.js) — cố tình giữ hành vi giống hệt để
+// không đổi UX, chỉ đổi NƠI chạy.
+
+function describeCategoryUrl(url) {
+  try {
+    const u = new URL(url);
+    const hostParts = u.hostname.replace(/^www\./, '').split('.');
+    const website = hostParts.length >= 2 ? hostParts[hostParts.length - 2] : hostParts[0];
+    const skip = new Set(['shop', 'shop-all', 'c', 'category', 'categories', 'collections', 'collection', 'products', 'product', 'sale', 'clearance', 'deals', 'browse', 'by-category', 'en', 'en-us', 'us']);
+    const category = u.pathname.split('/')
+      .filter(Boolean)
+      .filter(seg => !/^\d+$/.test(seg) && !skip.has(seg.toLowerCase()))
+      .map(seg => seg.replace(/[-_]+/g, ' ').trim())
+      .filter(Boolean)
+      .map(seg => seg.replace(/\b\w/g, c => c.toUpperCase()))
+      .join(' ');
+    const websiteLabel = website ? website.charAt(0).toUpperCase() + website.slice(1) : '';
+    return { category, website: websiteLabel, label: [category, websiteLabel && ('trên ' + websiteLabel)].filter(Boolean).join(' ') };
+  } catch { return null; }
+}
+
+function validProduct(p) {
+  try {
+    const u = new URL(p.url), img = new URL(p.thumbnail);
+    return !!(p.id && u.protocol === 'https:' && img.protocol === 'https:' && String(p.price || '').trim());
+  } catch { return false; }
+}
+
+function createQuickPostScanRunner(deps) {
+  const { store, getFetch, getLocalUrl, localApiKey, tempDir, fs, path, settingsStore, suggestContent, localUrlToPath, persistImages } = deps;
+
+  async function startLocalJob(localPath, body) {
+    const LOCAL_URL = getLocalUrl();
+    if (!LOCAL_URL) throw new Error('Local server chưa kết nối');
+    const fetchFn = await getFetch();
+    const res = await fetchFn(`${LOCAL_URL}${localPath}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': localApiKey }, body: JSON.stringify(body),
+    });
+    let data;
+    try { data = await res.json(); } catch { throw new Error(`Local server trả về response không hợp lệ (HTTP ${res.status})`); }
+    if (!res.ok || !data.jobId) throw new Error(data.error || `Không gọi được ${localPath}`);
+    return data.jobId;
+  }
+
+  async function pollLocalJob(jobId) {
+    const LOCAL_URL = getLocalUrl();
+    for (let i = 0; i < 200; i++) {
+      if (i > 0) await new Promise(resolve => setTimeout(resolve, 3000));
+      const fetchFn = await getFetch();
+      const res = await fetchFn(`${LOCAL_URL}/api/deal-job/${encodeURIComponent(jobId)}`, { headers: { 'x-api-key': localApiKey } });
+      let data;
+      try { data = await res.json(); } catch { continue; }
+      if (data.status === 'done') {
+        if (!data.ok) throw new Error(data.error || 'Lỗi không rõ');
+        return data.result;
+      }
+    }
+    throw new Error('Quá 10 phút chưa xong — kiểm tra log server hoặc thử lại.');
+  }
+
+  async function detectCategory(url, { engine, proxy }) {
+    const parsed = new URL(url);
+    const macys = /(^|\.)macys\.com$/.test(parsed.hostname);
+    if (macys && /^\/shop\/product\//i.test(parsed.pathname)) return null;
+    const knownCategory = macys && /^\/shop\//i.test(parsed.pathname);
+    const jobId = await startLocalJob('/api/get-category', { url, engine, proxy });
+    const data = await pollLocalJob(jobId);
+    if (!Array.isArray(data.products)) throw new Error('Danh sách sản phẩm không hợp lệ.');
+    const items = data.products.filter(validProduct);
+    if (!knownCategory && items.length < 2) return null;
+    if (!items.length) throw new Error('Danh mục chưa có sản phẩm hợp lệ. Chưa gửi bài.');
+    const context = describeCategoryUrl(url);
+    return {
+      images: [...new Set(items.map(p => p.thumbnail))],
+      title: context?.label || 'Danh mục sản phẩm',
+      categoryName: context?.category || '', website: context?.website || '',
+    };
+  }
+
+  async function detectProduct(url, { engine, proxy, allColors }) {
+    const jobId = await startLocalJob('/api/get-deal', { url, engine, proxy, allColors });
+    const result = await pollLocalJob(jobId);
+    const title = result.debug?.jsonLdProducts?.[0]?.name || result.debug?.pageTitle || '';
+    return { images: Array.isArray(result.images) ? result.images : [], title };
+  }
+
+  async function downloadImage(jobId, imageUrl, index) {
+    const fetchFn = await getFetch();
+    let response;
+    try {
+      response = await fetchFn(imageUrl, { signal: AbortSignal.timeout(35000) });
+    } catch (e) {
+      throw new Error('Không tải được ảnh từ ' + (new URL(imageUrl).hostname || imageUrl) + ': ' + e.message);
+    }
+    if (!response.ok) throw new Error('Không tải được đủ ảnh (HTTP ' + response.status + ').');
+    const buf = Buffer.from(await response.arrayBuffer());
+    const contentType = response.headers.get('content-type') || '';
+    if (!buf.length || !contentType.startsWith('image/')) throw new Error('Ảnh tải về không hợp lệ.');
+    const ext = (contentType.split('/')[1] || 'jpg').split(';')[0].replace(/[^a-z0-9]/gi, '') || 'jpg';
+    const filePath = path.join(tempDir, `qp_${jobId}_${index}_${Date.now()}.${ext}`);
+    fs.writeFileSync(filePath, buf);
+    return filePath;
+  }
+
+  // style/category dùng đúng cấu trúc guide "style|category" như /api/ai/suggest.
+  async function generateCaption({ imagePaths, style, title, category }) {
+    const guideCategory = category ? category.categoryName : '';
+    const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
+    const guide = guides[`${style}|${guideCategory}`]
+      || guides[`${style}|`]
+      || guides[`short|${guideCategory}`]
+      || guides[`short|`]
+      || guides['']
+      || settingsStore.get('ai_content_guide', '');
+    const examplesStore = JSON.parse(settingsStore.get('ai_guide_examples_v2', '{}'));
+    const examples = examplesStore[guideCategory]?.length ? examplesStore[guideCategory] : (examplesStore[''] || []);
+    const examplePaths = examples.map(e => localUrlToPath(e.imageUrl)).filter(p => p && fs.existsSync(p));
+    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website } : null;
+    const suggestions = await suggestContent(imagePaths.slice(0, 5), guide, examplePaths, style, guideCategory, category ? '' : title, captionContext);
+    const message = typeof suggestions?.[0] === 'string' ? suggestions[0].trim() : '';
+    if (!message) throw new Error('AI trả caption trống.');
+    return message;
+  }
+
+  async function run(jobId, { url, engine, proxy, allColors, style = 'short' }) {
+    const update = fields => store.update(jobId, fields);
+    const tempFiles = [];
+    try {
+      update({ stage: 'nhận diện danh mục' });
+      const category = await detectCategory(url, { engine, proxy });
+      const detected = category || await detectProduct(url, { engine, proxy, allColors });
+      const title = category ? category.title : detected.title;
+      if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
+      const sourceImages = category ? category.images : detected.images;
+      const deduped = [...new Set(sourceImages)];
+      if (!deduped.length) throw new Error('Không tìm thấy ảnh nào để đăng.');
+      if (!category && deduped.length > 30) throw new Error('Tìm thấy ' + deduped.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
+      const urls = category ? deduped.slice(0, 30) : deduped;
+
+      const imagePaths = [];
+      for (const [index, imageUrl] of urls.entries()) {
+        update({ stage: 'tải ảnh ' + (index + 1) + '/' + urls.length });
+        const filePath = await downloadImage(jobId, imageUrl, index);
+        tempFiles.push(filePath);
+        imagePaths.push(filePath);
+      }
+
+      update({ stage: 'tạo caption bằng AI' });
+      const message = await generateCaption({ imagePaths, style, title, category });
+
+      update({ stage: 'lưu ảnh' });
+      const imageUrls = await persistImages(imagePaths);
+
+      store.update(jobId, {
+        status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
+        results: {
+          title, message, images: imageUrls,
+          category: category ? { categoryName: category.categoryName, website: category.website } : null,
+        },
+      });
+    } catch (error) {
+      store.update(jobId, { status: 'error', error: error.message });
+    } finally {
+      for (const f of tempFiles) fs.unlink(f, () => {});
+    }
+  }
+
+  return run;
+}
+
+module.exports = { createQuickPostScanRunner, describeCategoryUrl, validProduct };
