@@ -351,3 +351,29 @@
 .deal-workspace .deal-ai-retry:disabled { opacity:0.4; cursor:not-allowed; }
 [data-theme=dark] .deal-workspace .deal-ai-style.active { background:#2d2b60; }
 [data-theme=dark] .deal-workspace .deal-ai-result { color:#e0e0f0; }
+
+/* Bố cục chế độ "Tự động": màn rộng chia 2 cột — trái là ô link + hướng dẫn,
+   phải là khung Đăng nhanh dính theo khi cuộn. Khi chuyển sang kết quả
+   (khung Đăng nhanh bị ẩn) trang trở lại 1 cột như cũ. */
+.deal-workspace .deal-guide-card { margin-bottom:20px; }
+/* Màn hẹp: hướng dẫn nằm sau khung Đăng nhanh để không đẩy nút đăng xuống quá xa. */
+.deal-workspace .deal-guide-card h2 { font-size:15px; margin:0 0 14px; }
+.deal-workspace .deal-guide-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+.deal-workspace .deal-guide-item { background:var(--deal-soft); border-radius:12px; padding:16px 18px; }
+.deal-workspace .deal-guide-item ol { margin:10px 0 0; padding-left:18px; font-size:13px; line-height:1.7; color:var(--deal-muted); }
+.deal-workspace .deal-guide-item li + li { margin-top:4px; }
+.deal-workspace .deal-guide-item strong { color:var(--deal-text); }
+.deal-workspace .deal-guide-badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#dbeafe; color:#1d4ed8; }
+.deal-workspace .deal-guide-badge-fast { background:#dcfce7; color:#15803d; }
+[data-theme=dark] .deal-workspace .deal-guide-badge { background:#1e3a5f; color:#93c5fd; }
+[data-theme=dark] .deal-workspace .deal-guide-badge-fast { background:#14532d; color:#86efac; }
+@media(min-width:1200px) {
+  .deal-workspace:has(> .deal-quickpost-card:not([hidden])) { display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,400px); grid-template-rows:auto 1fr; gap:20px 24px; align-items:start; }
+  .deal-workspace:has(> .deal-quickpost-card:not([hidden])) > * { grid-column:1 / -1; }
+  .deal-workspace:has(> .deal-quickpost-card:not([hidden])) > .deal-url-bar { grid-column:1; grid-row:1; margin:0; }
+  .deal-workspace:has(> .deal-quickpost-card:not([hidden])) > .deal-guide-card { grid-column:1; grid-row:2; margin:0; }
+  .deal-workspace > .deal-quickpost-card:not([hidden]) { grid-column:2; grid-row:1 / span 2; margin:0; position:sticky; top:16px; }
+  .deal-workspace .deal-quickpost-card .deal-post-target-row { grid-template-columns:1fr; }
+  .deal-workspace .deal-quickpost-card .deal-quickpost-footer { flex-direction:column-reverse; align-items:stretch; }
+  .deal-workspace .deal-quickpost-card .deal-quickpost-btn { width:100%; }
+}

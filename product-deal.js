@@ -73,7 +73,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     // Never reuse previous category/product results or silently truncate images.
     const urls = [...new Set(category ? category.images : currentDeal.images)];
     if (!urls.length || urls.length > 30) throw new Error('Tìm thấy ' + urls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy ' +
-      (category ? 'dùng Lấy deal ở trên để chọn ảnh thủ công.' : 'đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.'));
+      (category ? 'bấm nút Lấy deal để chọn ảnh thủ công.' : 'đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.'));
     title = category ? category.title : $('draft-title').value.trim();
     if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
     setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');

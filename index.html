@@ -493,6 +493,11 @@
       background:#fff; border-radius:10px; box-shadow:0 1px 2px rgba(15,23,42,.08);
     }
     [data-theme="dark"] .deal-mode-toggle { background:#0f172a; }
+    /* Sau khi bấm Lấy deal ở "Tự động", trang chuyển sang tab ẩn Theo sản phẩm/
+       Theo category — vẫn tô "Tự động" để người dùng biết mình đang ở đâu. */
+    .deal-mode-toggle:has([data-deal-tab="product"][aria-current], [data-deal-tab="category"][aria-current]) [data-deal-tab="auto"] {
+      background:var(--xk-cta-gradient, #2563eb); color:#fff; box-shadow:0 2px 6px rgba(37,99,235,.15);
+    }
     #pageDashboard[data-view="dashboard"] .content-library-tabs { display:none; }
     [data-theme="dark"] .content-library-tabs { background:#1e293b; border-color:#334155; }
     [data-theme="dark"] .content-library-tabs button { color:#e2e8f0; }
@@ -4693,7 +4698,7 @@
       <span class="deal-section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>
       <div>
         <h2>Đăng nhanh</h2>
-        <p class="hint">Tự lấy ảnh theo màu đã chọn, AI viết caption và đăng ngay — không cần duyệt. Muốn xem ảnh và sửa nháp trước, dùng <strong>Lấy deal</strong> ở trên.</p>
+        <p class="hint">Lấy ảnh, AI viết caption và đăng ngay — không cần duyệt.</p>
       </div>
     </div>
     <div class="deal-post-target-row">
@@ -4707,6 +4712,27 @@
         <p class="deal-quickpost-note">Giữ trang mở đến khi gửi xong.</p>
       </div>
       <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Lấy và đăng bài</span></button>
+    </div>
+  </div>
+  <div class="card deal-guide-card" data-deal-panel="auto">
+    <h2>Hai cách dùng</h2>
+    <div class="deal-guide-grid">
+      <div class="deal-guide-item">
+        <span class="deal-guide-badge">Lấy deal</span>
+        <ol>
+          <li>Dán link sản phẩm hoặc trang danh mục/sale.</li>
+          <li>Xem giá, chọn ảnh muốn dùng.</li>
+          <li>AI viết nháp — bạn sửa, duyệt rồi đăng hoặc lưu vào Kho content.</li>
+        </ol>
+      </div>
+      <div class="deal-guide-item">
+        <span class="deal-guide-badge deal-guide-badge-fast">Đăng nhanh</span>
+        <ol>
+          <li>Dán link, chọn màu.</li>
+          <li>Chọn profile và nơi đăng ở khung <strong>Đăng nhanh</strong>.</li>
+          <li>Bấm <strong>Lấy và đăng bài</strong> — ảnh, caption và đăng bài đều tự động (1–30 ảnh).</li>
+        </ol>
+      </div>
     </div>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
