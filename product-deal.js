@@ -8,15 +8,7 @@ const btn = $('go');
 let currentDeal = null;
 let currentDownloads = []; // hàm tải từng ảnh, dùng lại cho nút "Tải tất cả ảnh"
 
-// Quick posting captures destinations before asynchronous work and never retries a POST.
-let _quickPosting = false;
 const quickPostBtn = $('quick-post');
-let _quickSubmittedUrl = '';
-$('url').addEventListener('input', () => {
-  if (!quickPostBtn || _quickPosting) return;
-  quickPostBtn.disabled = !!_quickSubmittedUrl && $('url').value.trim() === _quickSubmittedUrl;
-  if (!quickPostBtn.disabled) $('quick-post-label').textContent = 'Đăng nhanh';
-});
 function quickPostTargets(profile, selected) {
   const cfg = (_dealChannelsData.profileChannels || {})[profile] || {};
   const targets = [];
@@ -38,143 +30,191 @@ function quickPostTargets(profile, selected) {
   }
   return targets;
 }
-// Ghi lại lượt "Đăng nhanh" (kể cả lỗi) vào cùng "Lịch sử lấy deal", vì luồng
-// này chạy thẳng ở trình duyệt chứ không qua job nền như /api/get-deal nên
-// server không tự biết để ghi.
-function logQuickPost({ title, website, status, stage, error, results }) {
-  let host = '';
-  try { host = new URL(website).hostname; } catch { /* website chưa phải URL hợp lệ */ }
-  fetch(BASE_URL + '/api/quick-post-log', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: title || '', url: website || '', website: host, status, stage, error, results }),
-  }).catch(() => { /* ghi log là phụ, không chặn luồng đăng nhanh */ });
-}
+
+// "Đăng nhanh" giờ chỉ XIN server mở job quét/tải ảnh/viết caption chạy nền
+// (sống qua reload/đóng tab), rồi rảnh tay ngay — không khoá form, cho dán
+// link khác và bấm tiếp trong lúc job cũ còn chạy. Xem thêm quick_post_jobs
+// ở server và tab "Đang chạy" bên dưới.
+let _quickPostStarting = false;
 if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
-  if (_quickPosting || btn.disabled) return;
-  let submissionStarted = false;
-  let stage = 'chuẩn bị đăng';
-  let website = '';
-  let title = '';
+  if (_quickPostStarting) return;
+  const profile = $('post-profile').value;
+  const website = $('url').value.trim();
+  if (!profile || !_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
+  if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn profile và ít nhất một nơi đăng trước.'); return; }
+  let targets;
+  try { targets = quickPostTargets(profile, _dealSelectedChannels); }
+  catch (error) { setError(error.message); return; }
+  const profileName = $('post-profile').selectedOptions[0].textContent;
+  setError('');
+  _quickPostStarting = true;
+  quickPostBtn.disabled = true;
   try {
-    const profile = $('post-profile').value;
-    website = $('url').value.trim();
-    if (!profile || !_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
-    if (!website || !profile || !_dealSelectedChannels.length) throw new Error('Nhập link, chọn profile và ít nhất một nơi đăng trước.');
-    const targets = quickPostTargets(profile, _dealSelectedChannels);
-    const profileName = $('post-profile').selectedOptions[0].textContent;
-    _quickPosting = true;
-    quickPostBtn.disabled = true;
-    root.inert = true;
-    setError('');
-    stage = 'nhận diện danh mục';
-    setStatus('Đang kiểm tra link sản phẩm / danh mục…');
-    if (!window.extractQuickPostCategory) throw new Error('Chưa tải được bộ nhận diện danh mục. Hãy tải lại trang.');
-    const category = await window.extractQuickPostCategory(website);
-    if (!category && !await fetchDeal()) return;
-    // Never reuse previous category/product results. Category thật hầu như luôn
-    // >30 sản phẩm nên tự lấy 30 ảnh đầu mà đăng luôn (giống cách "Lấy deal" lưu
-    // bản nháp category) thay vì chặn cứng; sản phẩm (biến thể màu) vẫn chặn vì
-    // không có ảnh nào đáng tin hơn cái khác để tự cắt bớt.
-    const dedupedUrls = [...new Set(category ? category.images : currentDeal.images)];
-    if (!dedupedUrls.length) throw new Error('Không tìm thấy ảnh nào để đăng.');
-    if (!category && dedupedUrls.length > 30) throw new Error('Tìm thấy ' + dedupedUrls.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
-    const urls = category ? dedupedUrls.slice(0, 30) : dedupedUrls;
-    title = category ? category.title : $('draft-title').value.trim();
-    if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');
-    setStatus('Đang tải và kiểm tra đủ ' + urls.length + ' ảnh…');
-    const images = [];
-    for (const [index, url] of urls.entries()) {
-      stage = 'tải ảnh ' + (index + 1) + '/' + urls.length;
-      const imageUrl = new URL(url, window.location.href);
-      const useServer = imageUrl.protocol === 'https:' &&
-        imageUrl.hostname === 'slimages.macysassets.com' &&
-        !imageUrl.port && !imageUrl.username && !imageUrl.password &&
-        imageUrl.pathname.startsWith('/is/image/MCY/products/');
-      let response;
-      try {
-        response = await fetch(useServer
-          ? BASE_URL + '/api/product-image?url=' + encodeURIComponent(imageUrl.href)
-          : imageUrl.href, { signal: AbortSignal.timeout(35000) });
-      } catch (error) {
-        throw new Error(useServer
-          ? 'Không kết nối được API tải ảnh của Xeko (' + error.message + '). Chưa gửi bài.'
-          : 'Không tải trực tiếp được ảnh từ ' + imageUrl.hostname +
-            '; nguồn ảnh này chưa có đường tải dự phòng qua server (' + error.message + '). Chưa gửi bài.');
-      }
-      if (!response.ok) {
-        let detail = '';
-        if (useServer) {
-          try { detail = (await response.json()).error || ''; } catch { /* Non-JSON gateway response. */ }
-        }
-        throw new Error('Không tải được đủ ảnh (HTTP ' + response.status + ')' +
-          (detail ? ': ' + detail : '') + '. Chưa đăng bài.');
-      }
-      const blob = await response.blob();
-      if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Ảnh tải về không hợp lệ. Chưa đăng bài.');
-      images.push(blob);
-    }
-    if (!category) {
-      root.querySelectorAll('.draft-image').forEach(cb => { cb.checked = true; });
-      updateSelectedCount();
-    }
-    setStatus(category ? 'AI đang viết caption cho danh mục…' : 'AI đang viết caption theo ảnh và tên sản phẩm…');
-    const aiForm = new FormData();
-    images.slice(0, 5).forEach((blob, i) => aiForm.append('images', blob, 'product-' + i + '.jpg'));
-    aiForm.append('productName', title);
-    aiForm.append('style', _dealAiStyle);
-    if (category) {
-      aiForm.append('contentType', 'category');
-      aiForm.append('categoryName', category.categoryName);
-      aiForm.append('website', category.website);
-    }
-    stage = 'tạo caption bằng AI';
-    const aiResponse = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', body: aiForm });
-    const aiData = await aiResponse.json();
-    if (!aiResponse.ok) throw new Error(aiData.error || 'AI không tạo được caption.');
-    const message = typeof aiData.suggestions?.[0] === 'string' ? aiData.suggestions[0].trim() : '';
-    if (!message) throw new Error('AI trả caption trống. Chưa đăng bài.');
-    if (!category) $('draft-description').value = message;
-    const batchId = crypto.randomUUID();
-    const results = [];
-    stage = 'gửi bài tới các kênh';
-    for (const target of targets) {
-      setStatus('Đang gửi yêu cầu tới ' + target.label + '…');
-      const form = new FormData();
-      for (const [key, value] of Object.entries(target.fields)) form.append(key, value);
-      form.append('profileDisplayName', profileName);
-      form.append('message', message);
-      form.append('website', website);
-      form.append('batchId', batchId);
-      images.forEach((blob, i) => form.append('images', blob, 'product-' + i + '.jpg'));
-      submissionStarted = true;
-      _quickSubmittedUrl = website;
-      try {
-        const response = await fetch(BASE_URL + target.path, { method: 'POST', body: form });
-        const data = await response.json();
-        if (!response.ok || data.error || data.success === false) throw new Error(data.error || 'Server không xác nhận yêu cầu');
-        if (!data.jobId && !data.success) throw new Error('Phản hồi chưa xác định');
-        results.push(target.label + ': ' + (data.jobId ? 'đã gửi yêu cầu, đang xử lý' : 'server báo thành công'));
-      } catch (error) {
-        results.push(target.label + ': chưa xác nhận — ' + error.message);
-        // Stop on ambiguous delivery; do not risk resubmitting or hiding a partial batch.
-        results.push('Đã dừng gửi các nơi còn lại. Kiểm tra Dashboard và bài thực tế trước khi thử lại.');
-        break;
-      }
-    }
-    setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
-    $('quick-post-label').textContent = 'Đã gửi — xem Dashboard';
-    logQuickPost({ title, website, status: 'success', stage, results });
+    const res = await fetch(BASE_URL + '/api/quick-post-start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: website,
+        engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox',
+        proxy: $('proxy').value.trim() || undefined,
+        allColors: $('all-colors').checked,
+        style: _dealAiStyle,
+        targets, profileName,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.jobId) throw new Error(data.error || 'Không tạo được job đăng nhanh.');
+    setStatus('Đã bắt đầu đăng nhanh — xem tiến trình ở tab "Đang chạy". Bạn có thể dán link khác và bấm tiếp ngay.');
+    watchQuickPostJob(data.jobId);
   } catch (error) {
-    setError('Lỗi ở bước ' + stage + ': ' + error.message);
-    setStatus(submissionStarted ? 'Đã dừng đăng nhanh. Kiểm tra Dashboard trước khi thử lại.' : 'Chưa gửi bài tới kênh nào. Bạn có thể thử lại sau khi kiểm tra kết nối.');
-    logQuickPost({ title, website, status: 'error', stage, error: error.message });
+    setError('Lỗi khi bắt đầu đăng nhanh: ' + error.message);
   } finally {
-    _quickPosting = false;
-    root.inert = false;
-    // A new explicit page load is needed after submission, including network uncertainty.
-    quickPostBtn.disabled = submissionStarted;
+    _quickPostStarting = false;
+    quickPostBtn.disabled = false;
   }
 });
+
+// Theo dõi đúng 1 job vừa bấm, trong lúc tab này còn mở — xong là tự đăng
+// NGAY (giữ đúng trải nghiệm "không cần duyệt" như luồng cũ). Nếu tab bị
+// đóng/tải lại giữa chừng, job vẫn chạy xong ở server; quay lại tab "Đang
+// chạy" bấm "Đăng ngay" để đăng tiếp — không mất việc đã quét/viết caption.
+async function watchQuickPostJob(jobId) {
+  for (let i = 0; i < 400; i++) {
+    await new Promise(resolve => setTimeout(resolve, i === 0 ? 1500 : 3000));
+    let job;
+    try {
+      const res = await fetch(BASE_URL + '/api/quick-post-jobs/' + jobId);
+      if (!res.ok) continue;
+      job = await res.json();
+    } catch { continue; }
+    if (job.status === 'running') continue;
+    if (job.status === 'success') await claimAndPost(job);
+    return;
+  }
+}
+
+// Giành quyền đăng job này — NGUYÊN TỬ ở server, chỉ 1 nơi thắng (tab vừa
+// bấm tự đăng lúc xong, HOẶC người dùng bấm tay "Đăng ngay" ở tab "Đang
+// chạy" — không bao giờ cả 2 cùng đăng trùng 1 job).
+async function claimAndPost(job) {
+  let claimed;
+  try {
+    const res = await fetch(BASE_URL + '/api/quick-post-jobs/' + job.id + '/claim', { method: 'POST' });
+    const data = await res.json();
+    if (!data.ok) return null;
+    claimed = data.job;
+  } catch { return null; }
+  try {
+    const results = await postQuickPostResult(claimed);
+    setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
+    return results;
+  } catch (error) {
+    setStatus('Lỗi khi đăng job vừa quét xong: ' + error.message);
+    return null;
+  } finally {
+    if (document.querySelector('[data-deal-tab="running"][aria-current="page"]')) loadRunningJobs();
+  }
+}
+
+// Tải lại ảnh đã lưu (URL cùng origin /api/image/..., không vướng CORS) rồi
+// gửi bài tới từng kênh — y hệt bước cuối của luồng Đăng nhanh cũ, chỉ khác
+// nguồn dữ liệu (đọc kết quả job server đã quét/viết caption sẵn).
+async function postQuickPostResult(job) {
+  const { message, images: imageUrls } = job.results || {};
+  const { profileName, list: targets } = job.targets || {};
+  if (!message || !Array.isArray(imageUrls) || !imageUrls.length || !Array.isArray(targets) || !targets.length) {
+    throw new Error('Job thiếu dữ liệu để đăng (caption/ảnh/nơi đăng).');
+  }
+  const images = [];
+  for (const url of imageUrls) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Không tải lại được ảnh đã lưu (HTTP ' + response.status + ').');
+    images.push(await response.blob());
+  }
+  const batchId = crypto.randomUUID();
+  const results = [];
+  for (const target of targets) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(target.fields)) form.append(key, value);
+    form.append('profileDisplayName', profileName || '');
+    form.append('message', message);
+    form.append('website', job.url);
+    form.append('batchId', batchId);
+    images.forEach((blob, i) => form.append('images', blob, 'product-' + i + '.jpg'));
+    try {
+      const response = await fetch(BASE_URL + target.path, { method: 'POST', body: form });
+      const data = await response.json();
+      if (!response.ok || data.error || data.success === false) throw new Error(data.error || 'Server không xác nhận yêu cầu');
+      if (!data.jobId && !data.success) throw new Error('Phản hồi chưa xác định');
+      results.push(target.label + ': ' + (data.jobId ? 'đã gửi yêu cầu, đang xử lý' : 'server báo thành công'));
+    } catch (error) {
+      results.push(target.label + ': chưa xác nhận — ' + error.message);
+      // Stop on ambiguous delivery; do not risk resubmitting or hiding a partial batch.
+      results.push('Đã dừng gửi các nơi còn lại. Kiểm tra Dashboard và bài thực tế trước khi thử lại.');
+      break;
+    }
+  }
+  return results;
+}
+
+// Tab "Đang chạy" — danh sách mọi lượt Đăng nhanh (đang quét / vừa quét
+// xong chờ đăng / đang đăng / lỗi), tự poll khi còn job chưa xong và đang
+// mở đúng tab này.
+let _runningPollTimer = null;
+function renderRunningStatus(job) {
+  if (job.status === 'running') return escapeHtml(job.stage || 'Đang xử lý…');
+  if (job.status === 'success') return 'Đã quét xong — sẵn sàng đăng';
+  if (job.status === 'posting') return 'Đang đăng…';
+  if (job.status === 'error') return 'Lỗi ở bước ' + escapeHtml(job.stage || '') + ': ' + escapeHtml(job.error || '');
+  return escapeHtml(job.status || '');
+}
+async function loadRunningJobs() {
+  const body = $('running-body');
+  if (!body) return;
+  let rows;
+  try {
+    const res = await fetch(BASE_URL + '/api/quick-post-jobs?limit=30');
+    rows = await res.json();
+  } catch {
+    clearTimeout(_runningPollTimer);
+    body.innerHTML = '<tr><td colspan="5" class="deal-history-empty">Không tải được danh sách.</td></tr>';
+    return;
+  }
+  if (!Array.isArray(rows) || !rows.length) {
+    clearTimeout(_runningPollTimer);
+    body.innerHTML = '<tr><td colspan="5" class="deal-history-empty">Chưa có job nào.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map((job, index) => {
+    const time = job.createdAt ? new Date(job.createdAt).toLocaleString('vi-VN') : '';
+    const label = job.title || job.url || '(không có tên)';
+    const linkCell = job.url
+      ? `<a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(job.url)}">${escapeHtml(label)}</a>`
+      : '—';
+    const action = job.status === 'success'
+      ? `<button type="button" class="deal-btn-secondary" data-claim-job="${escapeHtml(job.id)}">Đăng ngay</button>`
+      : '—';
+    return `<tr>
+      <td>${index + 1}</td>
+      <td>${linkCell}</td>
+      <td>${renderRunningStatus(job)}</td>
+      <td>${escapeHtml(time)}</td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('[data-claim-job]').forEach(button => {
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      button.textContent = 'Đang đăng…';
+      const job = rows.find(r => r.id === button.dataset.claimJob);
+      if (job) await claimAndPost(job);
+      loadRunningJobs();
+    });
+  });
+  clearTimeout(_runningPollTimer);
+  if (rows.some(j => j.status === 'running' || j.status === 'posting')) {
+    _runningPollTimer = setTimeout(loadRunningJobs, 3000);
+  }
+}
 
 // ===== Chọn trước profile + nơi đăng (tuỳ chọn) =====
 // Chỉ ảnh hưởng tới nút "Dùng để đăng bài": nếu để trống thì hành vi y hệt
@@ -601,6 +641,7 @@ for (const tab of dealTabs) {
     });
     if (dealUrlBar) dealUrlBar.hidden = selected !== 'auto' && selected !== 'product' && selected !== 'category';
     if (selected === 'history') loadDealHistory();
+    if (selected === 'running') loadRunningJobs(); else clearTimeout(_runningPollTimer);
   });
 }
 
@@ -628,7 +669,7 @@ $('proxy').addEventListener('input', () => {
   } catch {}
 });
 
-btn.addEventListener('click', () => { if (!_quickPosting) fetchDeal(); });
+btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });
 async function fetchDeal() {
   const url = $('url').value.trim();
   if (!url) { setError('Chưa nhập link'); return; }

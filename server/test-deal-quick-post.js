@@ -5,38 +5,53 @@ const { JSDOM } = require('jsdom');
 const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const tick = () => new Promise(resolve => setImmediate(resolve));
+
+// Luồng "Đăng nhanh" giờ chỉ xin server mở job nền (quét/tải ảnh/AI — xem
+// test-quick-post-scan-job.js) rồi tự đăng khi job báo xong; các test ở đây
+// chỉ còn kiểm chứng phần CÒN LẠI trong trình duyệt: gọi đúng API bắt đầu
+// job, không khoá form trong lúc chờ, theo dõi đúng job rồi giành quyền đăng
+// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Đang chạy".
+function successJob(overrides = {}) {
+  return {
+    id: 'job-1', url: 'https://shop.example/product', title: 'Áo khoác', status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
+    results: { title: 'Áo khoác', message: 'Caption do AI viết', images: ['/api/image/2026-01-01/a.jpg'], category: null },
+    targets: { profileName: 'Chosen', list: [{ label: 'Profile', path: '/api/post', fields: { target: 'personal', profile: 'chosen' } }] },
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
 async function fixture(options = {}) {
   const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
   const w = dom.window;
-  w.AbortSignal = AbortSignal;
+  // watchQuickPostJob chờ 1.5s rồi mới poll lần đầu — rút ngắn test mà vẫn
+  // chạy qua đúng setTimeout thật (không giả lập), để bắt được lỗi logic thời gian.
   const calls = [];
-  const images = Array.from({ length: options.count || 3 }, (_, i) => (options.cors ? 'https://slimages.macysassets.com/is/image/MCY/products/' : 'https://cdn.example/') + i + '.jpg');
   const reply = data => ({ ok: true, json: async () => data });
   w.fetch = async (url, opts = {}) => {
-    calls.push({ url, body: opts.body });
+    calls.push({ url, opts, body: opts.body });
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
-    if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: ['g'], fbPages: ['p'], zaloGroups: ['z'], zaloAccount: 'Zalo A', instagram: [] } }, fbGroups: [{ key: 'g', id: '123', name: 'Group', category: 'Deals' }], fbPages: [{ key: 'p', id: '456', name: 'Page' }], zaloGroups: [{ key: 'z', name: 'Zalo group' }] });
+    if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: [], fbPages: [], zaloGroups: [], instagram: [] } }, fbGroups: [], fbPages: [], zaloGroups: [] });
     if (url.includes('/api/deal-history')) return reply([]);
-    if (url.endsWith('/api/quick-post-log')) return reply({ ok: true });
-    if (url.endsWith('/api/get-category')) {
-      if (options.categoryError) throw new TypeError('Failed to fetch');
-      return reply({ jobId: 'category' });
+    if (url.endsWith('/api/quick-post-start')) {
+      if (options.startError) return { ok: false, json: async () => ({ error: options.startError }) };
+      return reply({ jobId: options.jobId || 'job-1' });
     }
-    if (url.endsWith('/api/deal-job/category')) return reply({ status: 'done', ok: true, result: { products: options.category ? images.map((thumbnail, i) => ({ id: String(i), url: 'https://www.macys.com/shop/product/bag?id=' + i, thumbnail, price: '$20', title: 'Bag' })) : [] } });
-    if (url.endsWith('/api/get-deal')) return reply({ jobId: 'extract' });
-    if (url.includes('/api/deal-job/')) return reply({ status: 'done', ok: true, result: { images, debug: { pageTitle: 'Product' } } });
-    if (url.startsWith('https://slimages.macysassets.com/')) throw new TypeError('Failed to fetch');
-    if (url.includes('/api/product-image?')) {
-      if (options.fallbackHttpError) return { ok: false, status: 400, json: async () => ({ error: 'CDN từ chối tải ảnh' }) };
-      if (options.fallbackError) throw new TypeError('Failed to fetch');
-      return { ok: true, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
+    if (url.includes('/api/quick-post-jobs/') && url.endsWith('/claim')) {
+      return reply(options.claimResult !== undefined ? options.claimResult : { ok: true, job: options.job || successJob() });
     }
-    if (url.endsWith('/api/ai/suggest') && options.aiNetworkError) throw new TypeError('Failed to fetch');
-    if (url.startsWith('https://cdn.example/') && options.directNetworkError) throw new TypeError('Failed to fetch');
-    if (url.startsWith('https://cdn.example/')) return { ok: !options.badImage, status: 403, blob: async () => new w.Blob(['image'], { type: 'image/jpeg' }) };
-    if (url.endsWith('/api/ai/suggest')) return reply({ suggestions: options.emptyAi ? [] : ['Caption sản phẩm'] });
+    if (url.includes('/api/quick-post-jobs/')) {
+      return reply(options.pollResult !== undefined ? options.pollResult : (options.job || successJob()));
+    }
+    if (url.endsWith('/api/quick-post-jobs?limit=30')) {
+      return reply(options.jobsList !== undefined ? options.jobsList : [options.job || successJob()]);
+    }
+    if (url.endsWith('/api/image/2026-01-01/a.jpg')) {
+      if (options.imageFetchFails) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
+    }
     if (url.endsWith('/api/post') || url.endsWith('/api/zalo/post')) {
-      if (options.networkError) throw new Error('Network lost');
+      if (options.postError) throw new Error(options.postError);
       return reply({ jobId: 'post-job' });
     }
     throw new Error('Unexpected ' + url);
@@ -45,165 +60,105 @@ async function fixture(options = {}) {
   w.eval(read('category-deal.js'));
   await tick();
   const get = id => w.document.querySelector('[data-deal-id="' + id + '"]');
-  get('url').value = options.category ? 'https://www.macys.com/shop/sale/by-category/womens/handbags-wallets?id=28273' : 'https://shop.example/product';
+  get('url').value = options.url || 'https://shop.example/product';
   get('post-profile').value = 'chosen';
   get('post-profile').dispatchEvent(new w.Event('change'));
   const boxes = get('post-target-list').querySelectorAll('input');
   for (const box of options.allTargets ? boxes : [boxes[0]]) box.click();
   return { dom, w, calls, get };
 }
-for (const [name, options] of [['success', { allTargets: true }], ['missing image', { badImage: true }], ['empty AI', { emptyAi: true }], ['too many images', { count: 31 }], ['uncertain delivery', { networkError: true, allTargets: true }]]) {
-  test('quick post: ' + name, async () => {
-    const { dom, calls, get } = await fixture(options);
-    const icon = get('quick-post').querySelector('svg');
-    assert.ok(icon);
-    get('quick-post').click();
-    get('quick-post').click();
-    await tick(); await tick();
-    assert.equal(get('quick-post').querySelector('svg'), icon);
-    const posts = calls.filter(c => c.url.endsWith('/api/post') || c.url.endsWith('/api/zalo/post'));
-    assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 1);
-    if (options.badImage || options.emptyAi || options.count) {
-      assert.equal(posts.length, 0);
-      assert.equal(get('quick-post').disabled, false);
-      assert.ok(get('error').textContent);
-    } else {
-      assert.equal(posts.length, options.networkError ? 1 : 4);
-      assert.equal(posts[0].body.get('profile'), 'chosen');
-      assert.equal(posts[0].body.get('message'), 'Caption sản phẩm');
-      assert.equal(posts[0].body.getAll('images').length, 3);
-      assert.equal(get('quick-post').disabled, true);
-      if (options.networkError) assert.match(get('status').textContent, /chưa xác nhận/);
-      else {
-        assert.equal(posts[1].body.get('groupId'), '123');
-        assert.equal(posts[2].body.get('groupId'), '456');
-        assert.equal(posts[3].body.get('zaloAccountName'), 'Zalo A');
-        assert.match(get('status').textContent, /đang xử lý/);
-        assert.equal(new Set(posts.map(p => p.body.get('batchId'))).size, 1);
-      }
-    }
-    dom.window.close();
-  });
-}
-test('quick post logs the outcome with stage, for both success and a pre-image failure', async () => {
-  const ok = await fixture({ allTargets: true });
-  ok.get('quick-post').click();
-  await tick(); await tick();
-  const okLog = JSON.parse(ok.calls.find(c => c.url.endsWith('/api/quick-post-log')).body);
-  assert.equal(okLog.status, 'success');
-  assert.equal(okLog.title, 'Product');
-  assert.equal(okLog.website, 'shop.example');
-  ok.dom.window.close();
 
-  const failed = await fixture({ count: 31 });
-  failed.get('quick-post').click();
-  await tick(); await tick();
-  const failedLog = JSON.parse(failed.calls.find(c => c.url.endsWith('/api/quick-post-log')).body);
-  assert.equal(failedLog.status, 'error');
-  assert.equal(failedLog.stage, 'nhận diện danh mục');
-  assert.match(failedLog.error, /Tìm thấy 31 ảnh/);
-  failed.dom.window.close();
-});
-
-test('quick post requires an explicit destination before extraction', async () => {
+test('quick post requires link, profile and a destination before calling the start API', async () => {
   const { dom, calls, get } = await fixture();
   get('post-profile').value = '';
-  get('quick-post').click(); await tick();
-  assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 0);
+  get('quick-post').click();
+  await tick();
+  assert.equal(calls.filter(c => c.url.endsWith('/api/quick-post-start')).length, 0);
   assert.match(get('error').textContent, /chọn profile/);
   dom.window.close();
 });
 
-test('quick post keeps its icon when the URL is entered or cleared', async () => {
-  const { dom, w, get } = await fixture();
-  const button = get('quick-post');
-  const icon = button.querySelector('svg');
-  assert.ok(icon);
-  for (const url of ['https://shop.example/new', '']) {
-    get('url').value = url;
-    get('url').dispatchEvent(new w.Event('input'));
-    assert.equal(button.querySelector('svg'), icon);
-    assert.equal(button.textContent.trim(), 'Đăng nhanh');
-  }
+test('quick post starts a job, sends the resolved targets + profileName, and never blocks the button', async () => {
+  const { dom, calls, get } = await fixture();
+  get('quick-post').click();
+  await tick();
+  const starts = calls.filter(c => c.url.endsWith('/api/quick-post-start'));
+  assert.equal(starts.length, 1);
+  const body = JSON.parse(starts[0].body);
+  assert.equal(body.url, 'https://shop.example/product');
+  assert.equal(body.profileName, 'Chosen');
+  assert.equal(body.targets.length, 1);
+  assert.equal(body.targets[0].fields.profile, 'chosen');
+  // The button is never disabled waiting for the job — a second click right
+  // after fires a second, independent job immediately.
+  assert.equal(get('quick-post').disabled, false);
+  get('quick-post').click();
+  await tick();
+  assert.equal(calls.filter(c => c.url.endsWith('/api/quick-post-start')).length, 2);
   dom.window.close();
 });
 
-for (const options of [{ cors: true }, { cors: true, fallbackError: true }, { aiNetworkError: true }]) {
-  test('quick post network handling: ' + JSON.stringify(options), async () => {
-    const { dom, calls, get } = await fixture(options);
-    get('quick-post').click();
-    await tick(); await tick();
-    const posts = calls.filter(c => c.url.endsWith('/api/post'));
-    if (options.fallbackError || options.aiNetworkError) {
-      assert.equal(posts.length, 0);
-      assert.match(get('error').textContent, options.fallbackError ? /tải ảnh 1\/3/ : /tạo caption bằng AI/);
-      assert.match(get('status').textContent, /Chưa gửi bài/);
-      assert.equal(get('quick-post').disabled, false);
-    } else {
-      assert.equal(posts.length, 1);
-      assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, 3);
-      assert.equal(posts[0].body.getAll('images').length, 3);
-    }
-    dom.window.close();
-  });
-}
-
-for (const [options, message] of [
-  [{ cors: true, fallbackError: true }, /API tải ảnh của Xeko/],
-  [{ cors: true, fallbackHttpError: true }, /HTTP 400.*CDN từ chối tải ảnh/],
-  [{ directNetworkError: true }, /cdn\.example.*chưa có đường tải dự phòng/],
-]) {
-  test('image download diagnosis: ' + JSON.stringify(options), async () => {
-    const { dom, calls, get } = await fixture(options);
-    get('quick-post').click();
-    await tick(); await tick();
-    assert.match(get('error').textContent, message);
-    assert.equal(calls.filter(c => c.url.endsWith('/api/post') || c.url.endsWith('/api/ai/suggest')).length, 0);
-    assert.equal(get('quick-post').disabled, false);
-    assert.equal(get('quick-post').closest('[data-deal-app]').inert, false);
-    if (options.cors) assert.equal(calls.filter(c => c.url.startsWith('https://slimages.macysassets.com/')).length, 0);
-    dom.window.close();
-  });
-}
-
-for (const options of [{ category: true, cors: true }, { category: true, cors: true, count: 1 }, { category: true, count: 31 }, { category: true, categoryError: true }, { category: true, badImage: true }]) {
-  test('category quick post: ' + JSON.stringify(options), async () => {
-    const { dom, calls, get } = await fixture(options);
-    get('all-colors').checked = true;
-    get('quick-post').click();
-    await tick(); await tick(); await tick();
-    assert.equal(calls.filter(c => c.url.endsWith('/api/get-deal')).length, 0);
-    const scan = calls.find(c => c.url.endsWith('/api/get-category'));
-    assert.equal(JSON.parse(scan.body).allColors, undefined);
-    const posts = calls.filter(c => c.url.endsWith('/api/post'));
-    if (options.categoryError || options.badImage) {
-      assert.equal(posts.length, 0);
-      assert.ok(get('error').textContent);
-      assert.equal(get('quick-post').disabled, false);
-    } else {
-      const expectedImages = Math.min(options.count || 3, 30);
-      const ai = calls.find(c => c.url.endsWith('/api/ai/suggest'));
-      assert.equal(ai.body.get('contentType'), 'category');
-      assert.equal(ai.body.get('categoryName'), 'Womens Handbags Wallets');
-      assert.equal(ai.body.get('website'), 'Macys');
-      assert.equal(posts.length, 1);
-      assert.equal(posts[0].body.get('profile'), 'chosen');
-      assert.equal(posts[0].body.getAll('images').length, expectedImages);
-      assert.equal(calls.filter(c => c.url.includes('/api/product-image?')).length, options.cors ? expectedImages : 0);
-    }
-    dom.window.close();
-  });
-}
-
-test('explicit Macy’s product skips category recommendations and retains color choice', async () => {
-  const { dom, calls, get } = await fixture();
-  get('url').value = 'https://www.macys.com/shop/product/bag?id=123';
-  get('all-colors').checked = true;
+test('quick post surfaces a clear error and still leaves the button usable when the start API rejects', async () => {
+  const { dom, get } = await fixture({ startError: 'Thiếu link sản phẩm/danh mục.' });
   get('quick-post').click();
+  await tick();
+  assert.match(get('error').textContent, /Thiếu link/);
+  assert.equal(get('quick-post').disabled, false);
+  dom.window.close();
+});
+
+test('once the watched job reports success, the browser claims it and posts the saved caption/images to every target', async () => {
+  const job = successJob();
+  const { dom, calls, get } = await fixture({ job, jobId: 'job-1' });
+  get('quick-post').click();
+  await tick();
+  // watchQuickPostJob's first poll fires after a real 1.5s delay.
+  await new Promise(resolve => setTimeout(resolve, 1700));
+  const claims = calls.filter(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim'));
+  assert.equal(claims.length, 1);
+  const posts = calls.filter(c => c.url.endsWith('/api/post'));
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].body.get('profile'), 'chosen');
+  assert.equal(posts[0].body.get('message'), 'Caption do AI viết');
+  assert.equal(posts[0].body.get('profileDisplayName'), 'Chosen');
+  assert.equal(posts[0].body.get('website'), job.url);
+  assert.equal(posts[0].body.getAll('images').length, 1);
+  assert.match(get('status').textContent, /đang xử lý/);
+  dom.window.close();
+});
+
+test('a job the browser lost the claim race for (already posting elsewhere) is not posted again', async () => {
+  const { dom, calls, get } = await fixture({ job: successJob(), claimResult: { ok: false } });
+  get('quick-post').click();
+  await tick();
+  await new Promise(resolve => setTimeout(resolve, 1700));
+  assert.ok(calls.some(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim')));
+  assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 0);
+  dom.window.close();
+});
+
+test('the "Đang chạy" tab lists jobs with a status label and shows "Đăng ngay" only for jobs ready to post', async () => {
+  const running = { ...successJob({ id: 'job-2', status: 'running', stage: 'tải ảnh 1/3' }) };
+  const { dom, get } = await fixture({ jobsList: [successJob(), running] });
+  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  await tick();
+  const rows = get('running-body').querySelectorAll('tr');
+  assert.equal(rows.length, 2);
+  assert.match(rows[0].textContent, /sẵn sàng đăng/);
+  assert.ok(rows[0].querySelector('[data-claim-job]'));
+  assert.match(rows[1].textContent, /tải ảnh 1\/3/);
+  assert.equal(rows[1].querySelector('[data-claim-job]'), null);
+  dom.window.close();
+});
+
+test('clicking "Đăng ngay" in the running tab claims and posts that job, then refreshes the list', async () => {
+  const { dom, calls, get } = await fixture({ jobsList: [successJob()], job: successJob() });
+  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  await tick();
+  get('running-body').querySelector('[data-claim-job]').click();
   await tick(); await tick();
-  assert.equal(calls.filter(c => c.url.endsWith('/api/get-category')).length, 0);
-  assert.equal(JSON.parse(calls.find(c => c.url.endsWith('/api/get-deal')).body).allColors, true);
-  assert.equal(calls.find(c => c.url.endsWith('/api/ai/suggest')).body.get('contentType'), null);
+  assert.equal(calls.filter(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim')).length, 1);
   assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 1);
+  assert.ok(calls.filter(c => c.url.endsWith('/api/quick-post-jobs?limit=30')).length >= 2, 'list reloads after posting');
   dom.window.close();
 });

@@ -4662,6 +4662,7 @@
         <button type="button" data-deal-tab="product" aria-controls="deal-product-panel" style="display:none;">Theo sản phẩm</button>
         <button type="button" data-deal-tab="category" aria-controls="deal-category-panel" style="display:none;">Theo category</button>
       </div>
+      <button type="button" data-deal-tab="running" aria-controls="deal-running-panel">Đang chạy</button>
       <button type="button" data-deal-tab="history" aria-controls="deal-history-panel">Lịch sử lấy deal</button>
       <button type="button" id="dealSettingsTab" data-deal-tab="settings" aria-controls="deal-settings-panel" style="display:none;">Cài đặt</button>
     </nav>
@@ -4849,6 +4850,18 @@
     </fieldset>
     <div class="shot" id="deal-shot" data-deal-id="shot" style="margin-top:10px;"></div>
     <pre class="status" id="deal-debug" data-deal-id="debug" style="white-space:pre-wrap;padding:8px;border-radius:6px;margin-top:10px;"></pre></div>
+  </section>
+  <section id="deal-running-panel" data-deal-panel="running" class="card deal-history-card" style="margin-top:0" hidden>
+    <h2 style="font-size:16px;">Đang chạy</h2>
+    <div class="hint" style="margin-bottom:12px;">Các lượt &quot;Đăng nhanh&quot; đang quét/viết caption hoặc vừa xong — job này chạy ở server nên vẫn tiếp tục dù bạn đóng tab hay tải lại trang; chỉ bước đăng bài cuối cần mở trang để tự gửi hoặc bấm &quot;Đăng ngay&quot;.</div>
+    <div style="overflow-x:auto;">
+      <table class="deal-history-table">
+        <thead>
+          <tr><th scope="col">STT</th><th>Link</th><th>Trạng thái</th><th>Thời gian</th><th>Hành động</th></tr>
+        </thead>
+        <tbody data-deal-id="running-body"></tbody>
+      </table>
+    </div>
   </section>
   <section id="deal-history-panel" data-deal-panel="history" class="card deal-history-card" style="margin-top:0" hidden>
     <h2 style="font-size:16px;">Lịch sử lấy deal</h2>
