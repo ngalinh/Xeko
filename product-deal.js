@@ -15,7 +15,7 @@ let _quickSubmittedUrl = '';
 $('url').addEventListener('input', () => {
   if (!quickPostBtn || _quickPosting) return;
   quickPostBtn.disabled = !!_quickSubmittedUrl && $('url').value.trim() === _quickSubmittedUrl;
-  if (!quickPostBtn.disabled) $('quick-post-label').textContent = 'Lấy và đăng bài';
+  if (!quickPostBtn.disabled) $('quick-post-label').textContent = 'Đăng nhanh';
 });
 function quickPostTargets(profile, selected) {
   const cfg = (_dealChannelsData.profileChannels || {})[profile] || {};
@@ -58,6 +58,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   try {
     const profile = $('post-profile').value;
     website = $('url').value.trim();
+    if (!profile || !_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
     if (!website || !profile || !_dealSelectedChannels.length) throw new Error('Nhập link, chọn profile và ít nhất một nơi đăng trước.');
     const targets = quickPostTargets(profile, _dealSelectedChannels);
     const profileName = $('post-profile').selectedOptions[0].textContent;
@@ -161,7 +162,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
       }
     }
     setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
-    $('quick-post-label').textContent = 'Đã gửi lượt đăng — kiểm tra Dashboard';
+    $('quick-post-label').textContent = 'Đã gửi — xem Dashboard';
     logQuickPost({ title, website, status: 'success', stage, results });
   } catch (error) {
     setError('Lỗi ở bước ' + stage + ': ' + error.message);
@@ -195,6 +196,7 @@ Promise.all([
     opt.textContent = p.name || p.key;
     $('post-profile').appendChild(opt);
   }
+  updateDealTargetSummary();
 });
 
 // Danh sách kênh có thể tick cho profile đang chọn — cùng độ chi tiết mà
@@ -274,13 +276,36 @@ function renderDealChannelList() {
         _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
       }
       cb.closest('.deal-channel-item').classList.toggle('selected', cb.checked);
+      updateDealTargetSummary();
     });
   });
+}
+
+// Ô "Đăng nhanh tới" chỉ hiện tóm tắt; profile + nơi đăng chọn trong khung xổ
+// xuống để thanh lệnh luôn gọn trên một hàng.
+function updateDealTargetSummary() {
+  const summary = $('target-summary');
+  if (!summary) return;
+  const profileSelect = $('post-profile');
+  const profileName = profileSelect.value ? profileSelect.selectedOptions[0].textContent : '';
+  const labels = _dealSelectedChannels.map(c => c.label);
+  let text = 'Chọn profile và nơi đăng';
+  if (profileName && !labels.length) text = profileName + ' · chưa chọn nơi đăng';
+  else if (profileName) text = (labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', ')) + ' · ' + profileName;
+  summary.textContent = text;
+  $('target-picker')?.classList.toggle('is-empty', !profileName || !labels.length);
+}
+const targetPicker = $('target-picker');
+if (targetPicker) {
+  $('target-done')?.addEventListener('click', () => { targetPicker.open = false; targetPicker.querySelector('summary').focus(); });
+  document.addEventListener('click', e => { if (targetPicker.open && !targetPicker.contains(e.target) && !e.target.closest('[data-deal-id=quick-post]')) targetPicker.open = false; });
+  targetPicker.addEventListener('keydown', e => { if (e.key === 'Escape' && targetPicker.open) { targetPicker.open = false; targetPicker.querySelector('summary').focus(); } });
 }
 
 $('post-profile').addEventListener('change', () => {
   _dealSelectedChannels = []; // đổi profile → nơi đăng của profile cũ không còn hợp lệ
   renderDealChannelList();
+  updateDealTargetSummary();
 });
 
 // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu hoặc
