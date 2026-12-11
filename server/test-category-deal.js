@@ -23,10 +23,29 @@ test('extracts lazy thumbnail and price, deduplicates links, finds pagination', 
   const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/dress?ID=1&tracking=x"><img src="data:image/gif;base64,x" data-src="${image}" alt="Dress"></a><a href="/shop/product/dress?ID=1">Dress</a><div class="prices">Sale $20</div></li><li><a href="https://evil.test/shop/product/x"><img src="${image}"></a></li></ul><a rel="next" href="/shop/sale/Pageindex/2?id=80422">Next</a>`, { url: 'https://www.macys.com/shop/sale?id=80422', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
   assert.equal(data.products.length, 1);
-  assert.equal(data.products[0].thumbnail, image);
+  assert.equal(data.products[0].thumbnail, image + '?wid=2000');
   assert.equal(data.products[0].price, 'Sale $20');
   assert.equal(data.products[0].url, product('1').url);
   assert.match(data.nextUrl, /Pageindex\/2/);
+  dom.window.close();
+});
+
+test('upsizes Scene7-served category thumbnails (Macy\u2019s, Tommy...) by dropping the fixed hei and raising wid', () => {
+  const small = 'https://shoptommy.scene7.com/is/image/ShopTommy/XM06111_RBL_main?wid=428&hei=564&qlt=80';
+  const dom = new JSDOM(`<ul><li><a href="/en/p/jacket-123"><img src="${small}" alt="Coat"></a></li></ul>`, { url: 'https://usa.tommy.com/en/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  const thumb = new URL(data.products[0].thumbnail);
+  assert.equal(thumb.searchParams.get('wid'), '2000');
+  assert.equal(thumb.searchParams.has('hei'), false);
+  assert.equal(thumb.searchParams.get('qlt'), '80', 'other query params stay untouched');
+  dom.window.close();
+});
+
+test('leaves signed/token Scene7 image URLs untouched', () => {
+  const signed = 'https://shoptommy.scene7.com/is/image/ShopTommy/XM06111_RBL_main?wid=428&hei=564&token=abc123';
+  const dom = new JSDOM(`<ul><li><a href="/en/p/jacket-123"><img src="${signed}" alt="Coat"></a></li></ul>`, { url: 'https://usa.tommy.com/en/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products[0].thumbnail, signed);
   dom.window.close();
 });
 
@@ -66,7 +85,7 @@ test('prefers the active slideshow image over the hidden first slide (Macy\u2019
   </li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
   assert.equal(data.products.length, 1);
-  assert.equal(data.products[0].thumbnail, 'https://slimages.macysassets.com/is/image/MCY/products/3/front.jpg');
+  assert.equal(data.products[0].thumbnail, 'https://slimages.macysassets.com/is/image/MCY/products/3/front.jpg?wid=2000');
   dom.window.close();
 });
 

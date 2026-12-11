@@ -18,13 +18,27 @@ function extractCategoryProducts() {
       return { url: u.href, id: macysId || (u.pathname + u.search) };
     } catch { return null; }
   };
+  // Nhiều site (Macy's, Tommy...) phục vụ ảnh qua Adobe Scene7 Image Server —
+  // nhận ra qua đường dẫn "/is/image/..." bất kể domain riêng của từng site
+  // (slimages.macysassets.com, shoptommy.scene7.com...). Ảnh card category
+  // thường được site tự thu nhỏ bằng ?wid=/&hei= (vd 428x564) — bỏ hei (ép
+  // crop cố định) và tăng wid để lấy bản to hơn, giữ nguyên tỉ lệ gốc.
+  function upsizeScene7Image(url) {
+    if (!url.pathname.startsWith('/is/image/')) return;
+    if ([...url.searchParams.keys()].some(key => /sign|token|auth/i.test(key))) return;
+    const width = Math.max(2000, Number(url.searchParams.get('wid')) || 0);
+    url.searchParams.set('wid', String(width));
+    url.searchParams.delete('hei');
+  }
   const imageUrl = value => {
     // "" (src rỗng/thiếu) resolve thành chính URL trang qua new URL(), không
     // phải lỗi cú pháp — phải chặn tay trước khi coi là ảnh hợp lệ.
     if (!value) return '';
     try {
       const u = new URL(value, location.href);
-      return u.protocol === 'https:' ? u.href : '';
+      if (u.protocol !== 'https:') return '';
+      upsizeScene7Image(u);
+      return u.href;
     } catch { return ''; }
   };
   function splitTitlePriceBlob(raw) {
