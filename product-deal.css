@@ -145,9 +145,15 @@
 .deal-workspace .deal-section-icon { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#eff6ff; color:#2563eb; }
 [data-theme=dark] .deal-workspace .deal-section-icon { background:#1e3a5f; color:#93c5fd; }
 .deal-workspace .deal-quickpost-card { margin-bottom:20px; }
-.deal-workspace .deal-quickpost-btn { background:var(--deal-bg); color:#2563eb; border:1.5px solid #3b82f6; }
-.deal-workspace .deal-quickpost-btn:hover { background:#eff6ff; }
-[data-theme=dark] .deal-workspace .deal-quickpost-btn:hover { background:#1e3a5f; }
+.deal-workspace .deal-quickpost-footer { display:flex; align-items:center; justify-content:space-between; gap:12px 20px; margin-top:20px; padding-top:16px; border-top:1px solid var(--deal-line); }
+.deal-workspace .deal-quickpost-messages { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.deal-workspace .deal-quickpost-messages > .status, .deal-workspace .deal-quickpost-messages > .error { margin:0; }
+.deal-workspace .deal-quickpost-messages > .error { padding:10px 12px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; line-height:1.6; }
+[data-theme=dark] .deal-workspace .deal-quickpost-messages > .error { background:#3b1a1a; border-color:#7f1d1d; color:#fca5a5; }
+.deal-workspace .deal-quickpost-note { margin:0; font-size:12px; color:var(--deal-muted); }
+.deal-workspace .deal-quickpost-messages:has(> .error:not(:empty), > .status:not(:empty)) .deal-quickpost-note { display:none; }
+.deal-workspace .deal-quickpost-btn { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:8px; margin:0; height:44px; padding:0 22px; border-radius:10px; font-size:14px; white-space:nowrap; }
+@media(max-width:600px) { .deal-workspace .deal-quickpost-footer { flex-direction:column; align-items:stretch; } }
 .deal-workspace .deal-channel-hint { padding:12px 14px; font-size:12px; color:var(--deal-muted); }
 .deal-workspace .deal-channel-item { display:flex; align-items:center; gap:8px; padding:9px 14px; font-size:13px; cursor:pointer; border-bottom:1px solid var(--deal-line); margin:0; }
 .deal-workspace .deal-channel-item:last-child { border-bottom:0; }

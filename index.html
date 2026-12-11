@@ -4670,7 +4670,6 @@
       </div>
       <div class="deal-url-actions" data-deal-panel="auto">
         <button type="button" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
-        <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Lấy và đăng bài</span></button>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go">Lấy danh sách</button>
@@ -4694,15 +4693,21 @@
       <span class="deal-section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>
       <div>
         <h2>Đăng nhanh</h2>
-        <p class="hint">Tự lấy ảnh theo màu đã chọn, AI viết caption và đăng ngay tới nơi đã chọn — giữ trang mở đến khi gửi xong. Hoặc bấm <strong>Lấy deal</strong> ở trên để xem ảnh, viết nháp và duyệt trước khi đăng.</p>
+        <p class="hint">Tự lấy ảnh theo màu đã chọn, AI viết caption và đăng ngay — không cần duyệt. Muốn xem ảnh và sửa nháp trước, dùng <strong>Lấy deal</strong> ở trên.</p>
       </div>
     </div>
     <div class="deal-post-target-row">
       <label class="field-label">Đăng từ profile<select id="deal-post-profile" data-deal-id="post-profile"><option value="">— Chọn profile —</option></select></label>
       <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn profile trước</div></div></div>
     </div>
-    <div class="status" role="status" aria-live="polite" id="deal-status" data-deal-id="status"></div>
-    <div class="error" role="alert" id="deal-error" data-deal-id="error"></div>
+    <div class="deal-quickpost-footer">
+      <div class="deal-quickpost-messages">
+        <div class="error" role="alert" id="deal-error" data-deal-id="error"></div>
+        <div class="status" role="status" aria-live="polite" id="deal-status" data-deal-id="status"></div>
+        <p class="deal-quickpost-note">Giữ trang mở đến khi gửi xong.</p>
+      </div>
+      <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Lấy và đăng bài</span></button>
+    </div>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp.</p></header>
