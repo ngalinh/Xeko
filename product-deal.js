@@ -132,9 +132,27 @@ async function postQuickPostResult(job) {
     throw new Error('Job thiếu dữ liệu để đăng (caption/ảnh/nơi đăng).');
   }
   const images = [];
-  for (const url of imageUrls) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Không tải lại được ảnh đã lưu (HTTP ' + response.status + ').');
+  for (const item of imageUrls) {
+    // Job cũ (trước khi có fallback này) lưu images dạng chuỗi URL thuần —
+    // coi url=source luôn, không có gì khác để thử lại nếu bản lưu đã mất.
+    const entry = typeof item === 'string' ? { url: item, source: item } : item;
+    let response;
+    try {
+      response = await fetch(entry.url);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+    } catch (savedError) {
+      // Ảnh đã lưu trên server có thể mất (vd ổ đĩa không bền qua redeploy)
+      // — còn link gốc trên website thì thử tải lại từ đó trước khi bỏ cuộc.
+      if (!entry.source || entry.source === entry.url) {
+        throw new Error('Không tải lại được ảnh đã lưu (' + savedError.message + ').');
+      }
+      try {
+        response = await fetch(entry.source);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+      } catch (sourceError) {
+        throw new Error('Không tải lại được ảnh đã lưu (' + savedError.message + ') và cũng không tải lại được từ nguồn gốc (' + sourceError.message + ').');
+      }
+    }
     images.push(await response.blob());
   }
   const batchId = crypto.randomUUID();

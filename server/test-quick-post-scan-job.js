@@ -91,7 +91,10 @@ test('runs a product scan end to end: detects product, downloads images, writes 
   assert.equal(job.stage, 'hoàn tất — sẵn sàng đăng');
   assert.equal(job.results.title, 'Nice Dress');
   assert.equal(job.results.message, 'Caption tự động');
-  assert.deepEqual(job.results.images, ['/api/image/test/0.jpg', '/api/image/test/1.jpg']);
+  assert.deepEqual(job.results.images, [
+    { url: '/api/image/test/0.jpg', source: 'https://img.test/1.jpg' },
+    { url: '/api/image/test/1.jpg', source: 'https://img.test/2.jpg' },
+  ]);
   assert.equal(job.results.category, null);
   // Temp image files got cleaned up after the job finished.
   assert.equal(fs.readdirSync(tempDir).length, 0);

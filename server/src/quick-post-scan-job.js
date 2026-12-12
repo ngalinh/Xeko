@@ -158,12 +158,16 @@ function createQuickPostScanRunner(deps) {
       const message = await generateCaption({ imagePaths, style, title, category });
 
       update({ stage: 'lưu ảnh' });
-      const imageUrls = await persistImages(imagePaths);
+      const persistedUrls = await persistImages(imagePaths);
+      // Giữ kèm link ảnh GỐC trên website — ảnh đã lưu ở server có thể mất
+      // nếu ổ đĩa không bền qua redeploy; lúc đăng mất bản lưu thì còn link
+      // gốc để tải lại, không bỏ cuộc hẳn (client tự fallback, xem product-deal.js).
+      const images = persistedUrls.map((url, i) => ({ url, source: urls[i] }));
 
       store.update(jobId, {
         status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
         results: {
-          title, message, images: imageUrls,
+          title, message, images,
           category: category ? { categoryName: category.categoryName, website: category.website } : null,
         },
       });

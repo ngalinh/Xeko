@@ -14,7 +14,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function successJob(overrides = {}) {
   return {
     id: 'job-1', url: 'https://shop.example/product', title: 'Áo khoác', status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
-    results: { title: 'Áo khoác', message: 'Caption do AI viết', images: ['/api/image/2026-01-01/a.jpg'], category: null },
+    results: { title: 'Áo khoác', message: 'Caption do AI viết', images: [{ url: '/api/image/2026-01-01/a.jpg', source: 'https://cdn.example/original-a.jpg' }], category: null },
     targets: { profileName: 'Chosen', list: [{ label: 'Profile', path: '/api/post', fields: { target: 'personal', profile: 'chosen' } }] },
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -64,6 +64,10 @@ async function fixture(options = {}) {
     if (url.endsWith('/api/image/2026-01-01/a.jpg')) {
       if (options.imageFetchFails) return { ok: false, status: 404 };
       return { ok: true, blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
+    }
+    if (url.endsWith('/original-a.jpg')) {
+      if (options.sourceFetchAlsoFails) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new w.Blob(['y'], { type: 'image/jpeg' }) };
     }
     if (url.endsWith('/api/post') || url.endsWith('/api/zalo/post')) {
       if (options.postError) throw new Error(options.postError);
@@ -139,6 +143,24 @@ test('once the watched job reports success, the browser claims it and posts the 
   assert.equal(posts[0].body.get('website'), job.url);
   assert.equal(posts[0].body.getAll('images').length, 1);
   assert.match(get('status').textContent, /đang xử lý/);
+  dom.window.close();
+});
+
+test('falls back to the original website image when the saved copy on server is gone (HTTP 404)', async () => {
+  const { dom, calls } = await fixture({ job: successJob(), imageFetchFails: true });
+  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  await tick(); await tick();
+  assert.ok(calls.some(c => c.url.endsWith('/api/image/2026-01-01/a.jpg')), 'tried the saved copy first');
+  assert.ok(calls.some(c => c.url.endsWith('/original-a.jpg')), 'fell back to the original source');
+  assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 1, 'post still goes through using the fallback image');
+  dom.window.close();
+});
+
+test('reports both failures when neither the saved copy nor the original source can be fetched', async () => {
+  const { dom, get } = await fixture({ job: successJob(), imageFetchFails: true, sourceFetchAlsoFails: true });
+  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  await tick(); await tick();
+  assert.match(get('status').textContent, /Không tải lại được ảnh đã lưu.*cũng không tải lại được từ nguồn gốc/);
   dom.window.close();
 });
 
