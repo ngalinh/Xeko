@@ -2582,6 +2582,22 @@ app.post('/api/quick-post-jobs/:id/claim', (req, res) => {
   res.json({ ok: true, job });
 });
 
+// Client gọi SAU KHI đã tự gửi bài xong (dù thành công hay lỗi) để job
+// không bị kẹt mãi ở "posting" trên tab "Đang chạy" — giữ nguyên kết quả
+// quét/caption cũ (results), chỉ thêm outcome của bước đăng.
+app.post('/api/quick-post-jobs/:id/finish', (req, res) => {
+  const job = quickPostJobStore.getById(req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job không tồn tại hoặc đã hết hạn' });
+  const ok = !!req.body?.ok;
+  const outcome = Array.isArray(req.body?.outcome) ? req.body.outcome : null;
+  quickPostJobStore.update(req.params.id, {
+    status: ok ? 'posted' : 'post-error',
+    results: { ...(job.results || {}), postOutcome: outcome },
+    error: ok ? null : String(req.body?.error || 'Lỗi không rõ khi đăng bài.'),
+  });
+  res.json({ ok: true });
+});
+
 // Create a passive content-library draft only; posting remains a separate user action.
 const { createProductDraft } = require('./src/ai/product-draft');
 // Same-origin fallback for browsers blocked by CDN CORS. Reuse the restricted

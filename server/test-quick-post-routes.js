@@ -16,13 +16,15 @@ function extractHandlers(source) {
   const jobs = extractAfter(source, "app.get('/api/quick-post-jobs', ", start.end);
   const jobById = extractAfter(source, "app.get('/api/quick-post-jobs/:id', ", jobs.end);
   const claim = extractAfter(source, "app.post('/api/quick-post-jobs/:id/claim', ", jobById.end);
-  return { startHandler: start.source, jobsHandler: jobs.source, jobByIdHandler: jobById.source, claimHandler: claim.source };
+  const finish = extractAfter(source, "app.post('/api/quick-post-jobs/:id/finish', ", claim.end);
+  return { startHandler: start.source, jobsHandler: jobs.source, jobByIdHandler: jobById.source, claimHandler: claim.source, finishHandler: finish.source };
 }
 
 function makeContext(overrides = {}) {
   const created = [];
   const scanCalls = [];
   const logs = [];
+  const updateCalls = [];
   const context = {
     URL,
     crypto: { randomBytes: () => ({ toString: () => overrides.jobId || 'job-abc' }) },
@@ -31,12 +33,13 @@ function makeContext(overrides = {}) {
       list: args => (overrides.listResult ? overrides.listResult(args) : []),
       getById: id => (overrides.getByIdResult ? overrides.getByIdResult(id) : null),
       claim: id => (overrides.claimResult ? overrides.claimResult(id) : null),
+      update: (id, fields) => { updateCalls.push({ id, fields }); },
     },
     runQuickPostScan: (jobId, params) => { scanCalls.push({ jobId, params }); return overrides.scanResult || Promise.resolve(); },
     logger: { error: (...args) => logs.push(args) },
   };
   vm.createContext(context);
-  return { context, created, scanCalls, logs };
+  return { context, created, scanCalls, logs, updateCalls };
 }
 
 function runHandler(handlerSource, context, req) {
@@ -140,4 +143,29 @@ test('POST /api/quick-post-jobs/:id/claim returns ok with the job when claimed, 
   const { res: conflict } = runHandler(claimHandler, context, { params: { id: 'job-2' } });
   assert.equal(conflict.statusCode, 409);
   assert.equal(conflict.data.ok, false);
+});
+
+test('POST /api/quick-post-jobs/:id/finish marks a successful post as posted, keeping the scan results and adding the outcome', () => {
+  const source = read('server/index.js');
+  const { finishHandler } = extractHandlers(source);
+  const scanResults = { title: 'Áo khoác', message: 'Caption', images: ['/api/image/a.jpg'], category: null };
+  const { context, updateCalls } = makeContext({ getByIdResult: id => (id === 'job-1' ? { id: 'job-1', results: scanResults } : null) });
+  const { res } = runHandler(finishHandler, context, { params: { id: 'job-1' }, body: { ok: true, outcome: ['Profile: đã gửi yêu cầu'] } });
+  assert.equal(res.data.ok, true);
+  assert.equal(updateCalls.length, 1);
+  assert.equal(updateCalls[0].fields.status, 'posted');
+  assert.equal(updateCalls[0].fields.error, null);
+  assert.equal(JSON.stringify(updateCalls[0].fields.results), JSON.stringify({ ...scanResults, postOutcome: ['Profile: đã gửi yêu cầu'] }));
+});
+
+test('POST /api/quick-post-jobs/:id/finish marks a failed post as post-error with the error message, and 404s on a missing job', () => {
+  const source = read('server/index.js');
+  const { finishHandler } = extractHandlers(source);
+  const { context, updateCalls } = makeContext({ getByIdResult: id => (id === 'job-1' ? { id: 'job-1', results: { title: 'X' } } : null) });
+  runHandler(finishHandler, context, { params: { id: 'job-1' }, body: { ok: false, error: 'Server không xác nhận yêu cầu' } });
+  assert.equal(updateCalls[0].fields.status, 'post-error');
+  assert.equal(updateCalls[0].fields.error, 'Server không xác nhận yêu cầu');
+
+  const { res: missing } = runHandler(finishHandler, context, { params: { id: 'nope' }, body: { ok: true } });
+  assert.equal(missing.statusCode, 404);
 });

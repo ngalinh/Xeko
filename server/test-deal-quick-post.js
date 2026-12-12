@@ -28,6 +28,11 @@ async function fixture(options = {}) {
   // chạy qua đúng setTimeout thật (không giả lập), để bắt được lỗi logic thời gian.
   const calls = [];
   const reply = data => ({ ok: true, json: async () => data });
+  // Mock có TRẠNG THÁI thật (giống server), không phải trả tĩnh mãi mãi — vì
+  // tab "Đang chạy" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
+  // không chuyển trạng thái sau khi claim/finish thì vòng tự-tải-lại sẽ lặp
+  // vô hạn (không có gì báo "đã xong, đừng đăng lại nữa").
+  const jobState = { ...(options.job || successJob()) };
   w.fetch = async (url, opts = {}) => {
     calls.push({ url, opts, body: opts.body });
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
@@ -38,13 +43,23 @@ async function fixture(options = {}) {
       return reply({ jobId: options.jobId || 'job-1' });
     }
     if (url.includes('/api/quick-post-jobs/') && url.endsWith('/claim')) {
-      return reply(options.claimResult !== undefined ? options.claimResult : { ok: true, job: options.job || successJob() });
+      if (options.claimResult !== undefined) return reply(options.claimResult);
+      if (jobState.status !== 'success') return reply({ ok: false, error: 'Job đã được đăng.' });
+      jobState.status = 'posting';
+      return reply({ ok: true, job: { ...jobState } });
+    }
+    if (url.includes('/api/quick-post-jobs/') && url.endsWith('/finish')) {
+      const body = JSON.parse(opts.body);
+      jobState.status = body.ok ? 'posted' : 'post-error';
+      jobState.results = { ...jobState.results, postOutcome: body.outcome || null };
+      jobState.error = body.ok ? null : body.error;
+      return reply({ ok: true });
     }
     if (url.includes('/api/quick-post-jobs/')) {
-      return reply(options.pollResult !== undefined ? options.pollResult : (options.job || successJob()));
+      return reply(options.pollResult !== undefined ? options.pollResult : { ...jobState });
     }
     if (url.endsWith('/api/quick-post-jobs?limit=30')) {
-      return reply(options.jobsList !== undefined ? options.jobsList : [options.job || successJob()]);
+      return reply(options.jobsList !== undefined ? options.jobsList : [{ ...jobState }]);
     }
     if (url.endsWith('/api/image/2026-01-01/a.jpg')) {
       if (options.imageFetchFails) return { ok: false, status: 404 };
@@ -137,28 +152,26 @@ test('a job the browser lost the claim race for (already posting elsewhere) is n
   dom.window.close();
 });
 
-test('the "Đang chạy" tab lists jobs with a status label and shows "Đăng ngay" only for jobs ready to post', async () => {
-  const running = { ...successJob({ id: 'job-2', status: 'running', stage: 'tải ảnh 1/3' }) };
-  const { dom, get } = await fixture({ jobsList: [successJob(), running] });
+test('the "Đang chạy" tab lists jobs with a readable status label for each state', async () => {
+  const running = successJob({ id: 'job-2', status: 'running', stage: 'tải ảnh 1/3' });
+  const posted = successJob({ id: 'job-3', status: 'posted', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
+  const { dom, get } = await fixture({ jobsList: [running, posted] });
   dom.window.document.querySelector('[data-deal-tab="running"]').click();
   await tick();
   const rows = get('running-body').querySelectorAll('tr');
   assert.equal(rows.length, 2);
-  assert.match(rows[0].textContent, /sẵn sàng đăng/);
-  assert.ok(rows[0].querySelector('[data-claim-job]'));
-  assert.match(rows[1].textContent, /tải ảnh 1\/3/);
-  assert.equal(rows[1].querySelector('[data-claim-job]'), null);
+  assert.match(rows[0].textContent, /tải ảnh 1\/3/);
+  assert.match(rows[1].textContent, /Đã đăng.*server báo thành công/);
   dom.window.close();
 });
 
-test('clicking "Đăng ngay" in the running tab claims and posts that job, then refreshes the list', async () => {
-  const { dom, calls, get } = await fixture({ jobsList: [successJob()], job: successJob() });
+test('opening the "Đang chạy" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
+  const { dom, calls, get } = await fixture({ job: successJob() });
   dom.window.document.querySelector('[data-deal-tab="running"]').click();
-  await tick();
-  get('running-body').querySelector('[data-claim-job]').click();
   await tick(); await tick();
   assert.equal(calls.filter(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim')).length, 1);
   assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 1);
-  assert.ok(calls.filter(c => c.url.endsWith('/api/quick-post-jobs?limit=30')).length >= 2, 'list reloads after posting');
+  assert.ok(calls.some(c => c.url.endsWith('/api/quick-post-jobs/job-1/finish')));
+  assert.equal(get('running-body').querySelector('button'), null, 'no manual action button is needed anymore');
   dom.window.close();
 });

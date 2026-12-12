@@ -103,12 +103,19 @@ async function claimAndPost(job) {
     if (!data.ok) return null;
     claimed = data.job;
   } catch { return null; }
+  // Báo lại cho server biết kết quả đăng (dù thành công hay lỗi) để job
+  // không bị kẹt mãi ở "posting" — xem /api/quick-post-jobs/:id/finish.
+  const finish = outcome => fetch(BASE_URL + '/api/quick-post-jobs/' + job.id + '/finish', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(outcome),
+  }).catch(() => {});
   try {
     const results = await postQuickPostResult(claimed);
     setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
+    await finish({ ok: true, outcome: results });
     return results;
   } catch (error) {
     setStatus('Lỗi khi đăng job vừa quét xong: ' + error.message);
+    await finish({ ok: false, error: error.message });
     return null;
   } finally {
     if (document.querySelector('[data-deal-tab="running"][aria-current="page"]')) loadRunningJobs();
@@ -162,11 +169,16 @@ async function postQuickPostResult(job) {
 let _runningPollTimer = null;
 function renderRunningStatus(job) {
   if (job.status === 'running') return escapeHtml(job.stage || 'Đang xử lý…');
-  if (job.status === 'success') return 'Đã quét xong — sẵn sàng đăng';
+  if (job.status === 'success') return 'Đã quét xong — đang tự đăng…';
   if (job.status === 'posting') return 'Đang đăng…';
+  if (job.status === 'posted') return 'Đã đăng' + (Array.isArray(job.results?.postOutcome) ? ' — ' + escapeHtml(job.results.postOutcome.join(' • ')) : '');
+  if (job.status === 'post-error') return 'Lỗi khi đăng: ' + escapeHtml(job.error || '');
   if (job.status === 'error') return 'Lỗi ở bước ' + escapeHtml(job.stage || '') + ': ' + escapeHtml(job.error || '');
   return escapeHtml(job.status || '');
 }
+// Job quét xong (status=success) tự đăng NGAY khi thấy ở đây — không cần
+// bấm gì cả. claimAndPost() tự an toàn nếu có nơi khác (watchQuickPostJob
+// của tab vừa bấm) đã giành quyền đăng trước.
 async function loadRunningJobs() {
   const body = $('running-body');
   if (!body) return;
@@ -176,12 +188,12 @@ async function loadRunningJobs() {
     rows = await res.json();
   } catch {
     clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="5" class="deal-history-empty">Không tải được danh sách.</td></tr>';
+    body.innerHTML = '<tr><td colspan="4" class="deal-history-empty">Không tải được danh sách.</td></tr>';
     return;
   }
   if (!Array.isArray(rows) || !rows.length) {
     clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="5" class="deal-history-empty">Chưa có job nào.</td></tr>';
+    body.innerHTML = '<tr><td colspan="4" class="deal-history-empty">Chưa có job nào.</td></tr>';
     return;
   }
   body.innerHTML = rows.map((job, index) => {
@@ -190,28 +202,18 @@ async function loadRunningJobs() {
     const linkCell = job.url
       ? `<a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(job.url)}">${escapeHtml(label)}</a>`
       : '—';
-    const action = job.status === 'success'
-      ? `<button type="button" class="deal-btn-secondary" data-claim-job="${escapeHtml(job.id)}">Đăng ngay</button>`
-      : '—';
     return `<tr>
       <td>${index + 1}</td>
       <td>${linkCell}</td>
       <td>${renderRunningStatus(job)}</td>
       <td>${escapeHtml(time)}</td>
-      <td>${action}</td>
     </tr>`;
   }).join('');
-  body.querySelectorAll('[data-claim-job]').forEach(button => {
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      button.textContent = 'Đang đăng…';
-      const job = rows.find(r => r.id === button.dataset.claimJob);
-      if (job) await claimAndPost(job);
-      loadRunningJobs();
-    });
-  });
+  for (const job of rows) {
+    if (job.status === 'success') claimAndPost(job);
+  }
   clearTimeout(_runningPollTimer);
-  if (rows.some(j => j.status === 'running' || j.status === 'posting')) {
+  if (rows.some(j => j.status === 'running' || j.status === 'posting' || j.status === 'success')) {
     _runningPollTimer = setTimeout(loadRunningJobs, 3000);
   }
 }
