@@ -57,10 +57,21 @@ function update(id, { status, stage, results, error } = {}) {
 
 // Chuyển success -> posting một cách NGUYÊN TỬ (chỉ 1 nơi thắng), để tránh
 // đăng trùng khi cả tab vừa bấm "Đăng nhanh" (tự đăng ngay lúc xong) lẫn tab
-// "Đang chạy" (người dùng tự bấm "Đăng ngay") cùng để ý thấy job đã xong.
+// "Đang chạy" (tự claim khi thấy job xong) cùng để ý thấy job đã xong.
+//
+// Cũng cho claim lại job đang "posting" nếu đã kẹt quá STALE_POSTING_MS —
+// tab đã claim trước đó có thể đã bị đóng/mất mạng giữa chừng (sau claim,
+// trước khi kịp gọi /finish), kẹt job mãi mãi nếu không ai được claim lại.
+// Ngưỡng 5 phút đủ rộng so với thời gian đăng thực tế (vài giây tới vài
+// chục giây) để không tranh giành với 1 lượt đăng đang chạy thật.
+const STALE_POSTING_MS = 5 * 60 * 1000;
 function claim(id) {
   const now = new Date().toISOString();
-  const info = db.prepare(`UPDATE quick_post_jobs SET status='posting', updated_at=@updatedAt WHERE id=@id AND status='success'`).run({ id, updatedAt: now });
+  const staleBefore = new Date(Date.now() - STALE_POSTING_MS).toISOString();
+  const info = db.prepare(`
+    UPDATE quick_post_jobs SET status='posting', updated_at=@updatedAt
+    WHERE id=@id AND (status='success' OR (status='posting' AND updated_at<=@staleBefore))
+  `).run({ id, updatedAt: now, staleBefore });
   return info.changes > 0 ? getById(id) : null;
 }
 

@@ -209,8 +209,11 @@ async function loadRunningJobs() {
       <td>${escapeHtml(time)}</td>
     </tr>`;
   }).join('');
+  // "posting" cũng thử claim lại — server tự biết job đó có thật sự đang
+  // kẹt (tab cũ đóng/mất mạng giữa chừng) hay chỉ mới claim nên không cho
+  // claim lại ngay (xem claim() trong quick-post-job-store.js).
   for (const job of rows) {
-    if (job.status === 'success') claimAndPost(job);
+    if (job.status === 'success' || job.status === 'posting') claimAndPost(job);
   }
   clearTimeout(_runningPollTimer);
   if (rows.some(j => j.status === 'running' || j.status === 'posting' || j.status === 'success')) {

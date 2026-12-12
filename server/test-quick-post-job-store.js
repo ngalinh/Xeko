@@ -62,6 +62,23 @@ test('claim only succeeds exactly once on a success job, moving it to posting', 
   } finally { db.close(); }
 });
 
+test('a job stuck in "posting" past the stale threshold can be claimed again; a fresh one cannot', () => {
+  const db = new Database(':memory:');
+  try {
+    const store = loadStore(db);
+    store.create({ id: 'job-1', url: 'https://example.com/item' });
+    store.update('job-1', { status: 'success' });
+    assert.ok(store.claim('job-1'), 'first claim succeeds');
+    // Still fresh (just claimed) — the tab could legitimately still be posting.
+    assert.equal(store.claim('job-1'), null, 'not stale yet, stays locked');
+    const sixMinutesAgo = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+    db.prepare('UPDATE quick_post_jobs SET updated_at=? WHERE id=?').run(sixMinutesAgo, 'job-1');
+    const reclaimed = store.claim('job-1');
+    assert.ok(reclaimed, 'abandoned past the stale window can be claimed again');
+    assert.equal(reclaimed.status, 'posting');
+  } finally { db.close(); }
+});
+
 test('list returns jobs newest first and supports filtering by status', () => {
   const db = new Database(':memory:');
   try {
