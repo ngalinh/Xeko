@@ -146,6 +146,11 @@
 .deal-workspace .deal-history-table th:nth-child(5) { width:14%; }
 .deal-workspace .deal-history-table th:nth-child(6) { width:20%; }
 .deal-workspace .deal-history-table td:nth-child(2) { white-space:normal; overflow-wrap:anywhere; }
+.deal-workspace .deal-running-table th:nth-child(1) { width:52px; }
+.deal-workspace .deal-running-table th:nth-child(2) { width:38%; }
+.deal-workspace .deal-running-table th:nth-child(3) { width:42%; }
+.deal-workspace .deal-running-table th:nth-child(4) { width:20%; }
+.deal-workspace .deal-running-table td:nth-child(2), .deal-workspace .deal-running-table td:nth-child(3) { white-space:normal; overflow-wrap:anywhere; }
 .deal-workspace .deal-history-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; padding-top:14px; }
 .deal-workspace .deal-history-pagination[hidden] { display:none; }
 .deal-workspace .deal-history-pagination > span:first-child { margin-right:auto; color:var(--deal-muted); font-size:12px; }
