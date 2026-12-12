@@ -4683,7 +4683,7 @@
           <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="all" id="deal-all-colors" data-deal-id="all-colors"> Tất cả còn hàng</label>
         </div>
       </div>
-      <div class="deal-cmd-field deal-cmd-target" data-deal-panel="auto">
+      <div class="deal-cmd-field deal-cmd-target" data-deal-panel="auto product category">
         <span class="deal-cmd-label" id="deal-target-label">Đăng nhanh tới</span>
         <details class="deal-target-picker" data-deal-id="target-picker">
           <summary aria-labelledby="deal-target-label deal-target-summary"><span id="deal-target-summary" data-deal-id="target-summary">Chọn profile và nơi đăng</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -4694,19 +4694,19 @@
           </div>
         </details>
       </div>
-      <div class="deal-url-actions" data-deal-panel="auto">
+      <div class="deal-url-actions" data-deal-panel="auto product category">
         <button type="button" class="deal-btn-secondary" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
         <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
-        <button type="submit" data-category="go">Lấy danh sách</button>
+        <button type="submit" data-category="go" hidden>Lấy danh sách</button>
         <button type="button" class="category-secondary" data-category="cancel-load" hidden>Dừng</button>
       </form>
-      <div class="deal-url-actions" data-deal-panel="product" hidden>
+      <div class="deal-url-actions" hidden>
         <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
       </div>
     </div>
-    <p class="status" data-deal-panel="auto" data-auto-status role="status" aria-live="polite"></p>
+    <p class="status" data-deal-panel="auto product category" data-auto-status role="status" aria-live="polite"></p>
     <div class="deal-messages" data-deal-panel="auto product">
       <div class="error" role="alert" id="deal-error" data-deal-id="error"></div>
       <div class="status" role="status" aria-live="polite" id="deal-status" data-deal-id="status"></div>

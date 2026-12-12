@@ -176,3 +176,27 @@ test('product summary separates prices; exchange rate stays out of post content'
   assert.equal(submitted.description, 'Viết bằng tiếng Việt');
   dom.window.close();
 });
+
+test('result modes preserve the shared toolbar and Enter detects each new link', () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.fetch = async () => ({ ok: true, json: async () => [] });
+  try {
+    w.eval(read('product-deal.js'));
+    const root = w.document.querySelector('[data-deal-app]');
+    const auto = root.querySelector('[data-auto-go]');
+    let clicks = 0;
+    auto.addEventListener('click', () => clicks++);
+    for (const mode of ['product', 'category', 'auto']) {
+      w.document.querySelector(`[data-deal-tab="${mode}"]`).click();
+      assert.equal(auto.closest('[data-deal-panel]').hidden, false);
+      assert.equal(root.querySelector('[data-deal-id="target-picker"]').closest('[data-deal-panel]').hidden, false);
+      assert.ok(root.querySelector('[data-deal-id="go"]').closest('[hidden]'));
+      assert.equal(root.querySelector('[data-category="go"]').hidden, true);
+      root.querySelector('[data-deal-id="url"]').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    assert.equal(clicks, 3);
+    w.document.querySelector('[data-deal-tab="history"]').click();
+    assert.equal(root.querySelector('[data-deal-url-bar]').hidden, true);
+  } finally { dom.window.close(); }
+});

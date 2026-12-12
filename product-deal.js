@@ -673,7 +673,9 @@ for (const tab of dealTabs) {
 root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   const active = document.querySelector('[data-deal-tab][aria-current="page"]')?.dataset.dealTab;
-  if (active === 'category') root.querySelector('[data-category="go"]')?.click();
+  const autoGo = root.querySelector('[data-auto-go]');
+  if (autoGo && ['auto', 'product', 'category'].includes(active)) autoGo.click();
+  else if (active === 'category') root.querySelector('[data-category="go"]')?.click();
   else if (active === 'product') btn.click();
   else if (active === 'auto') root.querySelector('[data-auto-go]')?.click();
 });
