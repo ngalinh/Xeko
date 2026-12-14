@@ -40,8 +40,9 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPostStarting) return;
   const profile = $('post-profile').value;
   const website = $('url').value.trim();
-  if (!profile || !_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
-  if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn profile và ít nhất một nơi đăng trước.'); return; }
+  if (!profile) $('post-profile').focus();
+  else if (!_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
+  if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn tài khoản và ít nhất một nơi đăng trước.'); return; }
   let targets;
   try { targets = quickPostTargets(profile, _dealSelectedChannels); }
   catch (error) { setError(error.message); return; }
@@ -282,7 +283,7 @@ function renderDealChannelList() {
   const container = $('post-target-list');
   const profileKey = $('post-profile').value;
   if (!profileKey) {
-    container.innerHTML = '<div class="deal-channel-hint">Chọn profile trước</div>';
+    container.innerHTML = '<div class="deal-channel-hint">Chọn tài khoản trước</div>';
     return;
   }
   const opts = buildDealChannelOptions(profileKey);
@@ -311,17 +312,16 @@ function renderDealChannelList() {
   });
 }
 
-// Ô "Đăng nhanh tới" chỉ hiện tóm tắt; profile + nơi đăng chọn trong khung xổ
-// xuống để thanh lệnh luôn gọn trên một hàng.
+// Tóm tắt các nơi đăng; tài khoản được chọn ở ô riêng.
 function updateDealTargetSummary() {
   const summary = $('target-summary');
   if (!summary) return;
   const profileSelect = $('post-profile');
   const profileName = profileSelect.value ? profileSelect.selectedOptions[0].textContent : '';
   const labels = _dealSelectedChannels.map(c => c.label);
-  let text = 'Chọn profile và nơi đăng';
-  if (profileName && !labels.length) text = profileName + ' · chưa chọn nơi đăng';
-  else if (profileName) text = (labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', ')) + ' · ' + profileName;
+  let text = profileName ? 'Chọn nơi đăng' : 'Chọn tài khoản trước';
+  if (profileName && labels.length) text = labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', ');
+  summary.title = labels.join(', ');
   summary.textContent = text;
   $('target-picker')?.classList.toggle('is-empty', !profileName || !labels.length);
 }

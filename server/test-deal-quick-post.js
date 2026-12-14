@@ -93,7 +93,7 @@ test('quick post requires link, profile and a destination before calling the sta
   get('quick-post').click();
   await tick();
   assert.equal(calls.filter(c => c.url.endsWith('/api/quick-post-start')).length, 0);
-  assert.match(get('error').textContent, /chọn profile/);
+  assert.match(get('error').textContent, /chọn tài khoản/);
   dom.window.close();
 });
 

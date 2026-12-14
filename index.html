@@ -4675,13 +4675,16 @@
           <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="all" id="deal-all-colors" data-deal-id="all-colors"> Tất cả còn hàng</label>
         </div>
       </div>
+      <div class="deal-cmd-field deal-cmd-account" data-deal-panel="auto product category">
+        <label class="deal-cmd-label" for="deal-post-profile">Tài khoản</label>
+        <select id="deal-post-profile" data-deal-id="post-profile"><option value="">Chọn tài khoản</option></select>
+      </div>
       <div class="deal-cmd-field deal-cmd-target" data-deal-panel="auto product category">
-        <span class="deal-cmd-label" id="deal-target-label">Đăng nhanh tới</span>
+        <span class="deal-cmd-label" id="deal-target-label">Nơi đăng</span>
         <details class="deal-target-picker" data-deal-id="target-picker">
-          <summary aria-labelledby="deal-target-label deal-target-summary"><span id="deal-target-summary" data-deal-id="target-summary">Chọn profile và nơi đăng</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary aria-labelledby="deal-target-label deal-target-summary"><span id="deal-target-summary" data-deal-id="target-summary">Chọn nơi đăng</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="deal-target-panel">
-            <label class="field-label">Đăng từ profile<select id="deal-post-profile" data-deal-id="post-profile"><option value="">— Chọn profile —</option></select></label>
-            <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn profile trước</div></div></div>
+            <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn tài khoản trước</div></div></div>
             <button type="button" class="deal-target-done" data-deal-id="target-done">Xong</button>
           </div>
         </details>
