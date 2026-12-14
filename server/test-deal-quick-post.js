@@ -206,6 +206,20 @@ test('the "Đang chạy" tab shows which account and where each job posts to', a
   dom.window.close();
 });
 
+test('the "Đang chạy" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
+  const posted = successJob({ id: 'job-6', status: 'posted', updatedAt: '2026-01-01T01:30:00.000Z', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
+  const stillRunning = successJob({ id: 'job-7', status: 'success', updatedAt: '2026-01-01T00:05:00.000Z' });
+  const { dom, get } = await fixture({ jobsList: [posted, stillRunning] });
+  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  await tick();
+  const rows = get('running-body').querySelectorAll('tr');
+  const postedCells = [...rows[0].querySelectorAll('td')];
+  assert.equal(postedCells[postedCells.length - 1].textContent, new Date('2026-01-01T01:30:00.000Z').toLocaleString('vi-VN'));
+  const postedCell = rows[1].querySelectorAll('td');
+  assert.equal(postedCell[postedCell.length - 1].textContent, '—', 'job chưa đăng xong (status=success) chưa có thời gian đăng');
+  dom.window.close();
+});
+
 test('opening the "Đang chạy" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
   const { dom, calls, get } = await fixture({ job: successJob() });
   dom.window.document.querySelector('[data-deal-tab="running"]').click();

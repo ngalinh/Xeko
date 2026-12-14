@@ -194,6 +194,13 @@ function renderRunningStatus(job) {
   if (job.status === 'error') return 'Lỗi ở bước ' + escapeHtml(job.stage || '') + ': ' + escapeHtml(job.error || '');
   return escapeHtml(job.status || '');
 }
+// updatedAt chỉ là "thời gian đăng" thật sự khi job đã ĐĂNG XONG (thành
+// công hoặc lỗi) — các trạng thái trước đó (running/success/posting) updatedAt
+// chỉ là mốc hoạt động gần nhất, chưa phải lúc đăng, nên không hiện.
+function renderPostedAt(job) {
+  if (job.status !== 'posted' && job.status !== 'post-error') return '—';
+  return job.updatedAt ? escapeHtml(new Date(job.updatedAt).toLocaleString('vi-VN')) : '—';
+}
 // Job quét xong (status=success) tự đăng NGAY khi thấy ở đây — không cần
 // bấm gì cả. claimAndPost() tự an toàn nếu có nơi khác (watchQuickPostJob
 // của tab vừa bấm) đã giành quyền đăng trước.
@@ -206,12 +213,12 @@ async function loadRunningJobs() {
     rows = await res.json();
   } catch {
     clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="6" class="deal-history-empty">Không tải được danh sách.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="deal-history-empty">Không tải được danh sách.</td></tr>';
     return;
   }
   if (!Array.isArray(rows) || !rows.length) {
     clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="6" class="deal-history-empty">Chưa có job nào.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="deal-history-empty">Chưa có job nào.</td></tr>';
     return;
   }
   body.innerHTML = rows.map((job, index) => {
@@ -231,6 +238,7 @@ async function loadRunningJobs() {
       <td>${targetsCell}</td>
       <td>${renderRunningStatus(job)}</td>
       <td>${escapeHtml(time)}</td>
+      <td>${renderPostedAt(job)}</td>
     </tr>`;
   }).join('');
   // "posting" cũng thử claim lại — server tự biết job đó có thật sự đang
