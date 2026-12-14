@@ -10,7 +10,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 // test-quick-post-scan-job.js) rồi tự đăng khi job báo xong; các test ở đây
 // chỉ còn kiểm chứng phần CÒN LẠI trong trình duyệt: gọi đúng API bắt đầu
 // job, không khoá form trong lúc chờ, theo dõi đúng job rồi giành quyền đăng
-// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Đang chạy".
+// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Hoạt động lấy deal".
 function successJob(overrides = {}) {
   return {
     id: 'job-1', url: 'https://shop.example/product', title: 'Áo khoác', status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
@@ -29,7 +29,7 @@ async function fixture(options = {}) {
   const calls = [];
   const reply = data => ({ ok: true, json: async () => data });
   // Mock có TRẠNG THÁI thật (giống server), không phải trả tĩnh mãi mãi — vì
-  // tab "Đang chạy" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
+  // tab "Hoạt động lấy deal" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
   // không chuyển trạng thái sau khi claim/finish thì vòng tự-tải-lại sẽ lặp
   // vô hạn (không có gì báo "đã xong, đừng đăng lại nữa").
   const jobState = { ...(options.job || successJob()) };
@@ -37,7 +37,7 @@ async function fixture(options = {}) {
     calls.push({ url, opts, body: opts.body });
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
     if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: [], fbPages: [], zaloGroups: [], instagram: [] } }, fbGroups: [], fbPages: [], zaloGroups: [] });
-    if (url.includes('/api/deal-history')) return reply([]);
+    if (url.includes('/api/deal-history')) return reply({ page: 1, pages: 1, rows: (options.jobsList !== undefined ? options.jobsList : [{ ...jobState }]).map(j => ({ ...j, source: 'job', activityId: 'job-' + j.id })) });
     if (url.endsWith('/api/quick-post-start')) {
       if (options.startError) return { ok: false, json: async () => ({ error: options.startError }) };
       return reply({ jobId: options.jobId || 'job-1' });
@@ -148,7 +148,7 @@ test('once the watched job reports success, the browser claims it and posts the 
 
 test('falls back to the original website image when the saved copy on server is gone (HTTP 404)', async () => {
   const { dom, calls } = await fixture({ job: successJob(), imageFetchFails: true });
-  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();
   assert.ok(calls.some(c => c.url.endsWith('/api/image/2026-01-01/a.jpg')), 'tried the saved copy first');
   assert.ok(calls.some(c => c.url.endsWith('/original-a.jpg')), 'fell back to the original source');
@@ -158,7 +158,7 @@ test('falls back to the original website image when the saved copy on server is 
 
 test('reports both failures when neither the saved copy nor the original source can be fetched', async () => {
   const { dom, get } = await fixture({ job: successJob(), imageFetchFails: true, sourceFetchAlsoFails: true });
-  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();
   assert.match(get('status').textContent, /Không tải lại được ảnh đã lưu.*cũng không tải lại được từ nguồn gốc/);
   dom.window.close();
@@ -174,20 +174,20 @@ test('a job the browser lost the claim race for (already posting elsewhere) is n
   dom.window.close();
 });
 
-test('the "Đang chạy" tab lists jobs with a readable status label for each state', async () => {
+test('the "Hoạt động lấy deal" tab lists jobs with a readable status label for each state', async () => {
   const running = successJob({ id: 'job-2', status: 'running', stage: 'tải ảnh 1/3' });
   const posted = successJob({ id: 'job-3', status: 'posted', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
   const { dom, get } = await fixture({ jobsList: [running, posted] });
-  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick();
-  const rows = get('running-body').querySelectorAll('tr');
+  const rows = get('history-body').querySelectorAll('tr');
   assert.equal(rows.length, 2);
   assert.match(rows[0].textContent, /tải ảnh 1\/3/);
   assert.match(rows[1].textContent, /Đã đăng.*server báo thành công/);
   dom.window.close();
 });
 
-test('the "Đang chạy" tab shows which account and where each job posts to', async () => {
+test('the "Hoạt động lấy deal" tab shows which account and where each job posts to', async () => {
   const multiTarget = successJob({
     id: 'job-4',
     targets: { profileName: 'Chosen', list: [
@@ -197,36 +197,34 @@ test('the "Đang chạy" tab shows which account and where each job posts to', a
   });
   const noTargets = successJob({ id: 'job-5', status: 'running', stage: 'đang quét', targets: null });
   const { dom, get } = await fixture({ jobsList: [multiTarget, noTargets] });
-  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick();
-  const rows = get('running-body').querySelectorAll('tr');
+  const rows = get('history-body').querySelectorAll('tr');
   assert.match(rows[0].textContent, /Chosen/);
   assert.match(rows[0].textContent, /Nhóm A, Nhóm B/);
   assert.match(rows[1].textContent, /—/, 'job chưa chọn nơi đăng (targets=null) hiện gạch ngang thay vì lỗi');
   dom.window.close();
 });
 
-test('the "Đang chạy" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
+test('the "Hoạt động lấy deal" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
   const posted = successJob({ id: 'job-6', status: 'posted', updatedAt: '2026-01-01T01:30:00.000Z', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
   const stillRunning = successJob({ id: 'job-7', status: 'success', updatedAt: '2026-01-01T00:05:00.000Z' });
   const { dom, get } = await fixture({ jobsList: [posted, stillRunning] });
-  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick();
-  const rows = get('running-body').querySelectorAll('tr');
-  const postedCells = [...rows[0].querySelectorAll('td')];
-  assert.equal(postedCells[postedCells.length - 1].textContent, new Date('2026-01-01T01:30:00.000Z').toLocaleString('vi-VN'));
-  const postedCell = rows[1].querySelectorAll('td');
-  assert.equal(postedCell[postedCell.length - 1].textContent, '—', 'job chưa đăng xong (status=success) chưa có thời gian đăng');
+  const rows = get('history-body').querySelectorAll('tr');
+  assert.equal(rows[0].querySelector('[data-posted-at]').textContent, new Date('2026-01-01T01:30:00.000Z').toLocaleString('vi-VN'));
+  assert.equal(rows[1].querySelector('[data-posted-at]').textContent, '—', 'job chưa đăng xong (status=success) chưa có thời gian đăng');
   dom.window.close();
 });
 
-test('opening the "Đang chạy" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
+test('opening the "Hoạt động lấy deal" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
   const { dom, calls, get } = await fixture({ job: successJob() });
-  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();
   assert.equal(calls.filter(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim')).length, 1);
   assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 1);
   assert.ok(calls.some(c => c.url.endsWith('/api/quick-post-jobs/job-1/finish')));
-  assert.equal(get('running-body').querySelector('button'), null, 'no manual action button is needed anymore');
+  assert.equal(get('history-body').querySelector('button'), null, 'no manual action button is needed anymore');
   dom.window.close();
 });

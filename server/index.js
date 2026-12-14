@@ -2346,6 +2346,7 @@ app.get('/api/deal-job/:jobId', (req, res) => proxyToLocal(req, res, 'GET', `/ap
 }));
 
 app.get('/api/deal-history', (req, res) => {
+  if (req.query.activity === '1') return res.json(require('./src/database/deal-activity-store').page(req.query));
   res.json(req.query.page !== undefined
     ? dealHistoryStore.page({ page: req.query.page, limit: req.query.limit })
     : dealHistoryStore.list({ limit: req.query.limit }));

@@ -43,3 +43,11 @@ Kiểm thử: node --test server/test-deal-quick-post.js server/test-product-dea
 Đăng nhanh nhận diện danh mục trước khi gửi bài. Với link danh mục Macy’s (kể cả chỉ tìm được một sản phẩm), dùng thumbnail của các sản phẩm có giá đọc được, bỏ trùng ảnh và bỏ qua lựa chọn màu. AI nhận riêng tên danh mục và website để viết bài tổng quan. Link `/shop/product/` Macy’s vẫn dùng bộ quét sản phẩm và lựa chọn màu. Các website khác dùng kết quả quét danh mục (ít nhất hai sản phẩm) để phân loại; lỗi quét sẽ dừng để người dùng kiểm tra, không tự coi lỗi mạng là link sản phẩm.
 
 Mỗi lượt danh mục chỉ dùng kết quả lần quét hiện tại, chưa tự lấy trang tiếp. Nếu quá 30 ảnh, hãy dùng “Lấy deal” để chọn ảnh thủ công; đăng nhanh không tự cắt bớt. Lỗi tải ảnh hoặc AI sẽ dừng trước khi gửi tới bất kỳ kênh nào. Kiểm thử bằng mock, chưa xác nhận CDN/AI hoặc đăng thật.
+
+## Hoạt động lấy deal
+
+Trong trang Lấy deal, tab **Hoạt động lấy deal** thay cho Đang chạy và Lịch sử lấy deal. Bộ lọc Tất cả / Đang xử lý / Hoàn tất / Có lỗi áp dụng trước phân trang (20 lượt/trang). Job đang xử lý được xếp trước; bảng tự cập nhật khi mở tab. Lấy deal xong chưa đồng nghĩa với Đã đăng. Mở Chi tiết để xem sản phẩm, giá, ảnh, log và thời gian đăng.
+
+Lịch sử category của job Đăng nhanh mới được liên kết bằng `log.quickPostJobId`, chỉ hiển thị một dòng cùng job. Không đoán liên kết theo URL/thời gian cho lịch sử cũ vì cùng URL có thể được quét nhiều lần. Các lượt lấy deal thông thường xuất hiện khi quét hoàn tất; job Đăng nhanh xuất hiện ngay khi bắt đầu. Trang thử `get-deal-test.html` vẫn dùng lịch sử cũ.
+
+Kiểm thử: `node --test server/test-deal-activity.js server/test-deal-history-log.js server/test-deal-quick-post.js server/test-quick-post-scan-job.js server/test-product-deal-ui.js server/test-category-deal.js`.

@@ -118,7 +118,7 @@ async function claimAndPost(job) {
     await finish({ ok: false, error: error.message });
     return null;
   } finally {
-    if (document.querySelector('[data-deal-tab="running"][aria-current="page"]')) loadRunningJobs();
+    if (document.querySelector('[data-deal-tab="history"][aria-current="page"]')) loadDealHistory();
   }
 }
 
@@ -187,6 +187,7 @@ async function postQuickPostResult(job) {
 let _runningPollTimer = null;
 function renderRunningStatus(job) {
   const states = {
+    scanned: ['done', 'Lấy deal xong', ''],
     running: ['processing', 'Đang xử lý', job.stage || 'Đang quét dữ liệu…'],
     success: ['waiting', 'Đã quét xong', 'Đang chờ tự đăng…'],
     posting: ['posting', 'Đang đăng', 'Đang gửi tới các nơi đã chọn…'],
@@ -205,58 +206,6 @@ function renderPostedAt(job) {
   if (job.status !== 'posted' && job.status !== 'post-error') return '—';
   return job.updatedAt ? escapeHtml(new Date(job.updatedAt).toLocaleString('vi-VN')) : '—';
 }
-// Job quét xong (status=success) tự đăng NGAY khi thấy ở đây — không cần
-// bấm gì cả. claimAndPost() tự an toàn nếu có nơi khác (watchQuickPostJob
-// của tab vừa bấm) đã giành quyền đăng trước.
-async function loadRunningJobs() {
-  const body = $('running-body');
-  if (!body) return;
-  let rows;
-  try {
-    const res = await fetch(BASE_URL + '/api/quick-post-jobs?limit=30');
-    rows = await res.json();
-  } catch {
-    clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="7" class="deal-history-empty">Không tải được danh sách.</td></tr>';
-    return;
-  }
-  if (!Array.isArray(rows) || !rows.length) {
-    clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="7" class="deal-history-empty">Chưa có job nào.</td></tr>';
-    return;
-  }
-  body.innerHTML = rows.map((job, index) => {
-    const time = job.createdAt ? new Date(job.createdAt).toLocaleString('vi-VN') : '';
-    const label = job.title || job.url || '(không có tên)';
-    const linkCell = job.url
-      ? `<a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(job.url)}">${escapeHtml(label)}</a>`
-      : '—';
-    const accountCell = escapeHtml(job.targets?.profileName || '—');
-    const targetsCell = Array.isArray(job.targets?.list) && job.targets.list.length
-      ? escapeHtml(job.targets.list.map(t => t.label).join(', '))
-      : '—';
-    return `<tr>
-      <td>${index + 1}</td>
-      <td>${linkCell}</td>
-      <td>${accountCell}</td>
-      <td>${targetsCell}</td>
-      <td>${renderRunningStatus(job)}</td>
-      <td>${escapeHtml(time)}</td>
-      <td>${renderPostedAt(job)}</td>
-    </tr>`;
-  }).join('');
-  // "posting" cũng thử claim lại — server tự biết job đó có thật sự đang
-  // kẹt (tab cũ đóng/mất mạng giữa chừng) hay chỉ mới claim nên không cho
-  // claim lại ngay (xem claim() trong quick-post-job-store.js).
-  for (const job of rows) {
-    if (job.status === 'success' || job.status === 'posting') claimAndPost(job);
-  }
-  clearTimeout(_runningPollTimer);
-  if (rows.some(j => j.status === 'running' || j.status === 'posting' || j.status === 'success')) {
-    _runningPollTimer = setTimeout(loadRunningJobs, 3000);
-  }
-}
-
 // ===== Chọn trước profile + nơi đăng (tuỳ chọn) =====
 // Chỉ ảnh hưởng tới nút "Dùng để đăng bài": nếu để trống thì hành vi y hệt
 // trước giờ (qua tab Đăng bài rồi tự chọn kênh). Dữ liệu kênh lấy từ cùng
@@ -591,6 +540,52 @@ function computeVndPrice() {
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
 // Lịch sử lấy deal — tên sản phẩm/link/website đã lấy gần đây, để biết ai đã lấy gì.
+const activityMode = !!root.querySelector('[data-activity-filter]');
+let activityFilter = 'all';
+const expandedActivities = new Set();
+function activityDetails(row) {
+  const log = row.log;
+  const products = Array.isArray(log?.products) ? log.products : [];
+  const safeUrl = value => { try { const u = new URL(value); return /^https?:$/.test(u.protocol) ? escapeHtml(u.href) : ''; } catch { return ''; } };
+  const productList = products.map(p => {
+    const url = safeUrl(p.url), image = safeUrl(p.thumbnail);
+    return `<li>${image ? `<img src="${image}" alt="" loading="lazy">` : ''}<div>${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title || p.name || p.url)}</a>` : escapeHtml(p.title || p.name || 'Sản phẩm')}<div>${escapeHtml(p.price || 'Chưa có giá')}</div></div></li>`;
+  }).join('');
+  const images = (row.results?.images || []).map(item => safeUrl(item.source || item.url)).filter(Boolean);
+  const gallery = images.map(url => `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="Ảnh sản phẩm" loading="lazy"></a>`).join('');
+  const key = escapeHtml(row.activityId || String(row.id || ''));
+  return `<details class="deal-history-log deal-activity-detail" data-activity-key="${key}" ${expandedActivities.has(row.activityId) ? 'open' : ''}><summary>Chi tiết${products.length ? ' · ' + products.length + ' sản phẩm' : ''}${log?.status === 'error' ? ' · Thất bại' : ''}</summary>
+    <div>Thời gian đăng: <span data-posted-at>${renderPostedAt(row)}</span></div>
+    ${row.price ? `<div>Giá: ${escapeHtml(row.price)}</div>` : ''}
+    ${gallery ? `<div class="deal-activity-gallery">${gallery}</div>` : ''}
+    ${productList ? `<ul class="deal-activity-products">${productList}</ul>` : ''}
+    ${log || row.results ? `<pre>${escapeHtml(JSON.stringify(log && row.results ? { ...log, results: row.results } : log || row.results, null, 2))}</pre>` : '<div class="status">Chưa có log</div>'}
+  </details>`;
+}
+function renderActivity(row, index) {
+  const url = /^https?:\/\//i.test(row.url || '') ? row.url : '';
+  const label = escapeHtml(row.title || row.url || '(không có tên)');
+  return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
+    <td>${(historyPage - 1) * 20 + index + 1}</td>
+    <td>${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label}<div class="deal-job-detail">${escapeHtml(row.website || '')}</div>${activityDetails(row)}</td>
+    <td><span class="deal-activity-kind">${row.kind === 'category' ? 'Danh mục' : row.kind === 'unknown' ? 'Đang xác định' : 'Sản phẩm'}</span></td>
+    <td>${escapeHtml(row.targets?.profileName || '—')}</td>
+    <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
+    <td>${renderRunningStatus(row)}</td>
+    <td>${row.createdAt ? escapeHtml(new Date(row.createdAt).toLocaleString('vi-VN')) : '—'}</td>
+  </tr>`;
+}
+for (const button of root.querySelectorAll('[data-activity-filter]')) {
+  button.addEventListener('click', () => {
+    activityFilter = button.dataset.activityFilter;
+    root.querySelectorAll('[data-activity-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    loadDealHistory(1);
+  });
+}
+$('history-body')?.addEventListener('toggle', event => {
+  const key = event.target.dataset?.activityKey;
+  if (key) { if (event.target.open) expandedActivities.add(key); else expandedActivities.delete(key); }
+}, true);
 let historyPage = 1;
 let historyRequest = 0;
 async function loadDealHistory(page = historyPage) {
@@ -598,14 +593,27 @@ async function loadDealHistory(page = historyPage) {
   if (!body) return;
   const pager = $('history-pagination');
   const request = ++historyRequest;
+  clearTimeout(_runningPollTimer);
   if (pager) pager.querySelectorAll('button').forEach(button => { button.disabled = true; });
   try {
-    const res = await fetch(BASE_URL + '/api/deal-history?limit=20&page=' + page);
+    const res = await fetch(BASE_URL + '/api/deal-history?limit=20&page=' + page + (activityMode ? '&activity=1&filter=' + activityFilter : ''));
     if (!res.ok) throw new Error('Không tải được lịch sử');
     const data = await res.json();
-    if (request !== historyRequest) return;
+    if (request !== historyRequest || !document) return;
     const rows = Array.isArray(data) ? data : data.rows;
     historyPage = Array.isArray(data) ? 1 : data.page;
+    clearTimeout(_runningPollTimer);
+    if (activityMode && document.querySelector('[data-deal-tab="history"][aria-current="page"]')) {
+      for (const job of rows || []) {
+        if (job.source === 'job' && (job.status === 'success' || job.status === 'posting')) claimAndPost(job);
+      }
+      _runningPollTimer = setTimeout(() => loadDealHistory(), 3000);
+    }
+    const filterLabels = { all: 'Tất cả', processing: 'Đang xử lý', done: 'Hoàn tất', error: 'Có lỗi' };
+    root.querySelectorAll('[data-activity-filter]').forEach(button => {
+      const key = button.dataset.activityFilter;
+      button.textContent = filterLabels[key] + (data.counts ? ' (' + data.counts[key] + ')' : '');
+    });
     if (pager) {
       pager.replaceChildren();
       pager.hidden = !rows?.length;
@@ -639,7 +647,11 @@ async function loadDealHistory(page = historyPage) {
       addButton('Sau', historyPage + 1, historyPage === pages);
     }
     if (!Array.isArray(rows) || !rows.length) {
-      body.innerHTML = '<tr><td colspan="6" class="deal-history-empty">Chưa có lịch sử lấy deal.</td></tr>';
+      body.innerHTML = `<tr><td colspan="${activityMode ? 7 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
+      return;
+    }
+    if (activityMode) {
+      body.innerHTML = rows.map(renderActivity).join('');
       return;
     }
     body.innerHTML = rows.map((r, index) => {
@@ -660,9 +672,12 @@ async function loadDealHistory(page = historyPage) {
       </tr>`;
     }).join('');
   } catch {
-    if (request !== historyRequest) return;
+    if (request !== historyRequest || !document) return;
     if (pager) pager.hidden = true;
-    body.innerHTML = '<tr><td colspan="6" class="deal-history-empty">Không tải được lịch sử.</td></tr>';
+    body.innerHTML = `<tr><td colspan="${activityMode ? 7 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
+    if (activityMode && document.querySelector('[data-deal-tab="history"][aria-current="page"]')) {
+      _runningPollTimer = setTimeout(() => loadDealHistory(), 5000);
+    }
   }
 }
 loadDealHistory();
@@ -682,7 +697,7 @@ for (const tab of dealTabs) {
     });
     if (dealUrlBar) dealUrlBar.hidden = selected !== 'auto' && selected !== 'product' && selected !== 'category';
     if (selected === 'history') loadDealHistory();
-    if (selected === 'running') loadRunningJobs(); else clearTimeout(_runningPollTimer);
+    if (selected !== 'history') { clearTimeout(_runningPollTimer); historyRequest++; }
   });
 }
 

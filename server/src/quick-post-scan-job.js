@@ -70,7 +70,7 @@ function createQuickPostScanRunner(deps) {
     throw new Error('Quá 10 phút chưa xong — kiểm tra log server hoặc thử lại.');
   }
 
-  async function detectCategory(url, { engine, proxy }) {
+  async function detectCategory(url, { engine, proxy, quickPostJobId }) {
     const parsed = new URL(url);
     const macys = /(^|\.)macys\.com$/.test(parsed.hostname);
     if (macys && /^\/shop\/product\//i.test(parsed.pathname)) return null;
@@ -87,7 +87,7 @@ function createQuickPostScanRunner(deps) {
       title: data?.debug?.pageTitle || context?.label || 'Danh mục sản phẩm',
       brand: '', url, website: parsed.hostname, price: '',
       log: {
-        action: 'category', status: scanError ? 'error' : 'success',
+        quickPostJobId, action: 'category', status: scanError ? 'error' : 'success',
         httpStatus: scanError ? 500 : 200, engine,
         products: data?.products || [], productCount: data?.products?.length || 0,
         nextUrl: data?.nextUrl || null, debug: data?.debug || null,
@@ -157,7 +157,7 @@ function createQuickPostScanRunner(deps) {
     const tempFiles = [];
     try {
       update({ stage: 'nhận diện danh mục' });
-      const category = await detectCategory(url, { engine, proxy });
+      const category = await detectCategory(url, { engine, proxy, quickPostJobId: jobId });
       const detected = category || await detectProduct(url, { engine, proxy, allColors });
       const title = category ? category.title : detected.title;
       if (!title) throw new Error('Không đọc được tên sản phẩm để AI viết caption.');

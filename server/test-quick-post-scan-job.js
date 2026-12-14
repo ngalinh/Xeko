@@ -217,6 +217,7 @@ for (const failedScan of [false, true]) {
       assert.equal(records[0].url, url);
       assert.equal(records[0].website, 'www.macys.com');
       assert.equal(records[0].log.action, 'category');
+      assert.equal(records[0].log.quickPostJobId, 'job-1');
       assert.equal(records[0].log.engine, 'firefox');
       assert.equal(records[0].log.status, failedScan ? 'error' : 'success');
       if (failedScan) {

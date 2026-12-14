@@ -464,3 +464,27 @@
 [data-theme=dark] .deal-workspace .deal-job-badge--posting { color:#e9d5ff; background:#452060; }
 [data-theme=dark] .deal-workspace .deal-job-badge--done { color:#bbf7d0; background:#14532d; }
 [data-theme=dark] .deal-workspace .deal-job-badge--error { color:#fecaca; background:#601e24; }
+
+/* Unified deal activity */
+.deal-workspace .deal-activity-filters { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+.deal-workspace .deal-activity-filters button { margin:0; padding:8px 14px; border:1px solid var(--deal-line); border-radius:20px; background:transparent; color:var(--deal-muted); }
+.deal-workspace .deal-activity-filters button[aria-pressed="true"] { background:var(--deal-text); color:var(--deal-bg); border-color:var(--deal-text); }
+.deal-workspace .deal-activity-filters button:focus-visible { outline:2px solid #3b82f6; outline-offset:3px; }
+.deal-workspace .deal-activity-table { min-width:960px; }
+.deal-workspace .deal-activity-table th:nth-child(1) { width:44px; }
+.deal-workspace .deal-activity-table th:nth-child(2) { width:28%; }
+.deal-workspace .deal-activity-table th:nth-child(3) { width:10%; }
+.deal-workspace .deal-activity-table th:nth-child(4) { width:11%; }
+.deal-workspace .deal-activity-table th:nth-child(5) { width:15%; }
+.deal-workspace .deal-activity-table th:nth-child(6) { width:22%; }
+.deal-workspace .deal-activity-table th:nth-child(7) { width:14%; }
+.deal-workspace .deal-activity-table td { vertical-align:top; padding:14px 10px; white-space:normal; overflow-wrap:anywhere; }
+.deal-workspace .deal-activity-kind { font-size:12px; color:var(--deal-muted); }
+.deal-workspace .deal-activity-detail summary { padding:6px 0; }
+.deal-workspace .deal-activity-products { padding:0; list-style:none; max-height:320px; overflow:auto; }
+.deal-workspace .deal-activity-products li { display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--deal-line); }
+.deal-workspace .deal-activity-products img { width:48px; height:60px; object-fit:contain; border-radius:4px; }
+@media (max-width:600px) { .deal-workspace .deal-activity-filters { gap:6px; } .deal-workspace .deal-activity-filters button { padding:8px 10px; font-size:12px; } }
+
+.deal-workspace .deal-activity-gallery { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:240px; overflow:auto; }
+.deal-workspace .deal-activity-gallery img { width:56px; height:70px; object-fit:contain; border-radius:4px; }
