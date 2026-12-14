@@ -59,7 +59,11 @@ function createQuickPostScanRunner(deps) {
       let data;
       try { data = await res.json(); } catch { continue; }
       if (data.status === 'done') {
-        if (!data.ok) throw new Error(data.error || 'Lỗi không rõ');
+        if (!data.ok) {
+          const error = new Error(data.error || 'Lỗi không rõ');
+          error.diag = data.diag;
+          throw error;
+        }
         return data.result;
       }
     }
@@ -71,13 +75,30 @@ function createQuickPostScanRunner(deps) {
     const macys = /(^|\.)macys\.com$/.test(parsed.hostname);
     if (macys && /^\/shop\/product\//i.test(parsed.pathname)) return null;
     const knownCategory = macys && /^\/shop\//i.test(parsed.pathname);
-    const jobId = await startLocalJob('/api/get-category', { url, engine, proxy });
-    const data = await pollLocalJob(jobId);
+    let data, scanError;
+    try {
+      const jobId = await startLocalJob('/api/get-category', { url, engine, proxy });
+      data = await pollLocalJob(jobId);
+    } catch (error) { scanError = error; }
+    // Background scans bypass the browser proxy routes that record deal history.
+    // Save before image downloads/AI so later failures cannot lose scan results.
+    const context = describeCategoryUrl(url);
+    deps.dealHistoryStore?.create({
+      title: data?.debug?.pageTitle || context?.label || 'Danh mục sản phẩm',
+      brand: '', url, website: parsed.hostname, price: '',
+      log: {
+        action: 'category', status: scanError ? 'error' : 'success',
+        httpStatus: scanError ? 500 : 200, engine,
+        products: data?.products || [], productCount: data?.products?.length || 0,
+        nextUrl: data?.nextUrl || null, debug: data?.debug || null,
+        error: scanError?.message || null, diag: scanError?.diag || null,
+      },
+    });
+    if (scanError) throw scanError;
     if (!Array.isArray(data.products)) throw new Error('Danh sách sản phẩm không hợp lệ.');
     const items = data.products.filter(validProduct);
     if (!knownCategory && items.length < 2) return null;
     if (!items.length) throw new Error('Danh mục chưa có sản phẩm hợp lệ. Chưa gửi bài.');
-    const context = describeCategoryUrl(url);
     return {
       images: [...new Set(items.map(p => p.thumbnail))],
       title: context?.label || 'Danh mục sản phẩm',

@@ -198,3 +198,36 @@ test('AI returning an empty caption fails the job at the AI stage', async () => 
   assert.equal(job.stage, 'tạo caption bằng AI');
   assert.match(job.error, /caption trống/);
 });
+
+for (const failedScan of [false, true]) {
+  test(`background category scan records history before AI, scan failure=${failedScan}`, async () => {
+    const products = [{ id: '1', title: 'Bag', price: '$20', url: 'https://www.macys.com/shop/product/bag?ID=1', thumbnail: 'https://img.test/1.jpg' }];
+    const records = [];
+    const url = 'https://www.macys.com/shop/womens/bags';
+    const { deps, store, tempDir } = baseDeps({
+      localJobs: { 'cat-job': failedScan
+        ? { status: 'done', ok: false, error: 'Scan failed', diag: { count: 0 } }
+        : { status: 'done', ok: true, result: { products, nextUrl: url + '?page=2' } } },
+      suggestContent: async () => { assert.equal(records.length, 1); throw new Error('AI failed'); },
+    });
+    deps.dealHistoryStore = { create: row => records.push(row) };
+    try {
+      await createQuickPostScanRunner(deps)('job-1', { url, engine: 'firefox' });
+      assert.equal(records.length, 1);
+      assert.equal(records[0].url, url);
+      assert.equal(records[0].website, 'www.macys.com');
+      assert.equal(records[0].log.action, 'category');
+      assert.equal(records[0].log.engine, 'firefox');
+      assert.equal(records[0].log.status, failedScan ? 'error' : 'success');
+      if (failedScan) {
+        assert.equal(records[0].log.error, 'Scan failed');
+        assert.deepEqual(records[0].log.diag, { count: 0 });
+      } else {
+        assert.deepEqual(records[0].log.products, products);
+        assert.equal(records[0].log.productCount, 1);
+        assert.equal(records[0].log.nextUrl, url + '?page=2');
+      }
+      assert.equal(store.jobs.get('job-1').status, 'error');
+    } finally { fs.rmSync(tempDir, { recursive: true, force: true }); }
+  });
+}

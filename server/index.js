@@ -2545,7 +2545,7 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
 const quickPostJobStore = require('./src/database/quick-post-job-store');
 const { createQuickPostScanRunner } = require('./src/quick-post-scan-job');
 const runQuickPostScan = createQuickPostScanRunner({
-  store: quickPostJobStore,
+  store: quickPostJobStore, dealHistoryStore,
   getFetch, getLocalUrl, localApiKey: LOCAL_API_KEY, tempDir: TEMP_DIR, fs, path,
   settingsStore, suggestContent, localUrlToPath, persistImages,
 });
