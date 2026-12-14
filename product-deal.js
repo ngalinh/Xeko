@@ -647,7 +647,7 @@ async function loadDealHistory(page = historyPage) {
       return `<tr>
         <td>${(historyPage - 1) * 20 + index + 1}</td>
         <td><span title="${escapeHtml(title)}">${escapeHtml(title)}</span>
-          ${r.log ? `<details class="deal-history-log"><summary>Chi tiết lượt ${r.log.action === 'quick-post' ? 'đăng nhanh' : 'lấy deal'} · ${r.log.status === 'error' ? 'Thất bại' : 'Thành công'}</summary><pre>${escapeHtml(JSON.stringify(r.log, null, 2))}</pre></details>` : '<div class="status">Chưa có log</div>'}
+          ${r.log ? `<details class="deal-history-log"><summary>Chi tiết lượt ${r.log.action === 'quick-post' ? 'đăng nhanh' : r.log.action === 'category' ? 'quét danh mục (' + (r.log.productCount || 0) + ' sản phẩm)' : 'lấy deal'} · ${r.log.status === 'error' ? 'Thất bại' : 'Thành công'}</summary><pre>${escapeHtml(JSON.stringify(r.log, null, 2))}</pre></details>` : '<div class="status">Chưa có log</div>'}
         </td>
         <td>${escapeHtml(r.brand || '—')}</td>
         <td>${linkCell}</td>

@@ -2303,7 +2303,13 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000);
 
-app.post('/api/get-category', (req, res) => proxyToLocal(req, res, 'POST', '/api/get-category', req.body));
+app.post('/api/get-category', (req, res) => proxyToLocal(req, res, 'POST', '/api/get-category', req.body, (data) => {
+  if (!data?.jobId) return;
+  dealJobRequestInfo.set(data.jobId, {
+    type: 'category', url: String(req.body?.url || '').trim(),
+    engine: req.body?.engine || '', ts: Date.now(),
+  });
+}));
 
 app.post('/api/get-deal', (req, res) => proxyToLocal(req, res, 'POST', '/api/get-deal', req.body, (data) => {
   if (!data || !data.jobId) return;
@@ -2318,12 +2324,18 @@ app.post('/api/get-deal', (req, res) => proxyToLocal(req, res, 'POST', '/api/get
 app.get('/api/deal-job/:jobId', (req, res) => proxyToLocal(req, res, 'GET', `/api/deal-job/${encodeURIComponent(req.params.jobId)}`, null, (data) => {
   if (!data || data.status !== 'done') return;
   const info = dealJobRequestInfo.get(req.params.jobId);
-  if (!info) return; // không phải job của /api/get-deal (vd get-category), hoặc đã ghi rồi
+  if (!info) return; // Job không được theo dõi hoặc đã ghi lịch sử.
   dealJobRequestInfo.delete(req.params.jobId);
   let website = '';
   try { website = new URL(info.url).hostname; } catch {}
   const result = data.ok ? (data.result || {}) : {};
-  dealHistoryStore.create({ title: result.debug?.pageTitle || '', brand: result.brand || '', url: info.url, website, price: result.price || '', log: {
+  const category = info.type === 'category';
+  let categoryTitle = 'Danh mục sản phẩm';
+  if (category) {
+    try { categoryTitle = decodeURIComponent(new URL(info.url).pathname).split('/').filter(Boolean).join(' / ') || categoryTitle; } catch {}
+  }
+  dealHistoryStore.create({ title: result.debug?.pageTitle || (category ? categoryTitle : ''), brand: result.brand || '', url: info.url, website, price: result.price || '', log: {
+    ...(category ? { action: 'category', products: result.products || [], productCount: result.products?.length || 0, nextUrl: result.nextUrl || null, diag: data.diag || null } : {}),
     status: data.ok ? 'success' : 'error',
     httpStatus: data.ok ? 200 : 500,
     engine: info.engine,

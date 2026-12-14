@@ -113,3 +113,41 @@ for (const file of ['index.html', 'get-deal-test.html']) {
     } finally { dom.window.close(); }
   });
 }
+
+test('category scans persist table fields and full results once per completed job', async () => {
+  const source = read('server/index.js');
+  const routes = new Map();
+  const records = [];
+  let response;
+  vm.runInNewContext(source.slice(source.indexOf('const dealJobRequestInfo ='), source.indexOf("app.get('/api/deal-history'")), {
+    Map, Date, URL, setInterval() {},
+    app: { post: (url, handler) => routes.set(url, handler), get: (url, handler) => routes.set(url, handler) },
+    proxyToLocal: async (req, res, method, url, body, callback) => callback(response),
+    dealHistoryStore: { create: row => records.push(row) },
+  });
+  const url = 'https://www.macys.com/shop/mens/sale';
+  const products = [{ id: '1', title: 'Shirt', price: '$25', thumbnail: 'https://example.com/shirt.jpg', url: 'https://example.com/shirt' }];
+  const start = routes.get('/api/get-category');
+  const poll = routes.get('/api/deal-job/:jobId');
+  const req = { body: { url, engine: 'firefox' }, params: { jobId: 'cat-1' } };
+  response = { jobId: 'cat-1' }; await start(req, {});
+  response = { status: 'pending' }; await poll(req, {});
+  assert.equal(records.length, 0);
+  response = { status: 'done', ok: true, result: { products, nextUrl: url + '?page=2' } };
+  await poll(req, {}); await poll(req, {});
+  assert.equal(records.length, 1);
+  assert.equal(records[0].url, url);
+  assert.equal(records[0].website, 'www.macys.com');
+  assert.match(records[0].title, /mens/);
+  assert.equal(records[0].log.action, 'category');
+  assert.equal(records[0].log.productCount, 1);
+  assert.deepEqual(records[0].log.products, products);
+  assert.equal(records[0].log.nextUrl, url + '?page=2');
+  response = { jobId: 'cat-1' }; await start(req, {});
+  response = { status: 'done', ok: false, error: 'Timeout', diag: { count: 0 } };
+  await poll(req, {});
+  assert.equal(records.length, 2);
+  assert.equal(records[1].log.status, 'error');
+  assert.equal(records[1].log.error, 'Timeout');
+  assert.equal(records[1].log.diag.count, 0);
+});
