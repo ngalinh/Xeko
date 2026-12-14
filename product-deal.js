@@ -206,12 +206,12 @@ async function loadRunningJobs() {
     rows = await res.json();
   } catch {
     clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="4" class="deal-history-empty">Không tải được danh sách.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="deal-history-empty">Không tải được danh sách.</td></tr>';
     return;
   }
   if (!Array.isArray(rows) || !rows.length) {
     clearTimeout(_runningPollTimer);
-    body.innerHTML = '<tr><td colspan="4" class="deal-history-empty">Chưa có job nào.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="deal-history-empty">Chưa có job nào.</td></tr>';
     return;
   }
   body.innerHTML = rows.map((job, index) => {
@@ -220,9 +220,15 @@ async function loadRunningJobs() {
     const linkCell = job.url
       ? `<a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(job.url)}">${escapeHtml(label)}</a>`
       : '—';
+    const accountCell = escapeHtml(job.targets?.profileName || '—');
+    const targetsCell = Array.isArray(job.targets?.list) && job.targets.list.length
+      ? escapeHtml(job.targets.list.map(t => t.label).join(', '))
+      : '—';
     return `<tr>
       <td>${index + 1}</td>
       <td>${linkCell}</td>
+      <td>${accountCell}</td>
+      <td>${targetsCell}</td>
       <td>${renderRunningStatus(job)}</td>
       <td>${escapeHtml(time)}</td>
     </tr>`;

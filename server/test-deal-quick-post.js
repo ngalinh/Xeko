@@ -187,6 +187,25 @@ test('the "Đang chạy" tab lists jobs with a readable status label for each st
   dom.window.close();
 });
 
+test('the "Đang chạy" tab shows which account and where each job posts to', async () => {
+  const multiTarget = successJob({
+    id: 'job-4',
+    targets: { profileName: 'Chosen', list: [
+      { label: 'Nhóm A', path: '/api/post', fields: { target: 'group', groupId: '1', profile: 'chosen' } },
+      { label: 'Nhóm B', path: '/api/post', fields: { target: 'group', groupId: '2', profile: 'chosen' } },
+    ] },
+  });
+  const noTargets = successJob({ id: 'job-5', status: 'running', stage: 'đang quét', targets: null });
+  const { dom, get } = await fixture({ jobsList: [multiTarget, noTargets] });
+  dom.window.document.querySelector('[data-deal-tab="running"]').click();
+  await tick();
+  const rows = get('running-body').querySelectorAll('tr');
+  assert.match(rows[0].textContent, /Chosen/);
+  assert.match(rows[0].textContent, /Nhóm A, Nhóm B/);
+  assert.match(rows[1].textContent, /—/, 'job chưa chọn nơi đăng (targets=null) hiện gạch ngang thay vì lỗi');
+  dom.window.close();
+});
+
 test('opening the "Đang chạy" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
   const { dom, calls, get } = await fixture({ job: successJob() });
   dom.window.document.querySelector('[data-deal-tab="running"]').click();
