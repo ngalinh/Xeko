@@ -559,7 +559,7 @@ function activityDetails(row) {
     ${row.price ? `<div>Giá: ${escapeHtml(row.price)}</div>` : ''}
     ${gallery ? `<div class="deal-activity-gallery">${gallery}</div>` : ''}
     ${productList ? `<ul class="deal-activity-products">${productList}</ul>` : ''}
-    ${log || row.results ? `<pre>${escapeHtml(JSON.stringify(log && row.results ? { ...log, results: row.results } : log || row.results, null, 2))}</pre>` : '<div class="status">Chưa có log</div>'}
+    ${log || row.results ? `<details class="deal-activity-log"><summary>Thông tin kỹ thuật</summary><pre>${escapeHtml(JSON.stringify(log && row.results ? { ...log, results: row.results } : log || row.results, null, 2))}</pre></details>` : '<div class="status">Chưa có log</div>'}
   </details>`;
 }
 function renderActivity(row, index) {
@@ -567,7 +567,7 @@ function renderActivity(row, index) {
   const label = escapeHtml(row.title || row.url || '(không có tên)');
   return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
     <td>${(historyPage - 1) * 20 + index + 1}</td>
-    <td>${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label}<div class="deal-job-detail">${escapeHtml(row.website || '')}</div>${activityDetails(row)}</td>
+    <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}<div class="deal-job-detail">${escapeHtml(row.website || '')}</div>${activityDetails(row)}</td>
     <td><span class="deal-activity-kind">${row.kind === 'category' ? 'Danh mục' : row.kind === 'unknown' ? 'Đang xác định' : 'Sản phẩm'}</span></td>
     <td>${escapeHtml(row.targets?.profileName || '—')}</td>
     <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
