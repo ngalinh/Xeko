@@ -456,3 +456,17 @@ test('inline editor handles pending requests, errors, retry and selection change
   assert.match(get('ai-result-images-label').textContent, /1\/1/);
   dom.window.close();
 });
+
+test('auto tab: Macy’s product URL skips category scan even if the page has a recommendation carousel that looks like a category (>=2 items)', async () => {
+  const productUrl = product('1').url;
+  const { dom, w, calls } = setup([{ price: '$20', images: [image], debug: { pageTitle: 'Dress' } }]);
+  w.document.querySelector('[data-deal-id="url"]').value = productUrl;
+  w.document.querySelector('[data-auto-go]').click();
+  await tick(); await tick();
+  assert.equal(calls.length, 1, 'does not call /api/get-category at all, so a recommendation carousel on the PDP can never be mistaken for a category');
+  assert.equal(calls[0].url, '/b/member/api/get-deal');
+  assert.equal(calls[0].body.url, productUrl);
+  assert.equal(w.document.querySelector('[data-deal-panel="category"]').hidden, true);
+  assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
+  dom.window.close();
+});

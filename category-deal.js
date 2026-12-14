@@ -155,14 +155,23 @@
       return !!(p.id && u.protocol === 'https:' && img.protocol === 'https:' && String(p.price || '').trim());
     } catch { return false; }
   }
+  // Vài site có URL sản phẩm rõ ràng (vd Macy's /shop/product/...) nhưng
+  // trang sản phẩm lại có carousel gợi ý đủ 2+ sản phẩm kèm ảnh/giá — khiến
+  // bước tự nhận diện bên dưới hiểu nhầm là category. Nhận ra thẳng từ URL,
+  // tránh phải quét trang rồi suy luận sai.
+  function isExplicitProductUrl(url) {
+    try {
+      const u = new URL(url);
+      return /(^|\.)macys\.com$/.test(u.hostname) && /^\/shop\/product\//i.test(u.pathname);
+    } catch { return false; }
+  }
   // Read fresh data without rendering the manual category picker.
   window.extractQuickPostCategory = async function(url) {
     if (busy || downloading || batchRunning) throw new Error('Đang xử lý danh mục khác. Hãy đợi hoàn tất.');
     const parsed = new URL(url);
     // Macy’s product URLs are explicit; do not confuse recommendation cards with a category.
-    const macys = /(^|\.)macys\.com$/.test(parsed.hostname);
-    if (macys && /^\/shop\/product\//i.test(parsed.pathname)) return null;
-    const knownCategory = macys && /^\/shop\//i.test(parsed.pathname);
+    if (isExplicitProductUrl(url)) return null;
+    const knownCategory = /(^|\.)macys\.com$/.test(parsed.hostname) && /^\/shop\//i.test(parsed.pathname);
     const response = await fetch(base + '/api/get-category', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url,
@@ -273,6 +282,12 @@
   const autoStatus = root.querySelector('[data-auto-status]');
   autoGoBtn?.addEventListener('click', async () => {
     if (busy || downloading) return;
+    const autoUrl = $('url').value.trim();
+    if (isExplicitProductUrl(autoUrl)) {
+      document.querySelector('[data-deal-tab="product"]')?.click();
+      root.querySelector('[data-deal-id="go"]')?.click();
+      return;
+    }
     autoGoBtn.disabled = true;
     if (autoStatus) autoStatus.textContent = 'Đang kiểm tra link…';
     await load(false);
