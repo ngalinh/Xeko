@@ -396,3 +396,47 @@
 .deal-workspace .deal-ai-retry:disabled { opacity:0.4; cursor:not-allowed; }
 [data-theme=dark] .deal-workspace .deal-ai-style.active { background:#2d2b60; }
 [data-theme=dark] .deal-workspace .deal-ai-result { color:#e0e0f0; }
+
+/* Main deal workspace: flat navigation and a predictable two-row command bar. */
+#pageDeals > .content-library-tabs {
+  align-self:stretch; max-width:none; margin:8px 24px 0; padding:0;
+  gap:24px; flex-wrap:wrap; background:transparent; border:0;
+  border-bottom:1px solid #dbe4f0; border-radius:0;
+}
+#pageDeals > .content-library-tabs button {
+  min-height:46px; padding:12px 0; border-radius:0;
+  border-bottom:2px solid transparent; background:transparent; box-shadow:none;
+}
+#pageDeals > .content-library-tabs button:hover { background:transparent; color:#2563eb; }
+#pageDeals > .content-library-tabs button[aria-current="page"],
+#pageDeals .deal-mode-toggle:has([data-deal-tab="product"][aria-current], [data-deal-tab="category"][aria-current]) [data-deal-tab="auto"] {
+  background:transparent; color:#2563eb; border-bottom-color:currentColor; box-shadow:none;
+}
+#pageDeals .deal-workspace { padding:24px; }
+#pageDeals .deal-url-bar { padding:24px; border-radius:12px; box-shadow:none; }
+#pageDeals .deal-cmd { gap:20px 16px; }
+#pageDeals .deal-cmd-url { flex:1 0 100%; }
+#pageDeals .deal-cmd-target { flex:1 1 240px; }
+#pageDeals .deal-cmd-label { color:var(--deal-text); }
+#pageDeals .deal-url-input input[type=text] { background:var(--deal-bg); border-color:var(--deal-line); }
+#pageDeals .deal-url-input input[type=text]:focus { border-color:#3b82f6; }
+#pageDeals .deal-url-actions .deal-quickpost-btn { box-shadow:none; }
+#pageDeals .deal-empty { padding:32px 24px; border:1px dashed var(--deal-line); border-radius:12px; }
+[data-theme=dark] #pageDeals > .content-library-tabs { background:transparent; border-color:#334155; }
+[data-theme=dark] #pageDeals > .content-library-tabs button:hover,
+[data-theme=dark] #pageDeals > .content-library-tabs button[aria-current="page"],
+[data-theme=dark] #pageDeals .deal-mode-toggle:has([data-deal-tab="product"][aria-current], [data-deal-tab="category"][aria-current]) [data-deal-tab="auto"] { color:#93c5fd; }
+@media(max-width:1000px) {
+  #pageDeals .deal-cmd > .deal-url-actions { flex:1 0 100%; justify-content:flex-end; }
+}
+@media(max-width:700px) {
+  #pageDeals > .content-library-tabs { margin-inline:16px; gap:20px; }
+  #pageDeals > .content-library-tabs button { flex:none; font-size:13px; }
+  #pageDeals .deal-workspace { padding:20px 16px; }
+  #pageDeals .deal-url-bar { padding:16px; }
+  #pageDeals .deal-cmd { gap:16px; }
+  #pageDeals .deal-cmd-url, #pageDeals .deal-cmd-target,
+  #pageDeals .deal-cmd > .deal-url-actions { flex:none; }
+  #pageDeals .deal-cmd .deal-color-options { height:auto; min-height:48px; flex-wrap:wrap; }
+  #pageDeals .deal-cmd .all-colors-option { min-height:40px; white-space:normal; }
+}
