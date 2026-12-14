@@ -186,13 +186,17 @@ async function postQuickPostResult(job) {
 // mở đúng tab này.
 let _runningPollTimer = null;
 function renderRunningStatus(job) {
-  if (job.status === 'running') return escapeHtml(job.stage || 'Đang xử lý…');
-  if (job.status === 'success') return 'Đã quét xong — đang tự đăng…';
-  if (job.status === 'posting') return 'Đang đăng…';
-  if (job.status === 'posted') return 'Đã đăng' + (Array.isArray(job.results?.postOutcome) ? ' — ' + escapeHtml(job.results.postOutcome.join(' • ')) : '');
-  if (job.status === 'post-error') return 'Lỗi khi đăng: ' + escapeHtml(job.error || '');
-  if (job.status === 'error') return 'Lỗi ở bước ' + escapeHtml(job.stage || '') + ': ' + escapeHtml(job.error || '');
-  return escapeHtml(job.status || '');
+  const states = {
+    running: ['processing', 'Đang xử lý', job.stage || 'Đang quét dữ liệu…'],
+    success: ['waiting', 'Đã quét xong', 'Đang chờ tự đăng…'],
+    posting: ['posting', 'Đang đăng', 'Đang gửi tới các nơi đã chọn…'],
+    posted: ['done', 'Đã đăng', Array.isArray(job.results?.postOutcome) ? job.results.postOutcome.join(' • ') : ''],
+    'post-error': ['error', 'Lỗi khi đăng', job.error || 'Chưa có chi tiết lỗi.'],
+    error: ['error', 'Lỗi khi quét', [job.stage, job.error].filter(Boolean).join(': ') || 'Chưa có chi tiết lỗi.'],
+  };
+  const [tone, label, detail] = Object.prototype.hasOwnProperty.call(states, job.status)
+    ? states[job.status] : ['neutral', job.status || 'Chưa xác định', ''];
+  return `<div class="deal-job-status"><span class="deal-job-badge deal-job-badge--${tone}">${escapeHtml(label)}</span>${detail ? `<div class="deal-job-detail">${escapeHtml(detail)}</div>` : ''}</div>`;
 }
 // updatedAt chỉ là "thời gian đăng" thật sự khi job đã ĐĂNG XONG (thành
 // công hoặc lỗi) — các trạng thái trước đó (running/success/posting) updatedAt

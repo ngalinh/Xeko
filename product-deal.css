@@ -447,3 +447,20 @@
   #pageDeals .deal-cmd .deal-color-options { height:auto; min-height:48px; flex-wrap:wrap; }
   #pageDeals .deal-cmd .all-colors-option { min-height:40px; white-space:normal; }
 }
+
+/* Running jobs: compact state labels with readable progress/error details. */
+.deal-workspace .deal-running-table td { vertical-align:top; padding-block:12px; }
+.deal-workspace .deal-job-status { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+.deal-workspace .deal-job-badge { display:inline-flex; align-items:center; gap:6px; max-width:100%; box-sizing:border-box; padding:4px 9px; border-radius:6px; font-size:12px; font-weight:600; line-height:1.5; color:var(--deal-muted); background:var(--deal-soft); }
+.deal-workspace .deal-job-badge::before { content:""; width:6px; height:6px; flex-shrink:0; border-radius:50%; background:currentColor; }
+.deal-workspace .deal-job-badge--processing { color:#1e40af; background:#dbeafe; }
+.deal-workspace .deal-job-badge--waiting { color:#92400e; background:#fef3c7; }
+.deal-workspace .deal-job-badge--posting { color:#6b21a8; background:#f3e8ff; }
+.deal-workspace .deal-job-badge--done { color:#166534; background:#dcfce7; }
+.deal-workspace .deal-job-badge--error { color:#991b1b; background:#fee2e2; }
+.deal-workspace .deal-job-detail { font-size:12px; line-height:1.6; color:var(--deal-muted); overflow-wrap:anywhere; }
+[data-theme=dark] .deal-workspace .deal-job-badge--processing { color:#bfdbfe; background:#1e3a5f; }
+[data-theme=dark] .deal-workspace .deal-job-badge--waiting { color:#fde68a; background:#4a3210; }
+[data-theme=dark] .deal-workspace .deal-job-badge--posting { color:#e9d5ff; background:#452060; }
+[data-theme=dark] .deal-workspace .deal-job-badge--done { color:#bbf7d0; background:#14532d; }
+[data-theme=dark] .deal-workspace .deal-job-badge--error { color:#fecaca; background:#601e24; }
