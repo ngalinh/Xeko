@@ -483,18 +483,11 @@
       box-shadow:0 2px 6px rgba(37,99,235,.15);
     }
     .content-library-tabs button:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
-    /* Nhóm "Theo sản phẩm"/"Theo category" lại với nhau như 1 công tắc chọn chế
-       độ, tách biệt khỏi "Lịch sử lấy deal"/"Cài đặt" (vẫn là tab điều hướng
-       riêng) — cùng cơ chế data-deal-tab/aria-controls như cũ, chỉ nhóm hiển thị.
-       Nền trắng nổi lên trên nền xanh nhạt của thanh tab để nhìn rõ đây là 1
-       khối riêng, chứ không phải thêm 1 tab ngang hàng với các tab còn lại. */
+    /* Giữ nhóm chế độ để điều hướng các tab sản phẩm/category ẩn. */
     .deal-mode-toggle {
-      display:flex; gap:2px; padding:3px; margin-right:8px;
-      background:#fff; border-radius:10px; box-shadow:0 1px 2px rgba(15,23,42,.08);
+      display:flex; gap:2px;
     }
-    [data-theme="dark"] .deal-mode-toggle { background:#0f172a; }
-    /* Sau khi bấm Lấy deal ở "Tự động", trang chuyển sang tab ẩn Theo sản phẩm/
-       Theo category — vẫn tô "Tự động" để người dùng biết mình đang ở đâu. */
+    /* Sau khi lấy deal, vẫn tô tab "Lấy deal" khi chuyển sang tab kết quả ẩn. */
     .deal-mode-toggle:has([data-deal-tab="product"][aria-current], [data-deal-tab="category"][aria-current]) [data-deal-tab="auto"] {
       background:var(--xk-cta-gradient, #2563eb); color:#fff; box-shadow:0 2px 6px rgba(37,99,235,.15);
     }
@@ -4658,7 +4651,7 @@
     </div>
     <nav class="content-library-tabs" aria-label="Lấy deal">
       <div class="deal-mode-toggle" role="group" aria-label="Chế độ lấy deal">
-        <button type="button" aria-current="page" data-deal-tab="auto">Tự động</button>
+        <button type="button" aria-current="page" data-deal-tab="auto">Lấy deal</button>
         <button type="button" data-deal-tab="product" aria-controls="deal-product-panel" style="display:none;">Theo sản phẩm</button>
         <button type="button" data-deal-tab="category" aria-controls="deal-category-panel" style="display:none;">Theo category</button>
       </div>
