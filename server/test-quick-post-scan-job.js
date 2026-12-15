@@ -103,6 +103,25 @@ test('runs a product scan end to end: detects product, downloads images, writes 
   void product;
 });
 
+test('excludes images AI flagged as irrelevant (e.g. "related products" widget) — Đăng nhanh has no review screen to catch them', async () => {
+  const localJobs = {
+    'cat-job': { status: 'done', ok: true, result: { products: [] } },
+    'deal-job': { status: 'done', ok: true, result: {
+      images: ['https://img.test/1.jpg', 'https://img.test/2.jpg', 'https://img.test/3.jpg'],
+      debug: { pageTitle: 'Nice Dress', irrelevantImages: [1] },
+    } },
+  };
+  const { deps, store } = baseDeps({ localJobs });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', { url: 'https://shop.example/product', engine: 'firefox', allColors: false, style: 'short' });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'success');
+  assert.deepEqual(job.results.images, [
+    { url: '/api/image/test/0.jpg', source: 'https://img.test/1.jpg' },
+    { url: '/api/image/test/1.jpg', source: 'https://img.test/3.jpg' },
+  ]);
+});
+
 test('runs a category scan: skips product detection, caps at 30 images, tags captionContext', async () => {
   const products = Array.from({ length: 35 }, (_, i) => ({
     id: String(i), url: 'https://www.macys.com/shop/product/bag?ID=' + i,

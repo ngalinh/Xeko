@@ -110,7 +110,12 @@ function createQuickPostScanRunner(deps) {
     const jobId = await startLocalJob('/api/get-deal', { url, engine, proxy, allColors });
     const result = await pollLocalJob(jobId);
     const title = result.debug?.jsonLdProducts?.[0]?.name || result.debug?.pageTitle || '';
-    return { images: Array.isArray(result.images) ? result.images : [], title };
+    const images = Array.isArray(result.images) ? result.images : [];
+    // Đăng nhanh đăng thẳng, không qua màn hình cho nhân viên bỏ chọn ảnh như
+    // "Lấy deal" thủ công — nên phải tự loại ảnh AI đã đánh dấu không liên
+    // quan (banner/sản phẩm gợi ý...) ở đây, chứ không chỉ gắn cờ debug.
+    const irrelevant = new Set(Array.isArray(result.debug?.irrelevantImages) ? result.debug.irrelevantImages : []);
+    return { images: images.filter((_, i) => !irrelevant.has(i)), title };
   }
 
   async function downloadImage(jobId, imageUrl, index) {
