@@ -1392,7 +1392,10 @@ app.post('/api/get-deal', (req, res) => {
   if (!isHttpUrl(url)) {
     return res.status(400).json({ error: 'url khong hop le' });
   }
-  res.json({ jobId: runDealJob(() => getDeal(String(url), { proxy, engine, allColors: !!allColors })) });
+  // Danh sách proxy đã lưu — dùng để tự xoay proxy khi bị chặn (xem
+  // buildProxyAttempts trong get-deal.js).
+  const proxyPool = loadProxyListLocal();
+  res.json({ jobId: runDealJob(() => getDeal(String(url), { proxy, engine, allColors: !!allColors, proxyPool })) });
 });
 
 app.get('/api/deal-job/:jobId', (req, res) => {

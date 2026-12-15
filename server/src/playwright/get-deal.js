@@ -69,19 +69,60 @@ async function launchBrowser(engine, launchOpts) {
 // chan, truoc khi bao loi han cho nguoi dung.
 const FALLBACK_ENGINES = ['firefox', 'chrome'];
 
+// Khi bị chặn hết mọi engine với proxy đang dùng, rất có thể chính IP đó bị
+// site đánh dấu chứ không phải do trình duyệt — thử tiếp tối đa 2 proxy khác
+// trong danh sách đã lưu (ưu tiên proxy còn hạn, bỏ trùng proxy đã thử) trước
+// khi báo lỗi hẳn. Giới hạn 2 vì mỗi engine x mỗi proxy khi bị chặn đã tự chờ
+// 15-20s rồi thử lại — xoay quá nhiều proxy sẽ khiến 1 lần lấy deal kéo dài
+// nhiều phút.
+const MAX_EXTRA_PROXIES = 2;
+
+// Thuần hàm (test được không cần Playwright thật): proxy user đã chọn (hoặc
+// không proxy) luôn thử trước, rồi tới tối đa `maxExtra` proxy khác từ pool.
+function buildProxyAttempts(primaryProxyInput, pool, maxExtra = MAX_EXTRA_PROXIES) {
+  const primary = typeof primaryProxyInput === 'string' ? primaryProxyInput.trim() : '';
+  const seen = new Set(primary ? [primary] : []);
+  const now = Date.now();
+  const extras = (Array.isArray(pool) ? pool : [])
+    .filter(p => p && p.host && p.port)
+    .filter(p => !p.expirationDate || new Date(p.expirationDate).getTime() >= now)
+    .map(p => p.user ? `${p.host}:${p.port}:${p.user}${p.pass ? ':' + p.pass : ''}` : `${p.host}:${p.port}`)
+    .filter(s => {
+      if (seen.has(s)) return false;
+      seen.add(s);
+      return true;
+    });
+  return [primary || undefined, ...extras.slice(0, maxExtra)];
+}
+
 async function getDeal(url, opts = {}) {
   ensureDealDir();
-  const proxy = parseProxy(opts.proxy) || undefined;
   const initialEngine = ['firefox', 'webkit', 'chrome'].includes(opts.engine) ? opts.engine : 'chromium';
-  const engines = [initialEngine, ...FALLBACK_ENGINES.filter(e => e !== initialEngine)];
-  for (let i = 0; i < engines.length; i++) {
-    try {
-      return await attemptGetDeal(url, opts, engines[i], proxy);
-    } catch (error) {
-      if (i === engines.length - 1 || !/có thể bị chặn bot/i.test(error.message || '')) throw error;
-      logger.warn(`[get-deal] ${url} bị chặn với engine ${engines[i]}, tự đổi sang ${engines[i + 1]}...`);
+  const proxyAttempts = buildProxyAttempts(opts.proxy, opts.proxyPool);
+  let lastError;
+  for (let p = 0; p < proxyAttempts.length; p++) {
+    const proxy = parseProxy(proxyAttempts[p]) || undefined;
+    // Chỉ proxy ĐẦU TIÊN mới thử đủ các engine; proxy dự phòng chỉ thử đúng
+    // engine ban đầu, tránh nhân số lần thử lên quá nhiều.
+    const engines = p === 0 ? [initialEngine, ...FALLBACK_ENGINES.filter(e => e !== initialEngine)] : [initialEngine];
+    for (let i = 0; i < engines.length; i++) {
+      try {
+        return await attemptGetDeal(url, opts, engines[i], proxy);
+      } catch (error) {
+        lastError = error;
+        if (!/có thể bị chặn bot/i.test(error.message || '')) throw error;
+        const isLastEngine = i === engines.length - 1;
+        const isLastProxy = p === proxyAttempts.length - 1;
+        if (isLastEngine && isLastProxy) throw error;
+        if (!isLastEngine) {
+          logger.warn(`[get-deal] ${url} bị chặn với engine ${engines[i]}, tự đổi sang ${engines[i + 1]}...`);
+        } else {
+          logger.warn(`[get-deal] ${url} bị chặn với proxy #${p + 1}, tự đổi sang proxy #${p + 2}...`);
+        }
+      }
     }
   }
+  throw lastError;
 }
 
 async function attemptGetDeal(url, opts, engine, proxy) {
@@ -195,4 +236,4 @@ async function attemptGetDeal(url, opts, engine, proxy) {
   }
 }
 
-module.exports = { getDeal, DEAL_SCREENSHOT_DIR };
+module.exports = { getDeal, buildProxyAttempts, DEAL_SCREENSHOT_DIR };
