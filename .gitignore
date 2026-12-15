@@ -9,6 +9,7 @@ temp/
 data/uploads/
 data/saved-posts-images/
 data/proxies.json
+data/deal-settings.json
 data/channels.json
 data/saved-posts.json
 data/profiles-meta.json

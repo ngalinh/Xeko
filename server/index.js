@@ -1588,6 +1588,41 @@ app.delete('/api/proxies/:id', (req, res) => {
   res.json({ success: true });
 });
 
+// ===== Deal Settings API (proxy + trình duyệt cho "Lấy deal") =====
+// Lưu trong data/deal-settings.json (persistent volume) — dùng chung mọi
+// thiết bị thay vì localStorage (localStorage là riêng từng trình duyệt/máy).
+const DEAL_SETTINGS_FILE = process.env.XEKO_DATA_DIR
+  ? path.join(path.resolve(process.env.XEKO_DATA_DIR), 'data/deal-settings.json')
+  : path.resolve(__dirname, '../data/deal-settings.json');
+const DEAL_ENGINES = ['chromium', 'firefox', 'webkit', 'chrome'];
+
+function loadDealSettings() {
+  try {
+    if (fs.existsSync(DEAL_SETTINGS_FILE)) return JSON.parse(fs.readFileSync(DEAL_SETTINGS_FILE, 'utf8'));
+  } catch {}
+  return { proxy: '', engine: 'firefox' };
+}
+function saveDealSettings(settings) {
+  const dir = path.dirname(DEAL_SETTINGS_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(DEAL_SETTINGS_FILE, JSON.stringify(settings, null, 2));
+}
+
+app.get('/api/deal-settings', auth.requireAdmin(), (req, res) => {
+  res.json(loadDealSettings());
+});
+
+app.post('/api/deal-settings', auth.requireAdmin(), (req, res) => {
+  const { proxy, engine } = req.body;
+  if (engine !== undefined && !DEAL_ENGINES.includes(engine)) return res.status(400).json({ error: 'Trình duyệt không hợp lệ' });
+  const settings = {
+    proxy: typeof proxy === 'string' ? proxy.trim() : '',
+    engine: DEAL_ENGINES.includes(engine) ? engine : 'firefox',
+  };
+  saveDealSettings(settings);
+  res.json(settings);
+});
+
 app.get('/api/login-history', (req, res) => {
   const profile = req.query.profile || null;
   const limit = parseInt(req.query.limit) || 50;

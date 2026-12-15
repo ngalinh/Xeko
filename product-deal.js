@@ -713,19 +713,31 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
   else if (active === 'auto') root.querySelector('[data-auto-go]')?.click();
 });
 
-// Nhớ proxy đã nhập lần trước để khỏi phải gõ lại mỗi lần lấy deal.
-const PROXY_STORAGE_KEY = 'xeko-deal-proxy';
-try {
-  const savedProxy = localStorage.getItem(PROXY_STORAGE_KEY);
-  if (savedProxy) $('proxy').value = savedProxy;
-} catch {}
-$('proxy').addEventListener('input', () => {
-  try {
-    const v = $('proxy').value.trim();
-    if (v) localStorage.setItem(PROXY_STORAGE_KEY, v);
-    else localStorage.removeItem(PROXY_STORAGE_KEY);
-  } catch {}
-});
+// Nhớ proxy + trình duyệt đã chọn lần trước — lưu trên server (không dùng
+// localStorage) để mọi thiết bị đăng nhập cùng tài khoản thấy cùng cấu hình.
+fetch(BASE_URL + '/api/deal-settings').then(r => r.json()).then(settings => {
+  if (settings.proxy) $('proxy').value = settings.proxy;
+  if (settings.engine) {
+    const radio = root.querySelector('input[name="engine"][value="' + settings.engine + '"]');
+    if (radio) radio.checked = true;
+  }
+}).catch(() => {});
+
+let _dealSettingsSaveTimer = null;
+function saveDealSettings() {
+  clearTimeout(_dealSettingsSaveTimer);
+  _dealSettingsSaveTimer = setTimeout(() => {
+    fetch(BASE_URL + '/api/deal-settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        proxy: $('proxy').value.trim(),
+        engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox',
+      }),
+    }).catch(() => {});
+  }, 500);
+}
+$('proxy').addEventListener('input', saveDealSettings);
+root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventListener('change', saveDealSettings));
 
 btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });
 async function fetchDeal() {
