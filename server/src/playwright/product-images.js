@@ -23,6 +23,7 @@ function dedupeByPath(urls) {
 function collectProductImages({ markThumbnails = false } = {}) {
   const images = new Set();
   const isMacys = /(^|\.)macys\.com$/.test(new URL(document.baseURI).hostname);
+  const isTommy = /(^|\.)tommy\.com$/.test(new URL(document.baseURI).hostname);
   const normalizeName = value => String(value || '').toLowerCase()
     .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // Macy's may split brand/name across heading children or use a different
@@ -119,7 +120,7 @@ function collectProductImages({ markThumbnails = false } = {}) {
     if (Array.isArray(value)) return value.forEach(visit);
     const types = [].concat(value['@type'] || []);
     if (types.some(type => /(^|[/#])Product$/.test(type)) &&
-        (!isMacys || matchesName(value.name))) addTo(jsonLdImages, value.image);
+        (!(isMacys || isTommy) || matchesName(value.name))) addTo(jsonLdImages, value.image);
     Object.values(value).forEach(visit);
   }
   for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
@@ -152,6 +153,12 @@ function collectProductImages({ markThumbnails = false } = {}) {
     // Gallery thumbnails and picture sources often have no alt. Their gallery
     // supplies context; standalone picture components still need product identity.
     if (img.closest(excluded)) continue;
+    if (isTommy) {
+      const link = img.closest('a[href]');
+      if (link && new URL(link.href, document.baseURI).pathname !== new URL(document.baseURI).pathname) continue;
+      const alt = img.getAttribute('alt') || img.closest('picture')?.querySelector('img')?.getAttribute('alt');
+      if (alt && !matchesName(alt) && !/^(?:image|view|thumbnail|front|back|side|detail|alternate)(?:\s*\d+)?$/i.test(alt.trim())) continue;
+    }
     if (isMacys) {
       const alt = img.getAttribute('alt');
       // An explicit different product name must not be accepted just because a
@@ -217,7 +224,7 @@ async function collectGalleryImages(page, { maxClicks = 20, budgetMs = 15000 } =
       if (!await thumb.isVisible()) continue;
       // A thumbnail wrapper may contain a link. Do not navigate away.
       const unsafe = await thumb.evaluate(el =>
-        (/(^|\.)macys\.com$/.test(new URL(document.baseURI).hostname) && !el.hasAttribute('data-xeko-product-thumbnail')) ||
+        (/(^|\.)(macys|tommy)\.com$/.test(new URL(document.baseURI).hostname) && !el.hasAttribute('data-xeko-product-thumbnail')) ||
         !!el.closest('a') ||
         !!el.querySelector('a') || !!el.closest('[class*="recommend"], [id*="recommend"], [class*="recently"], [class*="related"], [class*="similar"], [class*="complete" i], [id*="complete" i], [class*="shop-the-look" i], [class*="shopthelook" i]') || /video|play|360/i.test(el.getAttribute('aria-label') || ''));
       if (unsafe) continue;
@@ -296,7 +303,6 @@ async function collectAllColorImages(page, { maxColors = 6, perColorBudgetMs = 1
       continue;
     }
     if (!label || seenLabels.has(label.toLowerCase())) continue;
-    seenLabels.add(label.toLowerCase());
     let stage = 'inspect-control';
     try {
       const disabled = await swatch.getAttribute('disabled');
@@ -308,10 +314,15 @@ async function collectAllColorImages(page, { maxColors = 6, perColorBudgetMs = 1
       // Native radio inputs may be hidden beneath a styled, clickable label.
       const target = await swatch.evaluate(el => {
         const input = el.matches('input[type="radio"]');
-        return { radio: input, labelFor: input && el.id && el.labels?.length ? el.id : null,
+        return { unsafe: !!el.closest('a[href], [class*="recommend" i], [id*="recommend" i], [class*="related" i], [class*="similar" i], [class*="recently" i], [class*="complete" i], [class*="shop-the-look" i], [class*="shopthelook" i], [class*="stylitics" i], [class*="product-card" i], [class*="product-tile" i]'), radio: input, labelFor: input && el.id && el.labels?.length ? el.id : null,
           selected: (input && el.checked) || el.getAttribute('aria-checked') === 'true' ||
             el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true' } ;
       });
+      if (target.unsafe) {
+        attempts.push({ label, status: 'unrelated-product' });
+        continue;
+      }
+      seenLabels.add(label.toLowerCase());
       // The current color was collected above. Re-clicking it cannot change
       // the gallery and previously consumed the full six-second timeout.
       // Only trust explicit selection state, never guessed CSS class names.
@@ -425,6 +436,40 @@ function inspectPictureImages() {
   return out.slice(0, 30);
 }
 
+// DEBUG ONLY — does not affect which images get collected. Finds any element
+// whose own text is "Color" / "Color:" (the label shown above the swatch
+// circles) and lists nearby interactive controls (button/role=radio/
+// input[radio]/a) with their tag/class/role/aria-label/title/data-* — to find
+// the exact markup for the real color-swatch buttons, so collectAllColorImages
+// can click them instead of relying on guessed class-name patterns.
+function inspectColorArea() {
+  const out = [];
+  const labelEls = [...document.querySelectorAll('body *')].filter(el => {
+    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ');
+    return /^color\s*:?$/i.test(own);
+  }).slice(0, 5);
+  for (const label of labelEls) {
+    const container = label.closest('div, section, fieldset') || label.parentElement;
+    if (!container) continue;
+    const candidates = [...container.querySelectorAll('button, [role="radio"], [role="button"], input[type="radio"], a')].slice(0, 10);
+    const items = candidates.map(el => ({
+      tag: el.tagName ? el.tagName.toLowerCase() : '',
+      class: typeof el.className === 'string' ? el.className.slice(0, 100) : '',
+      role: el.getAttribute('role') || '',
+      ariaLabel: el.getAttribute('aria-label') || '',
+      title: el.getAttribute('title') || '',
+      dataAttrs: el.dataset ? Object.keys(el.dataset).slice(0, 5) : [],
+    }));
+    out.push({
+      labelText: label.textContent.trim().slice(0, 50),
+      containerTag: container.tagName ? container.tagName.toLowerCase() : '',
+      containerClass: typeof container.className === 'string' ? container.className.slice(0, 100) : '',
+      items,
+    });
+  }
+  return out;
+}
+
 // DEBUG ONLY — does not affect which images get collected. Chạy khi
 // selector/thumbnail thường tìm được gần như không có ảnh nào, để biết
 // NGAY khối chứa ảnh thật của site đó (class/id/tag + có bao nhiêu <img>
@@ -497,8 +542,8 @@ function diagnoseGalleryRoots() {
   // 1 khối (vd 'pdp-section') gom nhiều vùng khác nhau đều có ảnh (gallery +
   // review + sản phẩm gợi ý...), không có wrapper trung gian nào để lách
   // qua. Dựng CÂY đệ quy (tối đa 3 lớp con) của TOP 3 candidate để lần dần
-  // xuống đúng carousel thật — 1 lớp con nhiều lúc vẫn còn rộng (vd 1 lớp
-  // 'article' layout gộp chung carousel lẫn size-guide).
+  // xuống đúng carousel thật — 1 lớp con nhiều lúc vẫn còn rộng (vd 1 'aside'
+  // sản phẩm gợi ý nằm cùng cấp carousel trong 1 'article' layout).
   const buildChildTree = (el, depth) => {
     if (depth <= 0) return undefined;
     const children = [...el.children]
@@ -525,4 +570,4 @@ function diagnoseGalleryRoots() {
   };
 }
 
-module.exports = { collectProductImages, collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, diagnoseGalleryRoots };
+module.exports = { collectProductImages, collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, inspectColorArea, diagnoseGalleryRoots };

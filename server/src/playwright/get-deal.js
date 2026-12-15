@@ -4,7 +4,7 @@ const { safeLaunch } = require('../utils/playwright-launch');
 const { firefox, webkit } = require('playwright');
 const { parseProxy } = require('../utils/proxy');
 const logger = require('../utils/logger');
-const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, diagnoseGalleryRoots } = require('./product-images');
+const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, inspectColorArea, diagnoseGalleryRoots } = require('./product-images');
 const { findIrrelevantImages } = require('../ai/product-image-filter');
 
 const DEAL_SCREENSHOT_DIR = path.resolve(__dirname, '../../logs/deals');
@@ -137,9 +137,8 @@ async function attemptGetDeal(url, opts, engine, proxy) {
 
     const brand = await page.evaluate(require('./product-brand')).catch(() => '');
     const price = await extractPrice(page);
-    const { images, gallery, colors } = opts.allColors
-      ? await collectAllColorImages(page)
-      : await collectGalleryImages(page);
+    const collected = opts.allColors ? await collectAllColorImages(page) : await collectGalleryImages(page);
+    const { images, gallery, colors, swatchesFound, limited: colorsLimited } = collected;
     // Tạm thời: chẩn đoán ảnh lọt từ đâu khi gallery không tìm thấy thumbnail
     // nào (found=0) nhưng vẫn ra ảnh — xem ghi chú ở inspectPictureImages.
     const pictureImages = await page.evaluate(inspectPictureImages).catch(() => []);
@@ -148,6 +147,10 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // không khớp pattern nào đang có) — tránh tốn thời gian quét DOM không
     // cần thiết trên các site đã chạy ổn.
     const galleryDiag = images.length <= 2 ? await page.evaluate(diagnoseGalleryRoots).catch(() => null) : null;
+    // Tạm thời: khi bật "lấy tất cả màu" nhưng không tìm được nút chọn màu
+    // nào (swatchesFound=0), xem khu vực "Color" trên trang dùng markup gì để
+    // chỉnh đúng bộ chọn trong collectAllColorImages (SWATCHES).
+    const colorArea = opts.allColors ? await page.evaluate(inspectColorArea).catch(() => []) : undefined;
 
     const fileName = `${Date.now()}.png`;
     await page.screenshot({ path: path.join(DEAL_SCREENSHOT_DIR, fileName), fullPage: false });
@@ -157,18 +160,20 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // cáo/icon/ảnh trống ngay trong gallery chính thức — không selector nào
     // phân biệt được, nhờ AI nhìn ảnh phân loại. Fail-open: lỗi/timeout thì
     // coi như không ảnh nào cần loại, không chặn việc lấy deal.
-    const { indices: irrelevantImages, status: irrelevantImagesStatus } = await findIrrelevantImages(images, pageTitle || brand).catch(() => ({ indices: [], status: 'threw-before-catch' }));
+    const irrelevantImages = await findIrrelevantImages(images, pageTitle || brand).catch(() => []);
 
     // Thong tin debug — de biet trang thuc su tra ve gi (bi redirect, bi chan
     // bang ma loi, hay chi la chua render kip) thay vi doan mo qua anh chup.
     const debug = {
       gallery,
       colors,
+      swatchesFound,
+      colorsLimited,
+      colorArea,
       pictureImages,
       jsonLdProducts,
       galleryDiag,
       irrelevantImages,
-      irrelevantImagesStatus,
       finalUrl: page.url(),
       httpStatus: mainResponse ? mainResponse.status() : null,
       pageTitle,

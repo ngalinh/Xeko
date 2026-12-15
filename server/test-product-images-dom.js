@@ -323,3 +323,26 @@ delete global.document;
 deepDom.window.close();
 
 console.log('Product gallery DOM regression checks passed');
+
+// Tommy: unrelated cards may share a broad image grid; JSON-LD can also
+// contain several Product entries when no gallery has rendered yet.
+const tommyDom = new JSDOM(`
+  <h1>Essential Cotton Polo</h1>
+  <div class="image-grid">
+    <button id="polo"><img alt="Essential Cotton Polo Navy" src="/polo.jpg"></button>
+    <button id="shirt"><img alt="Striped Oxford Shirt" src="/shirt.jpg"></button>
+    <a href="/en/p/other"><img src="/other.jpg"></a>
+  </div>
+  <script type="application/ld+json">{"@graph":[
+    {"@type":"Product","name":"Essential Cotton Polo","image":"https://usa.tommy.com/polo-meta.jpg"},
+    {"@type":"Product","name":"Striped Oxford Shirt","image":"https://usa.tommy.com/shirt-meta.jpg"}
+  ]}</script>
+`, { url: 'https://usa.tommy.com/en/p/polo' });
+global.document = tommyDom.window.document;
+assert.deepEqual(collectProductImages({ markThumbnails: true }), ['https://usa.tommy.com/polo.jpg']);
+assert.deepEqual([...document.querySelectorAll('[data-xeko-product-thumbnail]')].map(el => el.id), ['polo']);
+document.querySelector('.image-grid').remove();
+assert.deepEqual(collectProductImages(), ['https://usa.tommy.com/polo-meta.jpg']);
+delete global.document;
+tommyDom.window.close();
+console.log('Tommy unrelated gallery and metadata regression checks passed');

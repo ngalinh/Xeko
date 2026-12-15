@@ -129,7 +129,7 @@ delete global.document;
     Red: ['https://cdn.test/red1.jpg'],
   };
   let activeColor = 'default';
-  const swatchLabels = ['Black', 'Red'];
+  const swatchLabels = ['Black', 'Red', 'Suggested shirt'];
   const page = {
     evaluate: async () => colorImages[activeColor] || [],
     waitForTimeout: async () => {},
@@ -140,9 +140,9 @@ delete global.document;
           nth: i => ({
             getAttribute: async name => name === 'aria-label' ? swatchLabels[i] : null,
             innerText: async () => swatchLabels[i],
-            evaluate: async () => ({ labelFor: null }),
+            evaluate: async () => ({ labelFor: null, unsafe: i === 2 }),
             isVisible: async () => true,
-            click: async () => { activeColor = swatchLabels[i]; },
+            click: async () => { assert.notEqual(i, 2, 'Do not activate suggested product colors'); activeColor = swatchLabels[i]; },
           }),
         };
       }
@@ -155,7 +155,8 @@ delete global.document;
     "Merge every color's full image set, not just one photo per color");
   assert.deepEqual(result.colors.map(c => c.label), [null, 'Black', 'Red'],
     'Report which colors were visited (null = the color already shown on the page)');
-  assert.equal(result.swatchesFound, 2);
+  assert.equal(result.swatchesFound, 3);
+  assert.ok(result.gallery.colorAttempts.some(a => a.status === 'unrelated-product'));
   console.log('Multi-color gallery collection checks passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
