@@ -470,3 +470,17 @@ test('auto tab: Macy’s product URL skips category scan even if the page has a 
   assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
   dom.window.close();
 });
+
+test('auto tab: Tommy PDP URL (/<slug>/<SKU>.html) skips category scan even if the page has a "Complete the Look" carousel that looks like a category (>=2 items)', async () => {
+  const productUrl = 'https://usa.tommy.com/en/women/clothing/tops/fair-isle-mockneck-sweater/XW10403-YA6.html?journey=women-clothing-tops-sweaters';
+  const { dom, w, calls } = setup([{ price: '$89', images: [image], debug: { pageTitle: 'Fair Isle Mockneck Sweater' } }]);
+  w.document.querySelector('[data-deal-id="url"]').value = productUrl;
+  w.document.querySelector('[data-auto-go]').click();
+  await tick(); await tick();
+  assert.equal(calls.length, 1, 'does not call /api/get-category at all, so the "Complete the Look" carousel can never be mistaken for a category');
+  assert.equal(calls[0].url, '/b/member/api/get-deal');
+  assert.equal(calls[0].body.url, productUrl);
+  assert.equal(w.document.querySelector('[data-deal-panel="category"]').hidden, true);
+  assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
+  dom.window.close();
+});

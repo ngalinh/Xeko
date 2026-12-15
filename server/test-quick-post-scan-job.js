@@ -122,6 +122,36 @@ test('excludes images AI flagged as irrelevant (e.g. "related products" widget) 
   ]);
 });
 
+test('Tommy product URL (/<slug>/<SKU>.html) skips category detection even if its "Complete the Look" widget looks like 2+ priced products', async () => {
+  const localJobs = {
+    // If the Tommy-URL guard were missing, this category scan (2 priced
+    // "products" from the PDP's recommendation widget) would be accepted as
+    // a real category and the job would post a grid of unrelated items
+    // instead of the one sweater the user actually linked.
+    'cat-job': { status: 'done', ok: true, result: { products: [
+      { id: 'a', url: 'https://usa.tommy.com/en/women/clothing/tops/other-sweater/XW99999-AA1.html', thumbnail: 'https://img.test/a.jpg', price: '$50' },
+      { id: 'b', url: 'https://usa.tommy.com/en/women/clothing/bottoms/plaid-pants/XW88888-BB2.html', thumbnail: 'https://img.test/b.jpg', price: '$70' },
+    ] } },
+    'deal-job': { status: 'done', ok: true, result: {
+      images: ['https://img.test/1.jpg'],
+      debug: { pageTitle: 'Fair Isle Mockneck Sweater' },
+    } },
+  };
+  const { deps, store, calls } = baseDeps({ localJobs });
+  const run = createQuickPostScanRunner(deps);
+  await run('job-1', {
+    url: 'https://usa.tommy.com/en/women/clothing/tops/fair-isle-mockneck-sweater/XW10403-YA6.html?journey=women-clothing-tops-sweaters',
+    engine: 'firefox', allColors: false, style: 'short',
+  });
+  const job = store.jobs.get('job-1');
+  assert.equal(job.status, 'success');
+  assert.equal(job.results.title, 'Fair Isle Mockneck Sweater');
+  assert.deepEqual(job.results.images, [{ url: '/api/image/test/0.jpg', source: 'https://img.test/1.jpg' }]);
+  // Never even asked the local server to scan this as a category.
+  assert.ok(!calls.some(c => c.url.endsWith('/api/get-category')));
+  assert.ok(calls.some(c => c.url.endsWith('/api/get-deal')));
+});
+
 test('runs a category scan: skips product detection, caps at 30 images, tags captionContext', async () => {
   const products = Array.from({ length: 35 }, (_, i) => ({
     id: String(i), url: 'https://www.macys.com/shop/product/bag?ID=' + i,

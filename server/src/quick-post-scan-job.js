@@ -73,7 +73,12 @@ function createQuickPostScanRunner(deps) {
   async function detectCategory(url, { engine, proxy, quickPostJobId }) {
     const parsed = new URL(url);
     const macys = /(^|\.)macys\.com$/.test(parsed.hostname);
+    const tommy = /(^|\.)tommy\.com$/.test(parsed.hostname);
     if (macys && /^\/shop\/product\//i.test(parsed.pathname)) return null;
+    // Tommy PDP URLs always end in /<slug>/<SKU-CODE>.html — their "Complete
+    // the Look" carousel can show 2+ priced items and get misread as a
+    // category by the generic check below (xem category-deal.js phía client).
+    if (tommy && /\/[a-z0-9]+-[a-z0-9]+\.html$/i.test(parsed.pathname)) return null;
     const knownCategory = macys && /^\/shop\//i.test(parsed.pathname);
     let data, scanError;
     try {

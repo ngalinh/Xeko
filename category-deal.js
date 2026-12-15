@@ -162,7 +162,13 @@
   function isExplicitProductUrl(url) {
     try {
       const u = new URL(url);
-      return /(^|\.)macys\.com$/.test(u.hostname) && /^\/shop\/product\//i.test(u.pathname);
+      if (/(^|\.)macys\.com$/.test(u.hostname) && /^\/shop\/product\//i.test(u.pathname)) return true;
+      // Tommy PDP URLs always end in /<slug>/<SKU-CODE>.html (vd
+      // .../fair-isle-mockneck-sweater/XW10403-YA6.html) — trang này thường
+      // có carousel "Complete the Look" đủ 2+ sản phẩm kèm giá, khiến bước tự
+      // nhận diện bên dưới hiểu nhầm cả trang sản phẩm là 1 category.
+      if (/(^|\.)tommy\.com$/.test(u.hostname) && /\/[a-z0-9]+-[a-z0-9]+\.html$/i.test(u.pathname)) return true;
+      return false;
     } catch { return false; }
   }
   // Read fresh data without rendering the manual category picker.
