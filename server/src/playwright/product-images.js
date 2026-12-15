@@ -470,6 +470,33 @@ function inspectColorArea() {
   return out;
 }
 
+// DEBUG ONLY — does not affect which images get collected. Khi gallery trả
+// về nhiều ảnh bất thường (nghi polluted bởi widget "Complete the Look" /
+// "You may also like" mà `excluded` chưa biết tên class), liệt kê chuỗi
+// element cha (tag/class/id, 6 cấp) của từng ảnh ĐÃ được collect — để biết
+// NGAY ảnh lạ nằm trong khối nào, thêm đúng class đó vào `excluded`.
+function inspectImageAncestors(urls) {
+  const list = Array.isArray(urls) ? urls : [];
+  return list.map(url => {
+    let path;
+    try { path = new URL(url, document.baseURI).pathname; } catch { path = url; }
+    const img = [...document.querySelectorAll('img')].find(el =>
+      el.currentSrc === url || el.src === url || (el.currentSrc || '').includes(path) || (el.src || '').includes(path));
+    if (!img) return { url, matched: false };
+    const chain = [];
+    let el = img;
+    for (let i = 0; i < 6 && el; i++) {
+      chain.push({
+        tag: el.tagName ? el.tagName.toLowerCase() : '',
+        class: typeof el.className === 'string' ? el.className.slice(0, 100) : '',
+        id: el.id || '',
+      });
+      el = el.parentElement;
+    }
+    return { url, matched: true, alt: img.getAttribute('alt') || '', chain };
+  });
+}
+
 // DEBUG ONLY — does not affect which images get collected. Chạy khi
 // selector/thumbnail thường tìm được gần như không có ảnh nào, để biết
 // NGAY khối chứa ảnh thật của site đó (class/id/tag + có bao nhiêu <img>
@@ -570,4 +597,4 @@ function diagnoseGalleryRoots() {
   };
 }
 
-module.exports = { collectProductImages, collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, inspectColorArea, diagnoseGalleryRoots };
+module.exports = { collectProductImages, collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, inspectColorArea, inspectImageAncestors, diagnoseGalleryRoots };

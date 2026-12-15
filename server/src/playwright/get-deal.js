@@ -4,7 +4,7 @@ const { safeLaunch } = require('../utils/playwright-launch');
 const { firefox, webkit } = require('playwright');
 const { parseProxy } = require('../utils/proxy');
 const logger = require('../utils/logger');
-const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, inspectColorArea, diagnoseGalleryRoots } = require('./product-images');
+const { collectGalleryImages, collectAllColorImages, inspectPictureImages, inspectJsonLd, inspectColorArea, inspectImageAncestors, diagnoseGalleryRoots } = require('./product-images');
 const { findIrrelevantImages } = require('../ai/product-image-filter');
 
 const DEAL_SCREENSHOT_DIR = path.resolve(__dirname, '../../logs/deals');
@@ -151,6 +151,11 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // nào (swatchesFound=0), xem khu vực "Color" trên trang dùng markup gì để
     // chỉnh đúng bộ chọn trong collectAllColorImages (SWATCHES).
     const colorArea = opts.allColors ? await page.evaluate(inspectColorArea).catch(() => []) : undefined;
+    // Tạm thời: khi gallery trả về nhiều ảnh bất thường, nghi polluted bởi 1
+    // widget kiểu "Complete the Look" / "You may also like" mà `excluded`
+    // trong product-images.js chưa biết tên class — xem từng ảnh nằm trong
+    // khối nào trên trang để bổ sung đúng selector thay vì đoán mù.
+    const imageAncestors = images.length > 8 ? await page.evaluate(inspectImageAncestors, images).catch(() => []) : undefined;
 
     const fileName = `${Date.now()}.png`;
     await page.screenshot({ path: path.join(DEAL_SCREENSHOT_DIR, fileName), fullPage: false });
@@ -170,6 +175,7 @@ async function attemptGetDeal(url, opts, engine, proxy) {
       swatchesFound,
       colorsLimited,
       colorArea,
+      imageAncestors,
       pictureImages,
       jsonLdProducts,
       galleryDiag,
