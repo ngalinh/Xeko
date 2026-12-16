@@ -190,7 +190,7 @@ test('result modes preserve the shared toolbar and Enter detects each new link',
     for (const mode of ['product', 'category', 'auto']) {
       w.document.querySelector(`[data-deal-tab="${mode}"]`).click();
       assert.equal(auto.closest('[data-deal-panel]').hidden, false);
-      assert.equal(root.querySelector('[data-deal-id="target-picker"]').closest('[data-deal-panel]').hidden, false);
+      assert.equal(root.querySelector('[data-deal-id="dest"]').closest('[data-deal-panel]').hidden, false);
       assert.ok(root.querySelector('[data-deal-id="go"]').closest('[hidden]'));
       assert.equal(root.querySelector('[data-category="go"]').hidden, true);
       root.querySelector('[data-deal-id="url"]').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));

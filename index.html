@@ -4663,35 +4663,37 @@
     <div class="deal-cmd">
       <div class="deal-cmd-field deal-cmd-url">
         <label class="deal-cmd-label" for="deal-shared-url">Link sản phẩm / danh mục</label>
-        <div class="deal-url-input">
-          <svg class="deal-url-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <input type="text" id="deal-shared-url" data-category="url" data-deal-id="url" placeholder="Dán link sản phẩm hoặc link trang danh mục/sale...">
-        </div>
-      </div>
-      <div class="deal-cmd-field" data-deal-panel="auto product">
-        <span class="deal-cmd-label" id="deal-color-label">Màu</span>
-        <div class="deal-color-options" role="group" aria-labelledby="deal-color-label">
-          <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="current" checked> Đang chọn</label>
-          <label class="all-colors-option"><input type="radio" name="deal-color-mode" value="all" id="deal-all-colors" data-deal-id="all-colors"> Tất cả còn hàng</label>
-        </div>
-      </div>
-      <div class="deal-cmd-field deal-cmd-account" data-deal-panel="auto product category">
-        <label class="deal-cmd-label" for="deal-post-profile">Tài khoản</label>
-        <select id="deal-post-profile" data-deal-id="post-profile"><option value="">Chọn tài khoản</option></select>
-      </div>
-      <div class="deal-cmd-field deal-cmd-target" data-deal-panel="auto product category">
-        <span class="deal-cmd-label" id="deal-target-label">Nơi đăng</span>
-        <details class="deal-target-picker" data-deal-id="target-picker">
-          <summary aria-labelledby="deal-target-label deal-target-summary"><span id="deal-target-summary" data-deal-id="target-summary">Chọn nơi đăng</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
-          <div class="deal-target-panel">
-            <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn tài khoản trước</div></div></div>
-            <button type="button" class="deal-target-done" data-deal-id="target-done">Xong</button>
+        <div class="deal-url-row">
+          <div class="deal-url-input">
+            <svg class="deal-url-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <input type="text" id="deal-shared-url" data-category="url" data-deal-id="url" placeholder="Dán link sản phẩm hoặc link trang danh mục/sale...">
           </div>
-        </details>
+          <div class="deal-url-actions deal-row-actions" data-deal-panel="auto product category">
+            <button type="button" class="deal-get-btn" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
+            <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button>
+          </div>
+        </div>
       </div>
-      <div class="deal-url-actions" data-deal-panel="auto product category">
-        <button type="button" class="deal-btn-secondary" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
-        <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button>
+      <div class="deal-dest" data-deal-id="dest" data-deal-panel="auto product category">
+        <span class="deal-dest-label"><span aria-hidden="true">⚡</span> Đăng nhanh tới</span>
+        <select id="deal-post-profile" data-deal-id="post-profile" hidden aria-hidden="true" tabindex="-1"><option value="">Chọn tài khoản</option></select>
+        <div class="deal-chip-anchor">
+          <button type="button" class="deal-chip deal-chip-account" data-deal-id="account-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-account-pop">Chọn tài khoản</button>
+          <div class="deal-pop" id="deal-account-pop" data-deal-id="account-pop" hidden>
+            <div class="deal-pop-head">Đăng bằng tài khoản</div>
+            <div class="deal-pop-list" data-deal-id="account-list" role="listbox" aria-label="Tài khoản"></div>
+            <div class="deal-pop-note" data-deal-id="account-note" hidden>Đổi tài khoản sẽ xoá nơi đăng đã chọn</div>
+          </div>
+        </div>
+        <div class="deal-chip-list" data-deal-id="target-chips" aria-label="Nơi đăng đã chọn"></div>
+        <div class="deal-chip-anchor">
+          <button type="button" class="deal-chip deal-chip-add" data-deal-id="add-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-add-pop" hidden>+ Thêm nơi đăng</button>
+          <div class="deal-pop deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
+            <label class="deal-pop-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-deal-id="add-search" placeholder="Tìm nhóm, trang…" aria-label="Tìm nơi đăng" autocomplete="off"></label>
+            <div class="deal-pop-list" data-deal-id="add-list" role="listbox" aria-label="Nơi đăng" aria-multiselectable="true"></div>
+          </div>
+        </div>
+        <span class="deal-dest-hint" data-deal-id="dest-hint">rồi thêm nơi đăng</span>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go" hidden>Lấy danh sách</button>
@@ -4709,7 +4711,7 @@
   </div>
   <div class="deal-empty" data-deal-panel="auto">
     <p class="deal-empty-title">Chưa có deal nào</p>
-    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc chọn nơi ở <strong>Đăng nhanh tới</strong> rồi bấm <strong>Đăng nhanh</strong>: ảnh, caption và đăng bài đều tự động (1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
+    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc bấm <strong>Đăng nhanh</strong> để tự lấy ảnh, viết caption và đăng luôn tới nơi đã chọn ở dòng <strong>⚡ Đăng nhanh tới</strong> (1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp.</p></header>
