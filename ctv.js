@@ -511,6 +511,7 @@
     $('sendSelectedButton').disabled = !unlocked || bulkSending || ACTIVE.includes(c?.state) || !sendPicks.size;
     const myjoyActive = $('assessmentMode').value === 'myjoy';
     for (const id of ['campaignName','profile','assessmentMode','myjoyBackend','urls','file','testMode']) $(id).disabled = !!c || busy;
+    $('myjoySettings').hidden = !myjoyActive;
     $('myjoyConnect').disabled = !!c || busy || myjoyLoading || !myjoyActive;
     $('myjoyBackend').disabled ||= myjoyLoading || !myjoyActive;
     $('importButton').disabled = !!c || busy || !accounts.length || ($('assessmentMode').value === 'myjoy' && (myjoyLoading || !$('myjoyBackend').value));
