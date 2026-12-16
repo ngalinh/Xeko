@@ -82,8 +82,12 @@ async function fixture(options = {}) {
   get('url').value = options.url || 'https://shop.example/product';
   get('post-profile').value = 'chosen';
   get('post-profile').dispatchEvent(new w.Event('change'));
-  const boxes = get('post-target-list').querySelectorAll('input');
-  for (const box of options.allTargets ? boxes : [boxes[0]]) box.click();
+  // Chọn nơi đăng qua dòng thẻ "⚡ Đăng nhanh tới": "+ Thêm nơi đăng" → bấm từng mục.
+  get('add-chip').click();
+  const count = get('add-list').querySelectorAll('[data-channel]').length;
+  for (let i = 0; i < (options.allTargets ? count : 1); i++) {
+    get('add-list').querySelector('[data-channel]:not(.is-on)').click();
+  }
   return { dom, w, calls, get };
 }
 

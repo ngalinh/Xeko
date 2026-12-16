@@ -41,10 +41,8 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   const profile = $('post-profile').value;
   const website = $('url').value.trim();
   // Tài khoản/nơi đăng nằm trong khung "⚡ Đăng nhanh tới" → mở khung để chọn.
-  if (!profile || !_dealSelectedChannels.length) {
-    $('target-picker')?.setAttribute('open', '');
-    if (!profile) $('post-profile').focus();
-  }
+  if (!profile) openDealAccountPop();
+  else if (!_dealSelectedChannels.length) openDealAddPop();
   if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn tài khoản và ít nhất một nơi đăng trước.'); return; }
   let targets;
   try { targets = quickPostTargets(profile, _dealSelectedChannels); }
@@ -231,11 +229,11 @@ Promise.all([
     $('post-profile').appendChild(opt);
   }
   if (profiles.length) restoreDealQuickDest(); // tải tài khoản lỗi → giữ nguyên lựa chọn đã lưu
-  updateDealTargetSummary();
+  renderDealDest();
 });
 
 // Nhớ tài khoản + nơi đăng nhanh lần trước (theo trình duyệt) để dòng
-// "⚡ Đăng nhanh tới" có sẵn lựa chọn, chỉ cần bấm "Đổi" khi muốn đăng nơi khác.
+// "⚡ Đăng nhanh tới" có sẵn lựa chọn, chỉ cần sửa thẻ khi muốn đăng nơi khác.
 const DEAL_QUICK_DEST_KEY = 'xeko-deal-quick-dest';
 let _dealQuickDestRestored = false;
 function restoreDealQuickDest() {
@@ -247,7 +245,6 @@ function restoreDealQuickDest() {
   select.value = saved.profile;
   const keys = new Set(saved.channels || []);
   _dealSelectedChannels = buildDealChannelOptions(saved.profile).filter(o => keys.has(dealChannelKey(o)));
-  renderDealChannelList();
 }
 function saveDealQuickDest() {
   if (!_dealQuickDestRestored) return; // chưa nạp xong danh sách tài khoản → đừng ghi đè lựa chọn cũ
@@ -305,73 +302,170 @@ function buildDealChannelOptions(profileKey) {
   return opts;
 }
 
-// Khung tick chọn kênh — cùng kiểu danh sách checkbox như modal "Repost bài
-// viết" (tài khoản/nơi đăng), nhưng tự quản state riêng (_dealSelectedChannels)
-// để không đụng vào state của modal Repost.
-function renderDealChannelList() {
-  const container = $('post-target-list');
-  const profileKey = $('post-profile').value;
-  if (!profileKey) {
-    container.innerHTML = '<div class="deal-channel-hint">Chọn tài khoản trước</div>';
-    return;
-  }
-  const opts = buildDealChannelOptions(profileKey);
-  const esc = (typeof escapeHtml === 'function') ? escapeHtml : (x => x);
-  const icon = (name) => (typeof xekoIcon === 'function') ? xekoIcon(name, 'xi xi-sm') : '';
-  container.innerHTML = opts.map((o, i) => {
-    const selected = _dealSelectedChannels.some(c => dealChannelKey(c) === dealChannelKey(o));
-    return `<label class="deal-channel-item${selected ? ' selected' : ''}">`
-      + `<input type="checkbox" data-idx="${i}"${selected ? ' checked' : ''}>`
-      + icon(o.icon) + `<span class="deal-channel-label">${esc(o.label)}</span>`
-      + (o.sub ? `<span class="deal-channel-sub">${esc(o.sub)}</span>` : '')
-      + `</label>`;
-  }).join('');
-  container.querySelectorAll('input[type=checkbox]').forEach(cb => {
-    cb.addEventListener('change', () => {
-      const o = opts[Number(cb.dataset.idx)];
-      const key = dealChannelKey(o);
-      if (cb.checked) {
-        if (!_dealSelectedChannels.some(c => dealChannelKey(c) === key)) _dealSelectedChannels.push(o);
-      } else {
-        _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
-      }
-      cb.closest('.deal-channel-item').classList.toggle('selected', cb.checked);
-      updateDealTargetSummary();
-    });
-  });
+// Dòng "⚡ Đăng nhanh tới": thẻ tài khoản · thẻ từng nơi đăng (✕ để bỏ) ·
+// "+ Thêm nơi đăng" mở khung tìm/chọn. Ô <select> tài khoản vẫn là nguồn dữ
+// liệu (ẩn), _dealSelectedChannels giữ các nơi đăng đã chọn.
+const DEAL_CHIP_MAX = 3; // quá số này thì gom thành "+N nơi khác"
+const DEAL_AVATAR_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#0ea5e9', '#ec4899'];
+let _dealJustAddedKey = null;
+const dealEsc = s => (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const dealIcon = name => (typeof xekoIcon === 'function') ? xekoIcon(name, 'xi xi-sm') : '';
+const dealFold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+function dealAvatar(key, name) {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const letter = (String(name || '?').trim()[0] || '?').toUpperCase();
+  return `<span class="deal-avatar" style="background:${key ? DEAL_AVATAR_COLORS[h % DEAL_AVATAR_COLORS.length] : '#cbd5e1'}" aria-hidden="true">${dealEsc(letter)}</span>`;
+}
+function dealChannelSub(o) {
+  return o.type === 'group' ? o.sub + ' nhóm' : (o.sub || '');
 }
 
-// Tóm tắt các nơi đăng; tài khoản được chọn ở ô riêng.
-function updateDealTargetSummary() {
-  const summary = $('target-summary');
-  if (!summary) return;
-  const profileSelect = $('post-profile');
-  const profileName = profileSelect.value ? profileSelect.selectedOptions[0].textContent : '';
-  const labels = _dealSelectedChannels.map(c => c.label);
-  let text = 'chưa chọn';
-  if (profileName) text = profileName + ' · ' + (labels.length
-    ? (labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', '))
-    : 'chưa chọn nơi đăng');
-  const ready = !!profileName && labels.length > 0;
-  summary.title = profileName ? profileName + ' · ' + labels.join(', ') : '';
-  summary.textContent = text;
-  const change = $('target-change');
-  if (change) change.textContent = ready ? 'Đổi' : 'Chọn';
-  $('target-picker')?.classList.toggle('is-empty', !ready);
+function renderDealDest() {
+  const select = $('post-profile');
+  const profileKey = select.value;
+  const profileName = profileKey ? select.selectedOptions[0].textContent : '';
+  const accountChip = $('account-chip');
+  accountChip.innerHTML = dealAvatar(profileKey, profileName || '?')
+    + `<span>${dealEsc(profileName || 'Chọn tài khoản')}</span>`
+    + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  accountChip.classList.toggle('is-empty', !profileKey);
+  accountChip.setAttribute('aria-label', profileKey ? 'Tài khoản đăng: ' + profileName + '. Bấm để đổi' : 'Chọn tài khoản');
+
+  const list = $('target-chips');
+  const shown = _dealSelectedChannels.slice(0, DEAL_CHIP_MAX);
+  const more = _dealSelectedChannels.length - shown.length;
+  list.innerHTML = shown.map(o => {
+    const key = dealChannelKey(o);
+    return `<span class="deal-chip deal-chip-target${key === _dealJustAddedKey ? ' is-new' : ''}">${dealIcon(o.icon)}<span>${dealEsc(o.label)}</span>`
+      + `<button type="button" class="deal-chip-x" data-remove="${dealEsc(key)}" aria-label="Bỏ ${dealEsc(o.label)}">✕</button></span>`;
+  }).join('') + (more > 0 ? `<button type="button" class="deal-chip deal-chip-more" data-deal-more>+${more} nơi khác</button>` : '');
+  _dealJustAddedKey = null;
+
+  const addChip = $('add-chip');
+  addChip.hidden = !profileKey;
+  addChip.textContent = _dealSelectedChannels.length >= DEAL_CHIP_MAX ? '+ Thêm' : '+ Thêm nơi đăng';
+  $('dest-hint').hidden = !!profileKey;
+  if (!$('add-pop').hidden) renderDealAddList();
+  if (!$('account-pop').hidden) renderDealAccountList();
   saveDealQuickDest();
 }
-const targetPicker = $('target-picker');
-if (targetPicker) {
-  $('target-done')?.addEventListener('click', () => { targetPicker.open = false; targetPicker.querySelector('summary').focus(); });
-  document.addEventListener('click', e => { if (targetPicker.open && !targetPicker.contains(e.target) && !e.target.closest('[data-deal-id=quick-post]')) targetPicker.open = false; });
-  targetPicker.addEventListener('keydown', e => { if (e.key === 'Escape' && targetPicker.open) { targetPicker.open = false; targetPicker.querySelector('summary').focus(); } });
+
+function renderDealAccountList() {
+  const select = $('post-profile');
+  const opts = [...select.options].filter(o => o.value);
+  $('account-list').innerHTML = opts.length
+    ? opts.map(o => `<button type="button" class="deal-pop-item${o.value === select.value ? ' is-on' : ''}" data-profile="${dealEsc(o.value)}" role="option" aria-selected="${o.value === select.value}">`
+      + dealAvatar(o.value, o.textContent) + `<span>${dealEsc(o.textContent)}</span>`
+      + (o.value === select.value ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : '') + '</button>').join('')
+    : '<div class="deal-pop-empty">Chưa có tài khoản nào</div>';
+  $('account-note').hidden = !_dealSelectedChannels.length;
 }
+
+function renderDealAddList() {
+  const profileKey = $('post-profile').value;
+  const container = $('add-list');
+  const opts = profileKey ? buildDealChannelOptions(profileKey) : [];
+  const q = dealFold($('add-search').value.trim());
+  const match = o => !q || dealFold(o.label + ' ' + dealChannelSub(o)).includes(q);
+  const selectedKeys = new Set(_dealSelectedChannels.map(dealChannelKey));
+  const item = (o, on) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
+    + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span>${dealEsc(o.label)}</span>`
+    + (on ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : `<span class="deal-pop-sub">${dealEsc(dealChannelSub(o))}</span>`) + '</button>';
+  const chosen = opts.filter(o => selectedKeys.has(dealChannelKey(o)) && match(o));
+  const rest = opts.filter(o => !selectedKeys.has(dealChannelKey(o)) && match(o));
+  let html = '';
+  if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true)).join('');
+  if (rest.length) html += '<div class="deal-pop-head">Thêm nơi đăng</div>' + rest.map(o => item(o, false)).join('');
+  if (!html) html = `<div class="deal-pop-empty">${q ? 'Không tìm thấy nơi đăng phù hợp' : 'Tài khoản này chưa có nơi đăng nào'}</div>`;
+  container.innerHTML = html;
+}
+
+function toggleDealChannel(key) {
+  const profileKey = $('post-profile').value;
+  if (!profileKey) return;
+  if (_dealSelectedChannels.some(c => dealChannelKey(c) === key)) {
+    _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
+  } else {
+    const o = buildDealChannelOptions(profileKey).find(c => dealChannelKey(c) === key);
+    if (!o) return;
+    _dealSelectedChannels.push(o);
+    _dealJustAddedKey = key;
+  }
+  renderDealDest();
+}
+
+function closeDealPops(except) {
+  for (const id of ['account-pop', 'add-pop']) {
+    if (id === except) continue;
+    $(id).hidden = true;
+  }
+  $('account-chip').setAttribute('aria-expanded', String(except === 'account-pop'));
+  $('add-chip').setAttribute('aria-expanded', String(except === 'add-pop'));
+}
+function openDealAccountPop() {
+  closeDealPops('account-pop');
+  renderDealAccountList();
+  $('account-pop').hidden = false;
+  ($('account-list').querySelector('.is-on') || $('account-list').querySelector('button'))?.focus();
+}
+function openDealAddPop() {
+  if (!$('post-profile').value) { openDealAccountPop(); return; }
+  closeDealPops('add-pop');
+  $('add-search').value = '';
+  renderDealAddList();
+  $('add-pop').hidden = false;
+  $('add-search').focus();
+}
+
+$('account-chip').addEventListener('click', () => ($('account-pop').hidden ? openDealAccountPop() : closeDealPops()));
+$('add-chip').addEventListener('click', () => ($('add-pop').hidden ? openDealAddPop() : closeDealPops()));
+$('account-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-profile]');
+  if (!btn) return;
+  const select = $('post-profile');
+  if (select.value !== btn.dataset.profile) {
+    select.value = btn.dataset.profile;
+    select.dispatchEvent(new Event('change'));
+  }
+  closeDealPops();
+  // Vừa chọn tài khoản mà chưa có nơi đăng → mở luôn khung thêm nơi đăng.
+  if (!_dealSelectedChannels.length) openDealAddPop(); else $('account-chip').focus();
+});
+$('add-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-channel]');
+  if (!btn) return;
+  toggleDealChannel(btn.dataset.channel);
+  $('add-list').querySelector('[data-channel="' + CSS.escape(btn.dataset.channel) + '"]')?.focus();
+});
+$('add-search').addEventListener('input', renderDealAddList);
+$('add-search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('add-list').querySelector('.deal-pop-item:not(.is-on)')?.click(); }
+});
+$('target-chips').addEventListener('click', e => {
+  const x = e.target.closest('[data-remove]');
+  if (x) { toggleDealChannel(x.dataset.remove); $('add-chip').focus(); return; }
+  if (e.target.closest('[data-deal-more]')) openDealAddPop();
+});
+document.addEventListener('click', e => {
+  // composedPath: phần tử vừa bấm có thể đã bị vẽ lại (bỏ khỏi DOM) trước khi tới đây.
+  if (e.composedPath().some(n => n === $('dest') || n === quickPostBtn)) return;
+  if (!$('account-pop').hidden || !$('add-pop').hidden) closeDealPops();
+});
+$('dest').addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const opener = !$('add-pop').hidden ? $('add-chip') : (!$('account-pop').hidden ? $('account-chip') : null);
+  if (!opener) return;
+  closeDealPops();
+  opener.focus();
+});
 
 $('post-profile').addEventListener('change', () => {
   _dealSelectedChannels = []; // đổi profile → nơi đăng của profile cũ không còn hợp lệ
-  renderDealChannelList();
-  updateDealTargetSummary();
+  renderDealDest();
 });
+renderDealDest();
 
 // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu hoặc
 // khi bị chặn bot phải đổi engine (xem get-deal.js), chạy lâu hơn 1 request
