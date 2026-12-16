@@ -57,7 +57,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
         url: website,
         engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox',
         proxy: $('proxy').value.trim() || undefined,
-        allColors: $('all-colors').checked,
+        allColors: $('all-colors')?.checked === true,
         style: _dealAiStyle,
         targets, profileName,
       }),
@@ -770,7 +770,7 @@ async function fetchDeal() {
   $('gallery-diag').hidden = true;
   $('gallery-diag').textContent = '';
   $('debug').textContent = '';
-  const allColors = $('all-colors').checked;
+  const allColors = $('all-colors')?.checked === true;
   setStatus('Đang mở trang bằng ' + engineLabel + (allColors
     ? ' và lấy ảnh lần lượt từng màu (có thể mất vài phút)...'
     : ' và tự bấm ảnh thu nhỏ để gom ảnh sản phẩm...'));

@@ -417,8 +417,8 @@
 }
 #pageDeals .deal-workspace { padding:24px; }
 #pageDeals .deal-url-bar { padding:24px; border-radius:12px; box-shadow:none; }
-/* Hàng 1: link + Lấy deal. Hàng 2: màu · tài khoản · nơi đăng · Đăng nhanh, dàn đều cả chiều ngang. */
-#pageDeals .deal-cmd { display:grid; grid-template-columns:auto minmax(180px,1fr) minmax(200px,1.3fr) auto; gap:20px 16px; align-items:end; }
+/* Hàng 1: link + Lấy deal. Hàng 2: tài khoản · nơi đăng · Đăng nhanh, dàn đều cả chiều ngang. */
+#pageDeals .deal-cmd { display:grid; grid-template-columns:minmax(180px,1fr) minmax(200px,1.3fr) auto; gap:20px 16px; align-items:end; }
 #pageDeals .deal-cmd-url { grid-column:1 / -1; }
 #pageDeals .deal-cmd-account, #pageDeals .deal-cmd-target { margin-left:0; }
 #pageDeals .deal-url-row { display:flex; gap:12px; align-items:stretch; }
@@ -445,9 +445,7 @@
 [data-theme=dark] #pageDeals > .content-library-tabs button[aria-current="page"],
 [data-theme=dark] #pageDeals .deal-mode-toggle:has([data-deal-tab="product"][aria-current], [data-deal-tab="category"][aria-current]) [data-deal-tab="auto"] { color:#93c5fd; }
 @media(max-width:1100px) {
-  #pageDeals .deal-cmd { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
-  #pageDeals .deal-cmd > .deal-cmd-field:not(.deal-cmd-url):not(.deal-cmd-target):not(.deal-cmd-account) { grid-column:1 / -1; align-items:flex-start; }
-  #pageDeals .deal-cmd > .deal-quick-action { grid-column:1 / -1; justify-content:flex-end; }
+  #pageDeals .deal-cmd { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
 }
 @media(max-width:700px) {
   #pageDeals > .content-library-tabs { margin-inline:16px; gap:20px; }
