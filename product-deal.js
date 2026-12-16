@@ -40,8 +40,11 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPostStarting) return;
   const profile = $('post-profile').value;
   const website = $('url').value.trim();
-  if (!profile) $('post-profile').focus();
-  else if (!_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
+  // Tài khoản/nơi đăng nằm trong khung "⚡ Đăng nhanh tới" → mở khung để chọn.
+  if (!profile || !_dealSelectedChannels.length) {
+    $('target-picker')?.setAttribute('open', '');
+    if (!profile) $('post-profile').focus();
+  }
   if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn tài khoản và ít nhất một nơi đăng trước.'); return; }
   let targets;
   try { targets = quickPostTargets(profile, _dealSelectedChannels); }
@@ -227,8 +230,34 @@ Promise.all([
     opt.textContent = p.name || p.key;
     $('post-profile').appendChild(opt);
   }
+  if (profiles.length) restoreDealQuickDest(); // tải tài khoản lỗi → giữ nguyên lựa chọn đã lưu
   updateDealTargetSummary();
 });
+
+// Nhớ tài khoản + nơi đăng nhanh lần trước (theo trình duyệt) để dòng
+// "⚡ Đăng nhanh tới" có sẵn lựa chọn, chỉ cần bấm "Đổi" khi muốn đăng nơi khác.
+const DEAL_QUICK_DEST_KEY = 'xeko-deal-quick-dest';
+let _dealQuickDestRestored = false;
+function restoreDealQuickDest() {
+  _dealQuickDestRestored = true;
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(DEAL_QUICK_DEST_KEY) || 'null'); } catch { saved = null; }
+  const select = $('post-profile');
+  if (!saved || !saved.profile || ![...select.options].some(o => o.value === saved.profile)) return;
+  select.value = saved.profile;
+  const keys = new Set(saved.channels || []);
+  _dealSelectedChannels = buildDealChannelOptions(saved.profile).filter(o => keys.has(dealChannelKey(o)));
+  renderDealChannelList();
+}
+function saveDealQuickDest() {
+  if (!_dealQuickDestRestored) return; // chưa nạp xong danh sách tài khoản → đừng ghi đè lựa chọn cũ
+  try {
+    localStorage.setItem(DEAL_QUICK_DEST_KEY, JSON.stringify({
+      profile: $('post-profile').value,
+      channels: _dealSelectedChannels.map(dealChannelKey),
+    }));
+  } catch {}
+}
 
 // Danh sách kênh có thể tick cho profile đang chọn — cùng độ chi tiết mà
 // khung chat "Đăng bài" hỗ trợ: cả nhóm FB chỉ chọn được theo category (bó
@@ -319,11 +348,17 @@ function updateDealTargetSummary() {
   const profileSelect = $('post-profile');
   const profileName = profileSelect.value ? profileSelect.selectedOptions[0].textContent : '';
   const labels = _dealSelectedChannels.map(c => c.label);
-  let text = profileName ? 'Chọn nơi đăng' : 'Chọn tài khoản trước';
-  if (profileName && labels.length) text = labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', ');
-  summary.title = labels.join(', ');
+  let text = 'chưa chọn';
+  if (profileName) text = profileName + ' · ' + (labels.length
+    ? (labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', '))
+    : 'chưa chọn nơi đăng');
+  const ready = !!profileName && labels.length > 0;
+  summary.title = profileName ? profileName + ' · ' + labels.join(', ') : '';
   summary.textContent = text;
-  $('target-picker')?.classList.toggle('is-empty', !profileName || !labels.length);
+  const change = $('target-change');
+  if (change) change.textContent = ready ? 'Đổi' : 'Chọn';
+  $('target-picker')?.classList.toggle('is-empty', !ready);
+  saveDealQuickDest();
 }
 const targetPicker = $('target-picker');
 if (targetPicker) {
