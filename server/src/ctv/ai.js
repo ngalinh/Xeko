@@ -170,7 +170,7 @@ async function evaluateProfile(snapshot, fetchFn = fetch, { report = () => {}, c
     evidence: recruitmentEvidence, excluded: wholesaleExcluded, reason: wholesaleExcluded
       ? 'Loại do có dấu hiệu nguồn sỉ tuyển CTV/đại lý hoặc người nhận hàng bán lại.'
       : recruitment?.verdict === 'no' ? 'Chưa thấy dấu hiệu tuyển mạng lưới bán hàng trong nội dung đã đọc.' : 'Chưa đủ bằng chứng để loại theo dấu hiệu tuyển mạng lưới bán hàng.' };
-  const eligible = !wholesaleExcluded && !insufficientData && base.type === 'personal' && ai.profileType === 'personal' && ai.sellerUS === 'yes' && ai.confidence >= 0.85 && evidence.length > 0;
+  const eligible = !wholesaleExcluded && base.type === 'personal' && ai.profileType === 'personal' && (brands.length > 0 || salesPostCount > 0);
   return { wholesaleRecruitment, wholesaleFilterVersion: 1, bio, brands, captionAnalysis, type: ai.profileType, sellerUS: ai.sellerUS, confidence: ai.confidence, evidence, eligible, reason: wholesaleExcluded ? wholesaleRecruitment.reason : ai.reason.slice(0,1000), gateReason: wholesaleExcluded ? wholesaleRecruitment.reason : !eligible ? (base.type !== 'personal' ? base.reason : ai.reason) : '', reviewedPostCount: (snapshot.posts || []).length, salesPostCount, insufficientData, reviewedImageCount: imageCount, criteriaVersion: 'us-website-products-v2', provider, model: provider === 'gemini-web' ? 'gemini-web (model đang chọn trong giao diện)' : 'gemini-2.5-flash' };
 }
 module.exports = { evaluateProfile };

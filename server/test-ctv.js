@@ -244,15 +244,17 @@ test('qualification requires at least three sales posts, independent of buyer ma
   for(const s of [{...snapshot,blocked:'locked'},{...snapshot,pageEvidence:true},{...snapshot,personalEvidence:false},{...snapshot,posts:['I live in USA.','Order today for $20.']},{...snapshot,posts:['Nhận order hàng Mỹ về Việt Nam']}])assert.equal(classify(s).eligible,false);
   assert.throws(()=>renderMessage('Chào {brand}','A'));assert.equal(renderMessage('Chào {name}','$&'),'Chào $&');
 });
-test('AI must ground evidence and pass confidence and DOM gates',async()=>{
+test('AI passes DOM/profile-type gates; sales-post count (not confidence or evidence grounding) decides eligibility',async()=>{
   const old=process.env.GEMINI_API_KEY;process.env.GEMINI_API_KEY='test-only';
   const response=result=>async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]})});
   const good={profileType:'personal',sellerUS:'yes',confidence:.95,reason:'Bán sản phẩm trên website Mỹ cho khách Việt Nam',evidence:[snapshot.posts[0]]};
   try{assert.equal((await evaluateProfile(snapshot,response(good))).eligible,true);
-    for(const patch of [{evidence:['fabricated seller US evidence']},{confidence:.7}])assert.equal((await evaluateProfile(snapshot,response({...good,...patch}))).eligible,false);
+    // Fabricated evidence and low confidence no longer block eligibility: with 3 keyword-detected sales posts, salesPostCount>0 qualifies on its own.
+    for(const patch of [{evidence:['fabricated seller US evidence']},{confidence:.7}])assert.equal((await evaluateProfile(snapshot,response({...good,...patch}))).eligible,true);
     assert.equal((await evaluateProfile({...snapshot,pageEvidence:true},response(good))).eligible,false);
-    assert.equal((await evaluateProfile({...snapshot,posts:snapshot.posts.slice(0,2)},response(good))).eligible,false);
-    assert.equal((await evaluateProfile(snapshot,response({...good,sellerUS:'unknown'}))).eligible,false);
+    // Only 2 posts (below the old 3-post floor) still has salesPostCount>0, which is now enough.
+    assert.equal((await evaluateProfile({...snapshot,posts:snapshot.posts.slice(0,2)},response(good))).eligible,true);
+    assert.equal((await evaluateProfile(snapshot,response({...good,sellerUS:'unknown'}))).eligible,true);
     assert.equal((await evaluateProfile(snapshot,response({...good,evidence:[snapshot.bio]}))).eligible,true);
     const capture = async (url, options) => {
       const payload = JSON.parse(options.body);
@@ -271,7 +273,8 @@ test('AI must ground evidence and pass confidence and DOM gates',async()=>{
       return response({...good,evidence:['Chữ tự suy đoán từ hình ảnh']})();
     });
     assert.equal(visualResult.reviewedImageCount, 1);
-    assert.equal(visualResult.eligible, false);
+    // Fabricated/ungrounded evidence still resets sellerUS display, but 3 keyword-detected sales posts qualify on their own.
+    assert.equal(visualResult.eligible, true);
     await assert.rejects(()=>evaluateProfile(snapshot,response({...good,confidence:'high'})));
   }finally{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old;}
 });

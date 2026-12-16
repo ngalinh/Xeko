@@ -8,13 +8,13 @@ test('emoji sale is recognized without treating a brand alone as a sales post', 
   assert.equal(isSalesPost('QUẦN ÁO TOMMY, CK authentic 100%'), false);
 });
 
-test('CK aliases and analysis survive insufficient sales data', async t => {
+test('CK aliases and analysis survive insufficient sales data, and a found brand alone now qualifies', async t => {
   const posts = ['QUẦN ÁO TOMMY, CK authentic 100%\nShort C.K mẫu hiếm mới s🅰️le cạn đáy ạ'];
   const m = mock(t, [candidate(JSON.stringify({...good, brands: ['Calvin Klein', 'InventedBrand'], evidence: [posts[0]]}))]);
   const result = await evaluateProfile({...snapshot, posts}, m.fetch);
   assert.deepEqual(result.brands, ['Calvin Klein']);
   assert.equal(result.salesPostCount, 1);
-  assert.equal(result.eligible, false);
+  assert.equal(result.eligible, true);
   assert.equal(result.captionAnalysis, good.captionAnalysis);
 });
 
@@ -128,31 +128,34 @@ test('HTTP errors are not treated as malformed assessment', async t => {
   await assert.rejects(evaluateProfile(snapshot, async () => { calls++; return { ok: false, status: 429 }; }), /HTTP 429/);
   assert.equal(calls, 1);
 });
-test('recovered response still requires grounded evidence', async t => {
+test('recovered response with a found brand is eligible even with fabricated seller evidence', async t => {
   const m = mock(t, [candidate(''), candidate(JSON.stringify({ ...good, evidence: ['fabricated product evidence'] }))]);
-  assert.equal((await evaluateProfile(snapshot, m.fetch)).eligible, false);
+  assert.equal((await evaluateProfile(snapshot, m.fetch)).eligible, true);
 });
 
 for (const sellerUS of ['yes', 'no']) {
   for (const posts of [[], snapshot.posts.slice(0,2), ['Một ngày vui']]) {
+    // Fewer than 3 sales posts still marks sellerUS/confidence 'Chưa đủ dữ liệu', but a brand
+    // found within those posts (here: the nike.com mention in the first 2) now qualifies on its own.
+    const expectEligible = posts.length === 2;
     test(`insufficient posts override confident ${sellerUS} assessment (${posts.length})`, async t => {
       const m = mock(t, [candidate(JSON.stringify({ ...good, sellerUS, confidence: 1 }))]);
       const result = await evaluateProfile({ ...snapshot, posts }, m.fetch);
       assert.equal(result.sellerUS, 'unknown');
       assert.equal(result.confidence, null);
-      assert.equal(result.eligible, false);
+      assert.equal(result.eligible, expectEligible);
       assert.equal(result.insufficientData, true);
       assert.equal(result.reviewedPostCount, posts.length);
       assert.match(result.reason, /Chưa đủ dữ liệu/);
     });
   }
 }
-test('ungrounded negative result is unknown even with enough posts', async t => {
+test('ungrounded negative result is unknown, but a found brand still qualifies even with enough posts', async t => {
   const m = mock(t, [candidate(JSON.stringify({ ...good, sellerUS: 'no', confidence: 1, evidence: ['invented statement'] }))]);
   const result = await evaluateProfile(snapshot, m.fetch);
   assert.equal(result.sellerUS, 'unknown');
   assert.equal(result.confidence, null);
-  assert.equal(result.eligible, false);
+  assert.equal(result.eligible, true);
 });
 
  test('empty collection never calls Gemini or infers a result from bio alone', async () => {

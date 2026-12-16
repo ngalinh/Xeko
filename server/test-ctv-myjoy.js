@@ -119,10 +119,10 @@ const answer = {profileType:'personal',sellerUS:'unknown',confidence:0.4,sellerE
   {index:2,brands:[],salesSignal:false,salesEvidence:[]},
   {index:3,brands:[{name:'Hermès',evidence:'Hermès'}],salesSignal:true,salesEvidence:['có sẵn']},
 ]};
-test('grounded AI aliases highlight original UTF-16 text without making recipients eligible when sellerUS is unknown', () => {
+test('grounded AI aliases highlight original UTF-16 text, and found brands make the profile eligible even when sellerUS is unknown', () => {
   const result = parseReview(JSON.stringify(answer),evaluateCaptions(snapshot),'chat-model');
   assert.deepEqual(result.brands,['Calvin Klein','Hermès']);
-  assert.equal(result.salesPostCount,2); assert.equal(result.sellerUS,'unknown'); assert.equal(result.eligible,false);
+  assert.equal(result.salesPostCount,2); assert.equal(result.sellerUS,'unknown'); assert.equal(result.eligible,true);
   assert.equal(result.manualOnly,true); assert.equal(result.captionReviews[1].spans.length,0);
   for (const row of [result.bioReview,...result.captionReviews]) for (const span of row.spans) assert.equal(row.text.slice(span.start,span.end),span.text);
   assert.equal(result.captionReviews[0].spans[0].text,'C.K');
@@ -134,10 +134,11 @@ test('MyJoy can decide sellerUS: high confidence yes with grounded evidence make
   assert.match(result.reason,/Nguồn hàng Mỹ: Có/);
   assert.ok(result.bioReview.spans.some(s => s.kind === 'retailer' && s.text === 'Shop thời trang'));
 });
-test('low confidence or a non-personal profile keeps sellerUS=yes from auto-qualifying', () => {
+test('a non-personal profile keeps brands/sales posts from auto-qualifying, even with confident sellerUS=yes', () => {
   const base = evaluateCaptions(snapshot);
+  // Confidence no longer gates eligibility: a brand found in captions (here: Calvin Klein/Hermès from `answer`) qualifies on its own.
   const lowConfidence = {...answer, sellerUS:'yes', confidence:0.6, sellerEvidence:[{index:3,quote:'Hermès'}]};
-  assert.equal(parseReview(JSON.stringify(lowConfidence),base,'chat-model').eligible,false);
+  assert.equal(parseReview(JSON.stringify(lowConfidence),base,'chat-model').eligible,true);
   const pageBase = evaluateCaptions({...snapshot, personalEvidence:false, pageEvidence:true});
   const confident = {...answer, sellerUS:'yes', confidence:0.9, sellerEvidence:[{index:3,quote:'Hermès'}]};
   assert.equal(parseReview(JSON.stringify(confident),pageBase,'chat-model').eligible,false);

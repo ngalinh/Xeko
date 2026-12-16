@@ -196,7 +196,7 @@ function parseReview(raw, base, backendId) {
       : recruitment?.verdict === 'no' ? 'Chưa thấy dấu hiệu tuyển mạng lưới bán hàng trong nội dung đã đọc.'
       : 'Chưa đủ bằng chứng để loại theo dấu hiệu tuyển mạng lưới bán hàng.' };
   const eligible = !wholesaleExcluded && base.type === 'personal' && value.profileType === 'personal'
-    && value.sellerUS === 'yes' && value.confidence >= 0.85 && value.sellerEvidence.length > 0;
+    && (brands.length > 0 || salesPostCount > 0);
   const sellerLine = value.sellerUS === 'yes' ? `Nguồn hàng Mỹ: Có (độ tin cậy ${Math.round(value.confidence * 100)}%).`
     : value.sellerUS === 'no' ? 'Nguồn hàng Mỹ: Không.' : 'Nguồn hàng Mỹ: Chưa đủ bằng chứng.';
   const reason = wholesaleExcluded ? wholesaleRecruitment.reason
