@@ -115,6 +115,9 @@
 .deal-workspace .deal-engine-group { margin:18px 0 0; padding:18px 0 0; border:0; border-top:1px dashed var(--deal-line); min-width:0; }
 .deal-workspace .deal-engine-group > legend.deal-setting-label { float:left; width:100%; margin:0 0 6px; padding:0; }
 .deal-workspace .deal-engine-group .engine-options { clear:both; margin-top:0; }
+.deal-workspace .deal-engine-group .engine-options { gap:8px; }
+.deal-workspace .deal-engine-group .engine-options label { height:40px; box-sizing:border-box; padding:0 14px; font-size:14px; line-height:1; border-radius:10px; }
+.deal-workspace .deal-engine-group .engine-options input { width:15px; height:15px; margin:0; accent-color:var(--xk-primary, #2563EB); }
 .deal-workspace .deal-engine-group .engine-options label { border:1px solid transparent; transition:border-color .15s, background .15s; }
 .deal-workspace .deal-engine-group .engine-options label:has(input:checked) { border-color:var(--xk-primary, #2563EB); background:var(--xk-primary-soft-2, rgba(37,99,235,.10)); color:var(--xk-primary, #2563EB); font-weight:600; }
 @media (max-width:900px) { .deal-workspace .deal-proxy-grid { grid-template-columns:1fr; } }
@@ -622,4 +625,85 @@
 @media(max-width:600px) {
   .deal-workspace .deal-activity-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .deal-workspace .deal-activity-filters button { width:100%; text-align:center; }
+}
+
+/* ===== Kết quả lấy deal: thông tin + ảnh (làm lại) ===== */
+.deal-workspace .deal-product-info { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:stretch; }
+.deal-workspace .deal-product-info > .field-label { margin:0; font-size:12px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; color:var(--deal-muted); }
+.deal-workspace .deal-product-info > .field-label input { display:block; width:100%; box-sizing:border-box; height:46px; margin-top:6px; font-size:16px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--deal-text); }
+.deal-workspace .deal-product-info > .deal-price-card { display:flex; flex-wrap:wrap; align-items:center; gap:14px 28px; margin:0; padding:14px 20px; background:var(--deal-soft); border:1px solid var(--deal-line); border-radius:14px; max-width:none; }
+.deal-workspace .deal-price-card .deal-price-grid { align-items:center; gap:10px 24px; }
+.deal-workspace .deal-price-card .deal-price-grid > div { align-items:center; gap:8px; }
+.deal-workspace .deal-price-card .price { margin:0; line-height:1.1; }
+.deal-workspace .deal-price-main .price { font-size:26px; color:var(--deal-text); }
+.deal-workspace .price-section [data-deal-id=discount] { margin:0; padding:3px 10px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-size:14px; font-weight:800; }
+.deal-workspace .price-section [data-deal-id=discount]:empty, .deal-workspace .price-section [data-deal-id=discount]:is(:not(:empty)):where([data-empty]) { display:none; }
+.deal-workspace .deal-price-card .deal-original-price { font-size:16px; }
+.deal-workspace .deal-price-card .deal-rate-row { align-items:center; gap:10px 24px; margin-left:auto; padding-left:24px; border-left:1px solid var(--deal-line); }
+.deal-workspace .deal-price-card .deal-rate-row > .field-label { align-items:center; gap:8px; font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--deal-muted); }
+.deal-workspace .deal-price-card .deal-rate-row input { width:220px; height:40px; box-sizing:border-box; margin:0; background:var(--deal-bg); font-size:14px; text-transform:none; letter-spacing:0; }
+.deal-workspace .deal-price-card [data-deal-id=price-vnd] { font-size:20px; color:var(--xk-primary, #2563EB); text-transform:none; letter-spacing:0; }
+@media (max-width:900px) { .deal-workspace .deal-price-card .deal-rate-row { margin-left:0; padding-left:0; border-left:0; } }
+
+.deal-workspace .images-section { margin-top:28px; }
+.deal-workspace .images-title { font-size:15px; font-weight:700; }
+.deal-workspace [data-deal-id=images-status] { margin:4px 0 0; font-size:13px; color:var(--deal-muted); }
+.deal-workspace [data-deal-id=images-status]:empty { display:none; }
+.deal-workspace .images-select-pill { height:36px; box-sizing:border-box; padding:0 14px 0 10px; font-size:13px; font-weight:600; color:var(--deal-text); }
+.deal-workspace .images-select-pill [data-deal-id=images-select-all] { width:16px; height:16px; accent-color:var(--xk-primary, #2563EB); }
+.deal-workspace .images-toolbar [data-deal-id=images-download-all] { height:36px; box-sizing:border-box; padding:0 16px; font-size:13px; font-weight:600; }
+.deal-workspace .product-images.single-group .deal-color-header { display:none; }
+.deal-workspace .product-images { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; }
+.deal-workspace .product-images.has-color-groups { margin-top:16px; }
+.deal-workspace .deal-color-group .product-images { margin-top:12px; }
+
+.deal-workspace .deal-image { padding:0; overflow:hidden; background:#fff; border:1px solid var(--deal-line); border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+.deal-workspace .deal-image:has(input:checked) { background:#fff; border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 1px var(--xk-primary, #2563EB); }
+.deal-workspace .deal-image label { position:absolute; top:8px; left:8px; z-index:2; display:flex; align-items:center; justify-content:center; width:28px; height:28px; margin:0; background:rgba(255,255,255,.92); border-radius:8px; box-shadow:0 1px 3px rgba(15,23,42,.18); cursor:pointer; }
+.deal-workspace .deal-image label input { width:16px; height:16px; margin:0; cursor:pointer; accent-color:var(--xk-primary, #2563EB); }
+.deal-workspace .deal-image > a { display:block; font-size:12px; color:var(--deal-muted); }
+.deal-workspace .deal-image img { display:block; width:100%; height:auto; aspect-ratio:3/4; margin:0; object-fit:contain; background:#fff; border-radius:0; }
+.deal-workspace .deal-image:not(:has(input:checked)) img { opacity:.4; filter:grayscale(.4); }
+.deal-workspace .deal-image .dl-icon-btn { right:8px; bottom:8px; width:32px; height:32px; border-radius:8px; background:rgba(255,255,255,.95); box-shadow:0 1px 3px rgba(15,23,42,.18); }
+.deal-workspace .deal-image > .status { position:absolute; left:8px; right:48px; bottom:8px; margin:0; padding:4px 8px; border-radius:6px; background:rgba(255,255,255,.95); font-size:11px; line-height:1.35; }
+.deal-workspace .deal-image > .status:empty { display:none; }
+@media(max-width:600px) { .deal-workspace .product-images { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .deal-workspace .deal-image img { height:auto; } }
+@media (max-width:600px) { .deal-workspace .deal-price-card .deal-rate-row, .deal-workspace .deal-price-card .deal-rate-row > label { width:100%; } .deal-workspace .deal-price-card .deal-rate-row input { flex:1; width:auto; min-width:0; } }
+
+/* Khối giá đồng đều: nhãn trên, giá dưới, cùng cỡ chữ; các cột rộng đều. */
+.deal-workspace .deal-product-info > .deal-price-card { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:stretch; gap:16px 0; padding:16px 0; }
+.deal-workspace .deal-price-card .price-section { width:auto; }
+.deal-workspace .deal-price-card .deal-price-grid,
+.deal-workspace .deal-price-card .deal-rate-row { display:grid; gap:0; margin:0; height:100%; }
+.deal-workspace .deal-price-card .deal-price-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); padding-left:0; border-left:1px solid var(--deal-line); }
+.deal-workspace .deal-price-card .deal-price-grid > div,
+.deal-workspace .deal-price-card .deal-rate-row > .field-label { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; min-width:0; margin:0; padding:0 20px; }
+.deal-workspace .deal-price-card .deal-price-grid > div + div,
+.deal-workspace .deal-price-card .deal-rate-row > .field-label + .field-label { border-left:1px solid var(--deal-line); }
+.deal-workspace .deal-price-card .field-label { font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--deal-muted); line-height:1.3; }
+.deal-workspace .deal-price-card .price,
+.deal-workspace .deal-price-main .price,
+.deal-workspace .deal-price-card .deal-original-price,
+.deal-workspace .deal-price-card [data-deal-id=price-vnd],
+.deal-workspace .price-section [data-deal-id=discount] { display:flex; align-items:center; height:36px; margin:0; padding:0; background:none; border-radius:0; font-size:20px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; text-transform:none; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.deal-workspace .deal-price-main .price { color:var(--deal-text); }
+.deal-workspace .price-section [data-deal-id=discount] { color:#dc2626; }
+.deal-workspace .deal-price-card .deal-original-price { color:var(--deal-muted); text-decoration:line-through; }
+.deal-workspace .deal-price-card [data-deal-id=price-vnd] { color:var(--xk-primary, #2563EB); }
+.deal-workspace .deal-price-card .deal-rate-row input { width:100%; height:36px; }
+.deal-workspace .price-section.no-price .price { font-size:15px; font-weight:600; }
+@media (max-width:900px) {
+  .deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:minmax(0,1fr); }
+  .deal-workspace .deal-price-card .deal-rate-row { border-left:0; border-top:1px solid var(--deal-line); padding-top:16px; }
+}
+@media (max-width:600px) {
+  .deal-workspace .deal-price-card .deal-price-grid > div, .deal-workspace .deal-price-card .deal-rate-row > .field-label { padding:0 12px; }
+  .deal-workspace .deal-price-card .price, .deal-workspace .deal-price-main .price, .deal-workspace .deal-price-card .deal-original-price, .deal-workspace .deal-price-card [data-deal-id=price-vnd], .deal-workspace .price-section [data-deal-id=discount] { font-size:17px; }
+  .deal-workspace .deal-price-card .deal-rate-row, .deal-workspace .deal-price-card .deal-rate-row > label { width:auto; }
+}
+.deal-workspace .deal-price-card .deal-price-grid, .deal-workspace .deal-price-card .deal-rate-row { align-items:start; }
+@media (max-width:600px) {
+  .deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1fr); gap:14px 0; }
+  .deal-workspace .deal-price-card .deal-rate-row > .field-label + .field-label { border-left:0; }
 }
