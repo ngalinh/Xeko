@@ -4663,9 +4663,14 @@
     <div class="deal-cmd">
       <div class="deal-cmd-field deal-cmd-url">
         <label class="deal-cmd-label" for="deal-shared-url">Link sản phẩm / danh mục</label>
+        <div class="deal-url-row">
         <div class="deal-url-input">
           <svg class="deal-url-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           <input type="text" id="deal-shared-url" data-category="url" data-deal-id="url" placeholder="Dán link sản phẩm hoặc link trang danh mục/sale...">
+        </div>
+        <div class="deal-url-actions deal-get-action" data-deal-panel="auto product category">
+          <button type="button" class="deal-get-btn" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
+        </div>
         </div>
       </div>
       <div class="deal-cmd-field" data-deal-panel="auto product">
@@ -4689,8 +4694,7 @@
           </div>
         </details>
       </div>
-      <div class="deal-url-actions" data-deal-panel="auto product category">
-        <button type="button" class="deal-btn-secondary" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
+      <div class="deal-url-actions deal-quick-action" data-deal-panel="auto product category">
         <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
@@ -4709,7 +4713,7 @@
   </div>
   <div class="deal-empty" data-deal-panel="auto">
     <p class="deal-empty-title">Chưa có deal nào</p>
-    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc chọn nơi ở <strong>Đăng nhanh tới</strong> rồi bấm <strong>Đăng nhanh</strong>: ảnh, caption và đăng bài đều tự động (1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
+    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc chọn <strong>Tài khoản</strong> và <strong>Nơi đăng</strong> rồi bấm <strong>Đăng nhanh</strong>: ảnh, caption và đăng bài đều tự động (1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp.</p></header>
