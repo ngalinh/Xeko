@@ -3599,11 +3599,11 @@
     .ch-seg button.active { background:#fff; color:#1E3A8A; box-shadow:0 1px 4px rgba(37,99,235,0.15); }
     .ch-count { font-size:11px; font-weight:700; padding:0 6px; border-radius:99px; background:#e2e8f0; color:#64748b; line-height:17px; }
     .ch-seg button.active .ch-count { background:#DBEAFE; color:#1E3A8A; }
-    .ch-search { flex:1; min-width:180px; max-width:340px; margin-left:auto; position:relative; }
+    .ch-search { flex:1; min-width:180px; max-width:340px; position:relative; }
     .ch-search .xi { position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:#94a3b8; pointer-events:none; }
     .ch-search input { width:100%; box-sizing:border-box; padding:7px 10px 7px 30px; border:1px solid #e2e8f0; border-radius:9px; font-size:13px; background:#fff; outline:none; }
     .ch-search input:focus { border-color:#93C5FD; box-shadow:0 0 0 3px rgba(59,130,246,0.12); }
-    .ch-actions { display:flex; gap:6px; flex-shrink:0; }
+    .ch-actions { display:flex; gap:6px; flex-shrink:0; margin-left:auto; }
     .ch-btn { display:inline-flex; align-items:center; gap:5px; padding:7px 12px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .ch-btn .xi { width:14px; height:14px; }
     .ch-btn-ghost { background:#fff; color:#16a34a; border:1px solid #bbf7d0; }
@@ -3666,6 +3666,12 @@
     .ch-prow:hover { background:#f1f5f9; }
     .ch-prow.active { background:#fff; box-shadow:0 1px 4px rgba(37,99,235,.12); outline:1.5px solid #BFDBFE; }
     .ch-prow .ch-prof-name { flex:1; min-width:0; }
+    .ch-avatar-all { background:#DBEAFE; color:#1E3A8A; border-radius:8px; }
+    .ch-avatar-all .xi { width:15px; height:15px; }
+    .ch-side-label { padding:12px 10px 4px; font-size:11px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.3px; }
+    .ch-side-label span { font-weight:500; margin-left:2px; }
+    .ch-md-detail #chPanelGroups .ch-filterbar { padding:10px 0; }
+    .ch-md-detail #groupsTable th:first-child, .ch-md-detail #groupsTable td:first-child { padding-left:2px; }
     .ch-pcount { font-size:11px; font-weight:700; color:#64748b; background:#eef2f7; border-radius:99px; padding:1px 8px; flex-shrink:0; }
     .ch-pcount.none { background:#FEF3C7; color:#b45309; font-weight:600; }
     .ch-md-detail { min-width:0; padding:4px 20px 16px; }
@@ -3703,6 +3709,8 @@
       .ch-md { grid-template-columns:1fr; }
       .ch-md-side { display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; max-height:none; border-right:none; border-bottom:1px solid #eef2f7; padding:8px; }
       .ch-prow { width:auto; flex-shrink:0; margin:0; }
+      #profileChannelGrid { display:contents; }
+      .ch-side-label { display:none; }
       .ch-md-detail { padding:4px 12px 12px; }
       .ch-dh-zalo { margin-left:0; width:100%; }
       .ch-dh-zalo .ch-zalo-select { flex:1; width:auto; }
@@ -4154,7 +4162,7 @@
             <svg class="g-arrow xi"><use href="#ic-back"/></svg>
           </summary>
           <div class="guide-body">
-            <p>Trang này có 3 tab: <strong>Tài khoản</strong>, <strong>Kênh</strong> và <strong>Logs</strong>.</p>
+            <p>Trang này có 3 tab: <strong>Tài khoản</strong>, <strong>Kênh đăng bài</strong> và <strong>Logs</strong>.</p>
 
             <h4>👤 Thêm tài khoản mới</h4>
             <p>Ở tab <strong>Tài khoản</strong>, bấm <strong>+ Thêm tài khoản</strong> rồi điền:</p>
@@ -4175,15 +4183,15 @@
               <li>Bấm <strong>Test IP</strong> để kiểm tra proxy còn hoạt động không.</li>
             </ul>
 
-            <h4>⚙️ Kênh → Gán kênh</h4>
+            <h4>⚙️ Kênh đăng bài → gán kênh cho profile</h4>
             <p>Chọn những kênh (group / page) mà <strong>mỗi profile được phép đăng</strong>. Đây chính là danh sách kênh sẽ hiện ra khi bạn đăng bài bằng tài khoản đó. Chọn profile ở cột trái, rồi bật công tắc của từng phân loại để gán cả nhóm; bấm vào tên phân loại (hoặc mũi tên ⌄) nếu chỉ muốn gán vài group lẻ.</p>
 
-            <h4>🌍 Kênh → Danh sách group</h4>
-            <p>Quản lý toàn bộ group Facebook / Zalo:</p>
+            <h4>🌍 Kênh đăng bài → Tất cả group</h4>
+            <p>Bấm <strong>Tất cả group</strong> ở đầu cột trái để quản lý toàn bộ group Facebook / Zalo:</p>
             <ul>
               <li>Bấm <strong>+ Thêm group</strong> để nhập <strong>tên hiển thị</strong>, <strong>ID</strong> và <strong>phân loại</strong>.</li>
               <li>Lọc theo nền tảng (Tất cả / Facebook / Zalo) và theo <strong>phân loại</strong>.</li>
-              <li>Bấm <strong>Đồng bộ</strong> (cạnh nút Thêm group) để tự lấy danh sách group từ máy local về.</li>
+              <li>Bấm <strong>Đồng bộ</strong> (góc trên bên phải) để tự lấy danh sách group từ máy local về.</li>
             </ul>
             <div class="guide-tip">💡 <strong>Phân loại</strong> group giúp khi đăng bài bạn tick một phân loại là đăng vào cả nhóm group đó cùng lúc.</div>
 
@@ -4489,7 +4497,7 @@
       <!-- Tab navigation -->
       <div class="acc-tab-bar" style="display:flex; gap:8px; margin-bottom:20px; border-bottom:2px solid #eee; padding-bottom:12px; flex-wrap:wrap;">
         <button onclick="switchAccountTab('profiles')" class="acc-tab active" id="tabProfiles"><svg class="xi"><use href="#ic-clipboard"/></svg> Tài khoản</button>
-        <button onclick="switchAccountTab('channels')" class="acc-tab" id="tabChannels"><svg class="xi"><use href="#ic-settings"/></svg> Kênh</button>
+        <button onclick="switchAccountTab('channels')" class="acc-tab" id="tabChannels"><svg class="xi"><use href="#ic-settings"/></svg> Kênh đăng bài</button>
         <button onclick="switchAccountTab('logs')" class="acc-tab" id="tabLogs"><svg class="xi"><use href="#ic-scroll"/></svg> Logs</button>
       </div>
 
@@ -4561,23 +4569,14 @@
         </div>
       </div><!-- end panelProfiles -->
 
-      <!-- Tab: Kênh (gán kênh + danh sách group) -->
+      <!-- Tab: Kênh đăng bài (danh sách group + gán kênh cho profile) -->
       <div id="panelChannels" style="display:none;">
-        <!-- Toolbar chung: sub-tab + tìm kiếm + hành động theo ngữ cảnh -->
         <div class="ch-toolbar">
-          <div class="ch-seg">
-            <button id="chSubTabAssign" class="active" onclick="switchChannelSubTab('assign')">
-              <svg class="xi"><use href="#ic-settings"/></svg>Gán kênh <span class="ch-count" id="chCountAssign">0</span>
-            </button>
-            <button id="chSubTabGroups" onclick="switchChannelSubTab('groups')">
-              <svg class="xi"><use href="#ic-globe"/></svg>Danh sách group <span class="ch-count" id="chCountGroups">0</span>
-            </button>
-          </div>
           <div class="ch-search">
             <svg class="xi"><use href="#ic-search"/></svg>
             <input id="chSearch" type="text" placeholder="Tìm profile..." oninput="onChannelSearch(this.value)">
           </div>
-          <div id="chActionsGroups" class="ch-actions" style="display:none;">
+          <div class="ch-actions">
             <button id="syncChannelsBtn" class="ch-btn ch-btn-ghost" onclick="syncChannelsFromLocal()" title="Đồng bộ danh sách group từ máy local">
               <svg class="xi"><use href="#ic-refresh"/></svg><span class="ch-btn-label">Đồng bộ</span>
             </button>
@@ -4586,19 +4585,26 @@
             </button>
           </div>
         </div>
-
-        <!-- Sub: Gán kênh -->
-        <div id="chPanelAssign">
-          <div id="profileChannelError" style="display:none; color:#b91c1c; font-size:13px; margin-bottom:10px; padding:8px 12px; background:#fee2e2; border-radius:8px;"></div>
-          <div class="ch-card ch-md">
-            <div class="ch-md-side" id="profileChannelGrid"></div>
-            <div class="ch-md-detail" id="profileChannelDetail"></div>
+        <div id="profileChannelError" style="display:none; color:#b91c1c; font-size:13px; margin-bottom:10px; padding:8px 12px; background:#fee2e2; border-radius:8px;"></div>
+        <div class="ch-card ch-md">
+          <div class="ch-md-side">
+            <button id="chAllGroupsBtn" class="ch-prow ch-prow-all" onclick="switchChannelSubTab('groups')">
+              <div class="ch-avatar ch-avatar-all"><svg class="xi"><use href="#ic-globe"/></svg></div>
+              <div class="ch-prof-name">Tất cả group</div>
+              <span class="ch-pcount" id="chCountGroups">0</span>
+            </button>
+            <div class="ch-side-label">Profile <span id="chCountAssign">0</span></div>
+            <div id="profileChannelGrid"></div>
           </div>
-        </div>
-
-        <!-- Sub: Danh sách group -->
-        <div id="chPanelGroups" style="display:none;">
-          <div class="ch-card">
+          <div class="ch-md-detail">
+            <!-- Chi tiết 1 profile: công tắc theo phân loại -->
+            <div id="chPanelAssign"><div id="profileChannelDetail"></div></div>
+            <!-- Danh sách group -->
+            <div id="chPanelGroups" style="display:none;">
+              <div class="ch-dh">
+                <div class="ch-avatar ch-avatar-all"><svg class="xi"><use href="#ic-globe"/></svg></div>
+                <div><div class="ch-dh-name">Tất cả group</div><div class="ch-dh-sub">Quản lý group / page / Zalo dùng để đăng bài</div></div>
+              </div>
             <div class="ch-filterbar">
               <div class="ch-pills group-filter-tabs">
                 <button class="group-filter-tab active" data-filter="all" onclick="setGroupFilter('all')">Tất cả <span id="grpCntAll">0</span></button>
@@ -4613,10 +4619,10 @@
               <table id="groupsTable" class="ch-table">
                 <colgroup>
                   <col>
-                  <col style="width:190px;">
-                  <col style="width:200px;">
-                  <col style="width:110px;">
-                  <col style="width:84px;">
+                  <col style="width:160px;">
+                  <col style="width:170px;">
+                  <col style="width:90px;">
+                  <col style="width:72px;">
                 </colgroup>
                 <thead>
                   <tr>
@@ -4630,6 +4636,7 @@
                 <tbody id="groupsTableBody"></tbody>
               </table>
               <p id="noGroupsMsg" class="ch-empty">Chưa có group nào. Bấm "+ Thêm group" để bắt đầu.</p>
+            </div>
             </div>
           </div>
         </div>
@@ -10282,18 +10289,17 @@
     let channelSearchQuery = { assign: '', groups: '' };
     function switchChannelSubTab(sub) {
       currentChannelSub = sub;
-      ['assign','groups'].forEach(s => {
-        const cap = s.charAt(0).toUpperCase() + s.slice(1);
-        const p = document.getElementById('chPanel' + cap);
-        const b = document.getElementById('chSubTab' + cap);
-        if (p) p.style.display = s === sub ? '' : 'none';
-        if (b) b.classList.toggle('active', s === sub);
-      });
-      const actions = document.getElementById('chActionsGroups');
-      if (actions) actions.style.display = sub === 'groups' ? '' : 'none';
+      const pa = document.getElementById('chPanelAssign');
+      const pg = document.getElementById('chPanelGroups');
+      if (pa) pa.style.display = sub === 'assign' ? '' : 'none';
+      if (pg) pg.style.display = sub === 'groups' ? '' : 'none';
+      const allBtn = document.getElementById('chAllGroupsBtn');
+      if (allBtn) allBtn.classList.toggle('active', sub === 'groups');
+      document.querySelectorAll('#profileChannelGrid .ch-prow').forEach(b =>
+        b.classList.toggle('active', sub === 'assign' && b.dataset.key === selectedChannelProfile));
       const input = document.getElementById('chSearch');
       if (input) {
-        input.placeholder = sub === 'groups' ? 'Tìm theo tên, ID, phân loại...' : 'Tìm profile...';
+        input.placeholder = sub === 'groups' ? 'Tìm group theo tên, ID, phân loại...' : 'Tìm profile...';
         input.value = channelSearchQuery[sub] || '';
       }
     }
@@ -11618,6 +11624,7 @@
     function selectChannelProfile(key) {
       selectedChannelProfile = key;
       renderProfileGrid();
+      switchChannelSubTab('assign');
     }
 
     function renderProfileGrid() {
@@ -11639,15 +11646,16 @@
       side.innerHTML = list.length ? list.map(p => {
         const n = profileAssignCount(p.key);
         return `
-          <button class="ch-prow ${p.key === selectedChannelProfile ? 'active' : ''}" onclick="selectChannelProfile('${escapeHtml(p.key)}')">
+          <button class="ch-prow ${currentChannelSub === 'assign' && p.key === selectedChannelProfile ? 'active' : ''}" data-key="${escapeHtml(p.key)}" onclick="selectChannelProfile('${escapeHtml(p.key)}')">
             <div class="ch-avatar" style="background:${profileAvatarColor(p.name)};">${escapeHtml((p.name || '?')[0].toUpperCase())}</div>
             <div class="ch-prof-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
             <span class="ch-pcount ${n ? '' : 'none'}">${n || 'Chưa gán'}</span>
           </button>`;
       }).join('') : '<p class="ch-empty">Không có profile nào khớp.</p>';
       // Mobile: danh sách profile cuộn ngang → đưa profile đang chọn vào tầm nhìn.
+      const scroller = side.parentElement;
       const act = side.querySelector('.ch-prow.active');
-      if (act && side.scrollWidth > side.clientWidth) side.scrollLeft = act.offsetLeft - 8;
+      if (act && scroller && scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = act.offsetLeft - scroller.offsetLeft - 8;
       renderChannelDetail();
     }
 
