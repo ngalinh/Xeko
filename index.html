@@ -3621,39 +3621,6 @@
     .ch-select { width:auto; max-width:220px; padding:5px 8px; border-radius:7px; border:1px solid #e2e8f0; font-size:12px; background:#fff; color:#555; }
     .ch-empty { font-size:13px; color:#94a3b8; margin:0; padding:22px; text-align:center; }
 
-    /* Gán kênh: dạng danh sách */
-    .ch-assign-head, .ch-row-main { display:grid; grid-template-columns:minmax(160px,1.1fr) minmax(150px,0.9fr) 2fr 96px; align-items:center; gap:12px; }
-    .ch-assign-head { padding:7px 14px; font-size:11px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.3px; background:#fafbfd; border-bottom:1px solid #f1f5f9; }
-    .ch-row { border-bottom:1px solid #f1f5f9; }
-    .ch-row:last-child { border-bottom:none; }
-    .ch-row:hover { background:#fafcff; }
-    .ch-row-main { padding:8px 14px; }
-    .ch-prof { display:flex; align-items:center; gap:9px; min-width:0; }
-    .ch-avatar { width:28px; height:28px; border-radius:99px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
-    .ch-prof-name { font-size:13px; font-weight:600; color:#1e1e2e; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .ch-zalo-select { width:100%; min-width:0; padding:4px 6px; border:1px solid #e2e8f0; border-radius:7px; font-size:12px; background:#fff; color:#475569; cursor:pointer; }
-    .ch-zalo-select.is-empty { color:#94a3b8; }
-    .ch-sum { display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0; background:none; border:none; padding:0; cursor:pointer; text-align:left; font:inherit; }
-    .ch-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
-    .ch-badge .xi, .ch-badge img { width:11px; height:11px; flex-shrink:0; }
-    .ch-b-fb { background:#EFF6FF; color:#1877f2; border-color:#BFDBFE; }
-    .ch-b-page { background:#faf5ff; color:#7c3aed; border-color:#e9d5ff; }
-    .ch-b-zalo { background:#e0f2fe; color:#0369a1; border-color:#BAE6FD; }
-    .ch-b-ig { background:#f5e6fb; color:#833AB4; border-color:#d9b3ec; }
-    .ch-b-none { background:#FFFBEB; color:#b45309; border-color:#FDE68A; font-weight:500; }
-    .ch-caret { font-size:10px; color:#94a3b8; margin-left:2px; transition:transform .15s; }
-    .ch-row.open .ch-caret { transform:rotate(180deg); }
-    .ch-assign-btn { justify-self:end; display:inline-flex; align-items:center; gap:4px; padding:5px 10px; background:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
-    .ch-assign-btn:hover { background:#DBEAFE; }
-    .ch-assign-btn .xi { width:12px; height:12px; }
-    .ch-detail { padding:2px 14px 12px 51px; display:flex; flex-direction:column; gap:6px; }
-    .ch-detail-line { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
-    .ch-detail-label { font-size:10px; font-weight:700; min-width:34px; text-transform:uppercase; }
-    .ch-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 4px 3px 9px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; max-width:260px; }
-    .ch-chip > span { overflow:hidden; text-overflow:ellipsis; }
-    .ch-chip button { width:15px; height:15px; border-radius:99px; border:none; background:rgba(0,0,0,0.07); color:inherit; cursor:pointer; font-size:11px; display:inline-flex; align-items:center; justify-content:center; padding:0; line-height:1; flex-shrink:0; }
-    .ch-chip button:hover { background:rgba(220,38,38,0.15); color:#b91c1c; }
-
     /* Danh sách group: bảng gọn */
     .ch-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px; }
     .ch-table th { text-align:left; padding:7px 12px; font-size:11px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.3px; background:#fafbfd; border-bottom:1px solid #f1f5f9; }
@@ -3679,25 +3646,70 @@
     [data-theme="dark"] .ch-seg, [data-theme="dark"] .ch-pills { background:#1e1e3a; }
     [data-theme="dark"] .ch-seg button.active, [data-theme="dark"] .ch-pills button.active { background:#2a2a4a; color:#BFDBFE; }
     [data-theme="dark"] .ch-card { background:#1a1a33; border-color:#2a2a4a; }
-    [data-theme="dark"] .ch-assign-head, [data-theme="dark"] .ch-table th { background:#202040; border-color:#2a2a4a; }
-    [data-theme="dark"] .ch-row, [data-theme="dark"] .ch-table td, [data-theme="dark"] .ch-filterbar { border-color:#2a2a4a; }
-    [data-theme="dark"] .ch-row:hover, [data-theme="dark"] .ch-table tbody tr:hover { background:#202040; }
-    [data-theme="dark"] .ch-prof-name, [data-theme="dark"] .ch-gname-text { color:#e0e0e0; }
+    [data-theme="dark"] .ch-table th { background:#202040; border-color:#2a2a4a; }
+    [data-theme="dark"] .ch-table td, [data-theme="dark"] .ch-filterbar { border-color:#2a2a4a; }
+    [data-theme="dark"] .ch-table tbody tr:hover { background:#202040; }
+    [data-theme="dark"] .ch-gname-text { color:#e0e0e0; }
     [data-theme="dark"] .ch-search input, [data-theme="dark"] .ch-select, [data-theme="dark"] .ch-zalo-select { background:#1e1e3a; border-color:#3a3a5a; color:#e0e0e0; }
     [data-theme="dark"] .ch-cat { background:#2a2a4a; color:#cbd5e1; }
     [data-theme="dark"] .ch-btn-ghost { background:#1e1e3a; }
+
+    .ch-avatar { width:28px; height:28px; border-radius:99px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+    .ch-prof-name { font-size:13px; font-weight:600; color:#1e1e2e; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ch-zalo-select { width:100%; min-width:0; padding:4px 6px; border:1px solid #e2e8f0; border-radius:7px; font-size:12px; background:#fff; color:#475569; cursor:pointer; }
+    .ch-zalo-select.is-empty { color:#94a3b8; }
+    [data-theme="dark"] .ch-prof-name { color:#e0e0e0; }
+    /* Gán kênh: 2 cột (danh sách profile + công tắc theo phân loại) */
+    .ch-md { display:grid; grid-template-columns:280px 1fr; min-height:480px; }
+    .ch-md-side { border-right:1px solid #eef2f7; background:#fafbfd; padding:8px 6px; overflow-y:auto; max-height:calc(100vh - 240px); }
+    .ch-prow { display:flex; align-items:center; gap:9px; width:100%; padding:8px 10px; margin-bottom:2px; border:none; border-radius:9px; background:transparent; cursor:pointer; text-align:left; font:inherit; }
+    .ch-prow:hover { background:#f1f5f9; }
+    .ch-prow.active { background:#fff; box-shadow:0 1px 4px rgba(37,99,235,.12); outline:1.5px solid #BFDBFE; }
+    .ch-prow .ch-prof-name { flex:1; min-width:0; }
+    .ch-pcount { font-size:11px; font-weight:700; color:#64748b; background:#eef2f7; border-radius:99px; padding:1px 8px; flex-shrink:0; }
+    .ch-pcount.none { background:#FEF3C7; color:#b45309; font-weight:600; }
+    .ch-md-detail { min-width:0; padding:4px 20px 16px; }
+    .ch-dh { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #f1f5f9; flex-wrap:wrap; }
+    .ch-dh .ch-avatar { width:34px; height:34px; font-size:14px; }
+    .ch-dh-name { font-weight:700; font-size:15px; color:#1e1e2e; }
+    .ch-dh-sub { font-size:12px; color:#94a3b8; }
+    .ch-dh-zalo { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12px; color:#94a3b8; }
+    .ch-dh-zalo .ch-zalo-select { width:220px; padding:5px 8px; }
+    .ch-cat-row { display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid #f1f5f9; }
+    .ch-cat-info { flex:1; min-width:0; }
+    .ch-cat-name { font-weight:600; font-size:13.5px; color:#1e293b; }
+    .ch-cat-desc { font-size:12px; color:#94a3b8; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ch-cat-pick { background:none; border:none; padding:4px 6px; font-size:12px; font-weight:600; color:#2563EB; cursor:pointer; white-space:nowrap; border-radius:6px; }
+    .ch-cat-pick:hover { background:#EFF6FF; }
+    .ch-switch { position:relative; width:38px; height:22px; border-radius:99px; background:#cbd5e1; border:none; cursor:pointer; flex-shrink:0; padding:0; transition:background .15s; }
+    .ch-switch::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:99px; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:left .15s; }
+    .ch-switch.on { background:#3B82F6; } .ch-switch.on::after { left:19px; }
+    .ch-switch.part { background:#93C5FD; } .ch-switch.part::after { left:11px; }
+    .ch-switch-ph { width:38px; flex-shrink:0; }
+    .ch-cat-items { display:grid; grid-template-columns:1fr 1fr; gap:2px 14px; padding:2px 2px 12px 2px; border-bottom:1px solid #f1f5f9; }
+    .ch-cat-item { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:7px; font-size:12.5px; color:#334155; cursor:pointer; min-width:0; }
+    .ch-cat-item:hover { background:#F5F9FF; }
+    .ch-cat-item input { width:14px; height:14px; accent-color:#3B82F6; cursor:pointer; flex-shrink:0; margin:0; }
+    .ch-cat-item span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ch-cat-item small { margin-left:auto; color:#94a3b8; font-size:10.5px; flex-shrink:0; }
+    [data-theme="dark"] .ch-md-side { background:#17172e; border-color:#2a2a4a; }
+    [data-theme="dark"] .ch-prow.active { background:#2a2a4a; outline-color:#3B82F6; }
+    [data-theme="dark"] .ch-cat-name, [data-theme="dark"] .ch-dh-name, [data-theme="dark"] .ch-cat-item { color:#e0e0e0; }
+    [data-theme="dark"] .ch-cat-row, [data-theme="dark"] .ch-cat-items, [data-theme="dark"] .ch-dh { border-color:#2a2a4a; }
+    @media (max-width: 768px) {
+      .ch-md { grid-template-columns:1fr; }
+      .ch-md-side { display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; max-height:none; border-right:none; border-bottom:1px solid #eef2f7; padding:8px; }
+      .ch-prow { width:auto; flex-shrink:0; margin:0; }
+      .ch-md-detail { padding:4px 12px 12px; }
+      .ch-dh-zalo { margin-left:0; width:100%; }
+      .ch-dh-zalo .ch-zalo-select { flex:1; width:auto; }
+      .ch-cat-items { grid-template-columns:1fr; }
+    }
     @media (max-width: 768px) {
       .ch-search { order:3; max-width:none; min-width:100%; margin-left:0; }
       .ch-search input, .ch-select, .ch-zalo-select { font-size:16px !important; }
       .ch-actions { margin-left:auto; }
       .ch-btn-label { display:none; }
-      .ch-assign-head { display:none; }
-      .ch-row-main { grid-template-columns:1fr auto; grid-template-areas:"prof btn" "zalo zalo" "sum sum"; gap:8px; }
-      .ch-row-main > .ch-prof { grid-area:prof; }
-      .ch-row-main > .ch-zalo-select { grid-area:zalo; }
-      .ch-row-main > .ch-sum { grid-area:sum; }
-      .ch-row-main > .ch-assign-btn { grid-area:btn; }
-      .ch-detail { padding-left:14px; }
       .ch-row-actions { opacity:1; }
     }
 </style>
@@ -4161,7 +4173,7 @@
             </ul>
 
             <h4>⚙️ Kênh → Gán kênh</h4>
-            <p>Chọn những kênh (group / page) mà <strong>mỗi profile được phép đăng</strong>. Đây chính là danh sách kênh sẽ hiện ra khi bạn đăng bài bằng tài khoản đó.</p>
+            <p>Chọn những kênh (group / page) mà <strong>mỗi profile được phép đăng</strong>. Đây chính là danh sách kênh sẽ hiện ra khi bạn đăng bài bằng tài khoản đó. Chọn profile ở cột trái, rồi bật công tắc của từng phân loại để gán cả nhóm; bấm <strong>Chọn group</strong> nếu chỉ muốn gán vài group lẻ.</p>
 
             <h4>🌍 Kênh → Danh sách group</h4>
             <p>Quản lý toàn bộ group Facebook / Zalo:</p>
@@ -4575,18 +4587,9 @@
         <!-- Sub: Gán kênh -->
         <div id="chPanelAssign">
           <div id="profileChannelError" style="display:none; color:#b91c1c; font-size:13px; margin-bottom:10px; padding:8px 12px; background:#fee2e2; border-radius:8px;"></div>
-          <div class="ch-card">
-            <div class="ch-filterbar">
-              <div class="ch-pills" id="assignFilterPills">
-                <button data-filter="all" class="active" onclick="setAssignFilter('all')">Tất cả <span id="assignCntAll">0</span></button>
-                <button data-filter="assigned" onclick="setAssignFilter('assigned')">Đã gán <span id="assignCntAssigned">0</span></button>
-                <button data-filter="empty" onclick="setAssignFilter('empty')">Chưa gán <span id="assignCntEmpty">0</span></button>
-              </div>
-            </div>
-            <div class="ch-assign-head">
-              <div>Profile</div><div>Tài khoản Zalo</div><div>Kênh đã gán</div><div></div>
-            </div>
-            <div id="profileChannelGrid"></div>
+          <div class="ch-card ch-md">
+            <div class="ch-md-side" id="profileChannelGrid"></div>
+            <div class="ch-md-detail" id="profileChannelDetail"></div>
           </div>
         </div>
 
@@ -11575,13 +11578,6 @@
     let pickerProfileKey = null;
     let pickerTab = 'all';
     let pickerCategoryFilter = '';
-    const expandedProfiles = new Set();
-
-    function toggleProfileExpand(key) {
-      if (expandedProfiles.has(key)) expandedProfiles.delete(key);
-      else expandedProfiles.add(key);
-      renderProfileGrid();
-    }
 
     async function renderProfileChannels() {
       const grid = document.getElementById('profileChannelGrid');
@@ -11603,111 +11599,164 @@
       }
     }
 
-    let currentAssignFilter = 'all';
+    let selectedChannelProfile = null;
+    const expandedChannelCats = new Set();
+
     function profileAssignCount(key) {
       const pCh = (channelsData.profileChannels || {})[key] || {};
       return (pCh.fbGroups || []).length + (pCh.fbPages || []).length + (pCh.zaloGroups || []).length + (pCh.instagram || []).length;
     }
 
-    function setAssignFilter(f) {
-      currentAssignFilter = f;
-      document.querySelectorAll('#assignFilterPills button').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+    function profileAvatarColor(name) {
+      const colors = ['#3B82F6','#8B5CF6','#10B981','#F59E0B','#EF4444','#EC4899','#06B6D4'];
+      return colors[Math.abs((name || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % colors.length];
+    }
+
+    function selectChannelProfile(key) {
+      selectedChannelProfile = key;
       renderProfileGrid();
     }
 
     function renderProfileGrid() {
-      const grid = document.getElementById('profileChannelGrid');
-      if (!grid) return;
-      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      const assignedCnt = profilesCache.filter(p => profileAssignCount(p.key) > 0).length;
-      setText('assignCntAll', profilesCache.length);
-      setText('assignCntAssigned', assignedCnt);
-      setText('assignCntEmpty', profilesCache.length - assignedCnt);
-      setText('chCountAssign', profilesCache.length);
+      const side = document.getElementById('profileChannelGrid');
+      if (!side) return;
+      const countEl = document.getElementById('chCountAssign');
+      if (countEl) countEl.textContent = profilesCache.length;
       if (profilesCache.length === 0) {
-        grid.innerHTML = '<p class="ch-empty">Chưa có profile Facebook nào.</p>';
+        side.innerHTML = '<p class="ch-empty">Chưa có profile Facebook nào.</p>';
+        renderChannelDetail();
         return;
       }
+      if (!selectedChannelProfile || !profilesCache.some(p => p.key === selectedChannelProfile)) {
+        selectedChannelProfile = profilesCache[0].key;
+      }
       let list = profilesCache;
-      if (currentAssignFilter === 'assigned') list = list.filter(p => profileAssignCount(p.key) > 0);
-      else if (currentAssignFilter === 'empty') list = list.filter(p => profileAssignCount(p.key) === 0);
       const q = channelSearchQuery.assign;
-      if (q) list = list.filter(p => {
-        const zalo = ((channelsData.profileChannels || {})[p.key] || {}).zaloAccount || '';
-        return (p.name || '').toLowerCase().includes(q) || zalo.toLowerCase().includes(q) || zaloDisplayName(zalo).toLowerCase().includes(q);
-      });
-      grid.innerHTML = list.length
-        ? list.map(p => renderProfileCard(p)).join('')
-        : '<p class="ch-empty">Không có profile nào khớp bộ lọc.</p>';
+      if (q) list = list.filter(p => (p.name || '').toLowerCase().includes(q));
+      side.innerHTML = list.length ? list.map(p => {
+        const n = profileAssignCount(p.key);
+        return `
+          <button class="ch-prow ${p.key === selectedChannelProfile ? 'active' : ''}" onclick="selectChannelProfile('${escapeHtml(p.key)}')">
+            <div class="ch-avatar" style="background:${profileAvatarColor(p.name)};">${escapeHtml((p.name || '?')[0].toUpperCase())}</div>
+            <div class="ch-prof-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+            <span class="ch-pcount ${n ? '' : 'none'}">${n || 'Chưa gán'}</span>
+          </button>`;
+      }).join('') : '<p class="ch-empty">Không có profile nào khớp.</p>';
+      // Mobile: danh sách profile cuộn ngang → đưa profile đang chọn vào tầm nhìn.
+      const act = side.querySelector('.ch-prow.active');
+      if (act && side.scrollWidth > side.clientWidth) side.scrollLeft = act.offsetLeft - 8;
+      renderChannelDetail();
     }
 
-    function renderProfileCard(p) {
-      const pCh = (channelsData.profileChannels || {})[p.key] || { fbGroups: [], fbPages: [], zaloGroups: [], zaloAccount: '', instagram: [] };
-      const assignedFbKeys = pCh.fbGroups || [];
-      const assignedPageKeys = pCh.fbPages || [];
-      const assignedZaloKeys = pCh.zaloGroups || [];
-      const assignedIgKeys = pCh.instagram || [];
-      const totalCount = assignedFbKeys.length + assignedPageKeys.length + assignedZaloKeys.length + assignedIgKeys.length;
-      const isEmpty = totalCount === 0;
+    // Gom tất cả kênh (FB group, FB page, Zalo group, Instagram) thành các nhóm theo phân loại.
+    // Kênh không có phân loại gom vào "Group lẻ / chưa phân loại"; Instagram là một nhóm riêng.
+    function buildChannelCategories() {
+      const items = [
+        ...(channelsData.fbGroups || []).map(g => ({ ...g, _type: 'fb' })),
+        ...(channelsData.fbPages || []).map(g => ({ ...g, _type: 'page' })),
+        ...(channelsData.zaloGroups || []).map(g => ({ ...g, _type: 'zalo' })),
+      ];
+      const byCat = new Map();
+      const loose = [];
+      items.forEach(g => {
+        const c = (g.category || '').trim();
+        if (!c) { loose.push(g); return; }
+        if (!byCat.has(c)) byCat.set(c, []);
+        byCat.get(c).push(g);
+      });
+      const cats = [...byCat.keys()].sort((a, b) => a.localeCompare(b, 'vi'))
+        .map(c => ({ id: 'cat:' + c, name: c, items: byCat.get(c), toggle: true }));
+      const ig = (_igAccountsCache || []).map(g => ({ ...g, _type: 'instagram' }));
+      if (ig.length) cats.push({ id: 'ig', name: 'Instagram', items: ig, toggle: true });
+      if (loose.length) cats.push({ id: 'loose', name: 'Group lẻ / chưa phân loại', items: loose, toggle: false });
+      return cats;
+    }
 
-      const avatarColors = ['#3B82F6','#8B5CF6','#10B981','#F59E0B','#EF4444','#EC4899','#06B6D4'];
-      const colorIdx = Math.abs((p.name || '').split('').reduce((a,c) => a + c.charCodeAt(0), 0)) % avatarColors.length;
-      const avatarColor = avatarColors[colorIdx];
-      const initial = (p.name || '?')[0].toUpperCase();
+    function isChannelAssigned(pCh, g) {
+      const list = g._type === 'fb' ? pCh.fbGroups : g._type === 'page' ? pCh.fbPages : g._type === 'zalo' ? pCh.zaloGroups : pCh.instagram;
+      return (list || []).includes(g.key);
+    }
+
+    function renderChannelDetail() {
+      const el = document.getElementById('profileChannelDetail');
+      if (!el) return;
+      const p = profilesCache.find(x => x.key === selectedChannelProfile);
+      if (!p) { el.innerHTML = '<p class="ch-empty">Chọn một profile bên trái để gán kênh.</p>'; return; }
       const pk = escapeHtml(p.key);
-
+      const pCh = (channelsData.profileChannels || {})[p.key] || {};
+      const total = profileAssignCount(p.key);
       const zaloOpts = ['', ...zaloAccountsCache].map(acc =>
-        `<option value="${escapeHtml(acc)}" ${(pCh.zaloAccount || '') === acc ? 'selected' : ''}>${acc ? escapeHtml(zaloDisplayName(acc)) : '— Chưa chọn Zalo —'}</option>`
+        `<option value="${escapeHtml(acc)}" ${(pCh.zaloAccount || '') === acc ? 'selected' : ''}>${acc ? escapeHtml(zaloDisplayName(acc)) : '— Chưa chọn —'}</option>`
       ).join('');
+      const typeLabel = { fb: 'FB', page: 'Page', zalo: 'Zalo', instagram: 'IG' };
 
-      const fbGroups = (channelsData.fbGroups || []).filter(g => assignedFbKeys.includes(g.key));
-      const fbPages = (channelsData.fbPages || []).filter(g => assignedPageKeys.includes(g.key));
-      const zaloGroups = (channelsData.zaloGroups || []).filter(g => assignedZaloKeys.includes(g.key));
-      const igAccountsAssigned = (_igAccountsCache || []).filter(g => assignedIgKeys.includes(g.key));
-
-      const FB_IMG = '<svg class="xi"><use href="#ic-fb"/></svg>';
-      const chip = (cls, type, g) => `
-        <span class="ch-chip ${cls}"><span title="${escapeHtml(g.name || g.key)}">${escapeHtml(g.name || g.key)}</span>
-          <button onclick="removeProfileGroup('${pk}','${type}','${escapeHtml(g.key)}')" title="Bỏ gán">×</button>
-        </span>`;
-      const line = (label, color, items, cls, type) => items.length ? `
-        <div class="ch-detail-line">
-          <span class="ch-detail-label" style="color:${color};">${label}</span>
-          ${items.map(g => chip(cls, type, g)).join('')}
-        </div>` : '';
-
-      const badges = [];
-      if (assignedFbKeys.length) badges.push(`<span class="ch-badge ch-b-fb">${FB_IMG}${assignedFbKeys.length} group</span>`);
-      if (assignedPageKeys.length) badges.push(`<span class="ch-badge ch-b-page"><svg class="xi"><use href="#ic-file"/></svg>${assignedPageKeys.length} page</span>`);
-      if (assignedZaloKeys.length) badges.push(`<span class="ch-badge ch-b-zalo"><svg class="xi"><use href="#ic-zalo"/></svg>${assignedZaloKeys.length} group</span>`);
-      if (assignedIgKeys.length) badges.push(`<span class="ch-badge ch-b-ig"><svg class="xi"><use href="#ic-camera"/></svg>${assignedIgKeys.length} IG</span>`);
-
-      const isExpanded = !isEmpty && expandedProfiles.has(p.key);
-      const summary = isEmpty
-        ? `<div class="ch-sum" style="cursor:default;"><span class="ch-badge ch-b-none">Chưa gán kênh nào</span></div>`
-        : `<button class="ch-sum" onclick="toggleProfileExpand('${pk}')" title="${isExpanded ? 'Thu gọn' : 'Xem chi tiết'}">${badges.join('')}<span class="ch-caret">▼</span></button>`;
-
-      return `
-        <div class="ch-row ${isExpanded ? 'open' : ''}">
-          <div class="ch-row-main">
-            <div class="ch-prof">
-              <div class="ch-avatar" style="background:${avatarColor};">${initial}</div>
-              <div class="ch-prof-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+      const cats = buildChannelCategories();
+      const rows = cats.map(cat => {
+        const assigned = cat.items.filter(g => isChannelAssigned(pCh, g));
+        const n = assigned.length, all = cat.items.length;
+        const state = n === 0 ? '' : n === all ? 'on' : 'part';
+        let desc;
+        if (n === 0) desc = 'Chưa đăng';
+        else if (!cat.toggle) desc = assigned.map(g => g.name || g.key).join(', ');
+        else if (n === all) desc = `${n}/${all} · ${assigned.map(g => g.name || g.key).join(', ')}`;
+        else {
+          const missing = cat.items.filter(g => !isChannelAssigned(pCh, g)).map(g => g.name || g.key);
+          desc = `${n}/${all} · thiếu ${missing.slice(0, 2).join(', ')}${missing.length > 2 ? ` và ${missing.length - 2} group khác` : ''}`;
+        }
+        const ck = p.key + '|' + cat.id;
+        const open = expandedChannelCats.has(ck);
+        const catArg = escapeHtml(JSON.stringify(cat.id));
+        const items = open ? `
+          <div class="ch-cat-items">
+            ${cat.items.map(g => `
+              <label class="ch-cat-item" title="${escapeHtml((g.name || g.key) + ' — ' + (g.id || g.oid || g.key))}">
+                <input type="checkbox" ${isChannelAssigned(pCh, g) ? 'checked' : ''}
+                  onchange="toggleProfileChannel('${pk}','${g._type}','${escapeHtml(g.key)}',this.checked).then(renderProfileGrid)">
+                <span>${escapeHtml(g.name || g.key)}</span><small>${typeLabel[g._type]}</small>
+              </label>`).join('')}
+          </div>` : '';
+        return `
+          <div class="ch-cat-row">
+            <div class="ch-cat-info">
+              <div class="ch-cat-name">${escapeHtml(cat.name)}</div>
+              <div class="ch-cat-desc" title="${escapeHtml(desc)}">${escapeHtml(desc)}</div>
             </div>
-            <select class="ch-zalo-select ${pCh.zaloAccount ? '' : 'is-empty'}" onchange="setProfileZaloAccount('${pk}', this.value); this.classList.toggle('is-empty', !this.value);" title="Tài khoản Zalo dùng cho profile này">
-              ${zaloOpts}
-            </select>
-            ${summary}
-            <button class="ch-assign-btn" onclick="openGroupPicker('${pk}', this)"><svg class="xi"><use href="#ic-plus"/></svg>Gán</button>
+            <button class="ch-cat-pick" onclick="toggleChannelCatExpand('${pk}', ${catArg})">${open ? 'Thu gọn' : 'Chọn group'}</button>
+            ${cat.toggle
+              ? `<button class="ch-switch ${state}" title="${state === 'on' ? 'Bỏ đăng cả nhóm' : 'Đăng lên cả nhóm'}" onclick="toggleProfileCategory('${pk}', ${catArg})"></button>`
+              : '<span class="ch-switch-ph"></span>'}
+          </div>${items}`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="ch-dh">
+          <div class="ch-avatar" style="background:${profileAvatarColor(p.name)};">${escapeHtml((p.name || '?')[0].toUpperCase())}</div>
+          <div>
+            <div class="ch-dh-name">${escapeHtml(p.name)}</div>
+            <div class="ch-dh-sub">${total ? total + ' kênh đang đăng' : 'Chưa gán kênh nào'}</div>
           </div>
-          ${isExpanded ? `
-          <div class="ch-detail">
-            ${line('FB', '#1877f2', fbGroups, 'ch-b-fb', 'fb')}
-            ${line('Page', '#7c3aed', fbPages, 'ch-b-page', 'page')}
-            ${line('Zalo', '#0369a1', zaloGroups, 'ch-b-zalo', 'zalo')}
-            ${line('IG', '#833AB4', igAccountsAssigned, 'ch-b-ig', 'instagram')}
-          </div>` : ''}
-        </div>`;
+          <label class="ch-dh-zalo">Zalo
+            <select class="ch-zalo-select ${pCh.zaloAccount ? '' : 'is-empty'}" onchange="setProfileZaloAccount('${pk}', this.value); this.classList.toggle('is-empty', !this.value);">${zaloOpts}</select>
+          </label>
+        </div>
+        ${rows || '<p class="ch-empty">Chưa có group nào. Sang "Danh sách group" để thêm hoặc đồng bộ.</p>'}`;
+    }
+
+    function toggleChannelCatExpand(profileKey, catId) {
+      const k = profileKey + '|' + catId;
+      if (expandedChannelCats.has(k)) expandedChannelCats.delete(k); else expandedChannelCats.add(k);
+      renderChannelDetail();
+    }
+
+    // Bật/tắt cả một phân loại cho profile: đang đủ → bỏ hết; còn thiếu → gán hết. Lưu 1 lần.
+    async function toggleProfileCategory(profileKey, catId) {
+      const cat = buildChannelCategories().find(c => c.id === catId);
+      if (!cat) return;
+      const pCh = ensureProfileChannels(profileKey);
+      const allOn = cat.items.every(g => isChannelAssigned(pCh, g));
+      cat.items.forEach(g => applyProfileChannel(pCh, g._type, g.key, !allOn));
+      await saveProfileChannels();
+      renderProfileGrid();
     }
 
     function openGroupPicker(profileKey, btnEl) {
@@ -11833,35 +11882,23 @@
       }).join('');
     }
 
-    async function removeProfileGroup(profileKey, platform, groupKey) {
-      await toggleProfileChannel(profileKey, platform, groupKey, false);
-      renderProfileGrid();
+
+    function ensureProfileChannels(profileKey) {
+      if (!channelsData.profileChannels) channelsData.profileChannels = {};
+      const pCh = channelsData.profileChannels[profileKey] || { fbGroups: [], fbPages: [], zaloGroups: [], zaloAccount: '', instagram: [] };
+      ['fbGroups', 'fbPages', 'zaloGroups', 'instagram'].forEach(f => { if (!pCh[f]) pCh[f] = []; });
+      channelsData.profileChannels[profileKey] = pCh;
+      return pCh;
     }
 
-    async function toggleProfileChannel(profileKey, platform, channelKey, checked) {
-      const pCh = (channelsData.profileChannels || {})[profileKey] || { fbGroups: [], fbPages: [], zaloGroups: [], zaloAccount: '', instagram: [] };
-      if (!pCh.fbGroups) pCh.fbGroups = [];
-      if (!pCh.fbPages) pCh.fbPages = [];
-      if (!pCh.zaloGroups) pCh.zaloGroups = [];
-      if (!pCh.instagram) pCh.instagram = [];
-      if (platform === 'fb') {
-        if (checked && !pCh.fbGroups.includes(channelKey)) pCh.fbGroups.push(channelKey);
-        if (!checked) pCh.fbGroups = pCh.fbGroups.filter(k => k !== channelKey);
-      }
-      if (platform === 'page') {
-        if (checked && !pCh.fbPages.includes(channelKey)) pCh.fbPages.push(channelKey);
-        if (!checked) pCh.fbPages = pCh.fbPages.filter(k => k !== channelKey);
-      }
-      if (platform === 'zalo') {
-        if (checked && !pCh.zaloGroups.includes(channelKey)) pCh.zaloGroups.push(channelKey);
-        if (!checked) pCh.zaloGroups = pCh.zaloGroups.filter(k => k !== channelKey);
-      }
-      if (platform === 'instagram') {
-        if (checked && !pCh.instagram.includes(channelKey)) pCh.instagram.push(channelKey);
-        if (!checked) pCh.instagram = pCh.instagram.filter(k => k !== channelKey);
-      }
-      if (!channelsData.profileChannels) channelsData.profileChannels = {};
-      channelsData.profileChannels[profileKey] = pCh;
+    function applyProfileChannel(pCh, platform, channelKey, checked) {
+      const field = { fb: 'fbGroups', page: 'fbPages', zalo: 'zaloGroups', instagram: 'instagram' }[platform];
+      if (!field) return;
+      if (checked && !pCh[field].includes(channelKey)) pCh[field].push(channelKey);
+      if (!checked) pCh[field] = pCh[field].filter(k => k !== channelKey);
+    }
+
+    async function saveProfileChannels() {
       try {
         await fetch(`${BASE_URL}/api/channels/profile-channels`, {
           method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -11869,6 +11906,11 @@
         });
       } catch (e) { console.error('Lỗi lưu profile channels:', e); }
       renderGroupsTable();
+    }
+
+    async function toggleProfileChannel(profileKey, platform, channelKey, checked) {
+      applyProfileChannel(ensureProfileChannels(profileKey), platform, channelKey, checked);
+      await saveProfileChannels();
     }
 
     async function setProfileZaloAccount(profileKey, saleworkName) {
