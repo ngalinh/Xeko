@@ -281,3 +281,19 @@ for (const failedScan of [false, true]) {
     } finally { fs.rmSync(tempDir, { recursive: true, force: true }); }
   });
 }
+
+test('the saved deal AI voice overrides the generic style guide for quick-post captions', async () => {
+  const products = [{ id: '1', url: 'https://www.macys.com/shop/product/bag?ID=1', thumbnail: 'https://img.test/bag1.jpg', price: '$20' }];
+  const localJobs = { 'cat-job': { status: 'done', ok: true, result: { products } } };
+  const settings = { deal_ai_voice: 'Xưng mình, giọng vui vẻ', ai_content_guides: JSON.stringify({ 'short|': 'Hướng dẫn chung' }) };
+  const settingsStore = { get: (key, def) => settings[key] ?? def };
+  const guides = [];
+  const suggestContent = async (...args) => { guides.push(args[1]); return ['Caption']; };
+  const url = 'https://www.macys.com/shop/sale/by-category/womens/handbags-wallets?id=28273';
+  let { deps } = baseDeps({ localJobs, suggestContent, settingsStore });
+  await createQuickPostScanRunner(deps)('job-1', { url, style: 'short' });
+  settings.deal_ai_voice = '';
+  ({ deps } = baseDeps({ localJobs, suggestContent, settingsStore }));
+  await createQuickPostScanRunner(deps)('job-1', { url, style: 'short' });
+  assert.deepEqual(guides, ['Xưng mình, giọng vui vẻ', 'Hướng dẫn chung']);
+});

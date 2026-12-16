@@ -618,6 +618,7 @@ async function runDealAiGenerate() {
       try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
     }
     form.append('style', _dealAiStyle);
+    form.append('source', 'deal');
     const productName = $('draft-title').value.trim();
     if (productName) form.append('productName', productName);
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
@@ -873,6 +874,64 @@ function saveDealSettings() {
 }
 $('proxy').addEventListener('input', saveDealSettings);
 root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventListener('change', saveDealSettings));
+
+// Giọng văn AI riêng cho caption deal — lưu trên server, áp dụng cho cả nút AI
+// lẫn Đăng nhanh. Rỗng = AI dùng phong cách mặc định.
+const DEAL_VOICE_PRESETS = {
+  friendly: 'Xưng "mình", gọi khách là "mọi người". Giọng vui vẻ, gần gũi như đang giới thiệu cho bạn bè. 3-4 dòng, 2-3 emoji, kết bằng lời mời inbox để order, 3 hashtag.',
+  pro: 'Giọng lịch sự, chuyên nghiệp, rõ ràng. Nêu tên sản phẩm, thương hiệu, điểm nổi bật và giá. Không dùng tiếng lóng, tối đa 1 emoji. 3-5 dòng, kết bằng thông tin liên hệ đặt hàng, 3 hashtag.',
+  hype: 'Giọng sôi nổi kiểu săn sale. Mở đầu bằng hook mạnh về giá/% giảm (chỉ khi có dữ liệu giá thật). Dùng emoji 🔥⚡ vừa phải, câu ngắn, nhấn mạnh deal hời. 4-5 dòng, kết bằng call-to-action, 4 hashtag.',
+  minimal: 'Thật ngắn gọn: 1 dòng tên sản phẩm + điểm nổi bật, 1 dòng giá (nếu có), 1 dòng lời mời order. Không emoji, 2 hashtag.',
+};
+const voiceInput = $('ai-voice');
+let _dealVoiceSaved = '';
+function updateVoiceUi(message = '', tone = '') {
+  $('ai-voice-count').textContent = voiceInput.value.length + '/2000';
+  const dirty = voiceInput.value.trim() !== _dealVoiceSaved;
+  $('ai-voice-save').disabled = !dirty;
+  $('ai-voice-reset').disabled = !voiceInput.value.trim() && !_dealVoiceSaved;
+  const status = $('ai-voice-status');
+  status.textContent = message || (dirty ? 'Chưa lưu' : _dealVoiceSaved ? 'Đang dùng giọng văn này' : 'Đang dùng phong cách mặc định');
+  status.dataset.tone = message ? tone : dirty ? 'warn' : '';
+}
+async function saveDealVoice(voice) {
+  $('ai-voice-save').disabled = true;
+  try {
+    const res = await fetch(BASE_URL + '/api/deal-ai-voice', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ voice }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Không lưu được');
+    _dealVoiceSaved = data.voice || '';
+    voiceInput.value = _dealVoiceSaved;
+    _dealAiCache = {}; // caption cũ viết theo giọng trước — tạo lại theo giọng mới
+    updateVoiceUi(_dealVoiceSaved ? 'Đã lưu ✓' : 'Đã khôi phục mặc định ✓', 'ok');
+  } catch (err) {
+    updateVoiceUi('Lỗi: ' + err.message, 'error');
+  }
+}
+if (voiceInput) {
+  fetch(BASE_URL + '/api/deal-ai-voice', { credentials: 'include' }).then(r => r.ok ? r.json() : null).then(data => {
+    if (!data) return;
+    _dealVoiceSaved = data.voice || '';
+    if (!voiceInput.value.trim()) voiceInput.value = _dealVoiceSaved;
+    updateVoiceUi();
+  }).catch(() => {});
+  voiceInput.addEventListener('input', () => updateVoiceUi());
+  $('ai-voice-save').addEventListener('click', () => saveDealVoice(voiceInput.value.trim()));
+  $('ai-voice-reset').addEventListener('click', () => {
+    if (_dealVoiceSaved && !confirm('Xoá giọng văn đã lưu và dùng lại phong cách AI mặc định?')) return;
+    voiceInput.value = '';
+    saveDealVoice('');
+  });
+  root.querySelectorAll('[data-voice-preset]').forEach(button => button.addEventListener('click', () => {
+    voiceInput.value = DEAL_VOICE_PRESETS[button.dataset.voicePreset] || '';
+    voiceInput.focus();
+    updateVoiceUi();
+  }));
+  updateVoiceUi();
+}
 
 btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });
 async function fetchDeal() {
