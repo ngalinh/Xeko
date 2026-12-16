@@ -852,6 +852,7 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
 // localStorage) để mọi thiết bị đăng nhập cùng tài khoản thấy cùng cấu hình.
 fetch(BASE_URL + '/api/deal-settings').then(r => r.json()).then(settings => {
   if (settings.proxy) $('proxy').value = settings.proxy;
+  syncSavedProxySelect();
   if (settings.engine) {
     const radio = root.querySelector('input[name="engine"][value="' + settings.engine + '"]');
     if (radio) radio.checked = true;
@@ -871,7 +872,100 @@ function saveDealSettings() {
     }).catch(() => {});
   }, 500);
 }
-$('proxy').addEventListener('input', saveDealSettings);
+$('proxy').addEventListener('input', () => { saveDealSettings(); syncSavedProxySelect(); });
+
+// Proxy đã lưu — dùng chung danh sách IP Proxy ở trang Tài khoản (/api/proxies).
+let _savedProxies = [];
+function savedProxyString(p) {
+  if (!p?.host || !p?.port) return '';
+  return p.user ? `${p.host}:${p.port}:${p.user}${p.pass ? ':' + p.pass : ''}` : `${p.host}:${p.port}`;
+}
+// Chuẩn hoá về {host, port, user, pass}; null nếu không đọc được.
+function parseProxyInput(raw) {
+  let str = String(raw || '').trim();
+  const scheme = str.match(/^(\w+):\/\//);
+  if (scheme) {
+    if (!/^https?$/i.test(scheme[1])) return null;
+    str = str.slice(scheme[0].length);
+  }
+  let user = '', pass = '', hostPort = str;
+  if (str.includes('@')) {
+    const at = str.lastIndexOf('@');
+    [user, ...pass] = str.slice(0, at).split(':');
+    pass = pass.join(':');
+    hostPort = str.slice(at + 1);
+    const [host, port, ...rest] = hostPort.split(':');
+    return host && /^\d+$/.test(port || '') && !rest.length ? { host, port, user, pass } : null;
+  }
+  const [host, port, u = '', ...p] = hostPort.split(':');
+  return host && /^\d+$/.test(port || '') ? { host, port, user: u, pass: p.join(':') } : null;
+}
+function proxyKey(raw) {
+  const p = parseProxyInput(raw);
+  return p ? savedProxyString(p) : String(raw || '').trim();
+}
+function setProxyStatus(text, tone = '') {
+  const el = $('proxy-status');
+  el.textContent = text;
+  el.dataset.tone = tone;
+}
+function syncSavedProxySelect() {
+  const key = proxyKey($('proxy').value);
+  const match = key ? _savedProxies.find(p => savedProxyString(p) === key) : null;
+  $('proxy-saved').value = match ? match.id : '';
+  $('proxy-save').disabled = !key || !!match;
+  $('proxy-save').textContent = match ? 'Đã có trong danh sách' : 'Lưu vào danh sách';
+}
+function renderSavedProxies() {
+  const select = $('proxy-saved');
+  const today = new Date().toISOString().slice(0, 10);
+  select.replaceChildren(new Option('Không dùng proxy / nhập tay', ''));
+  for (const p of _savedProxies) {
+    const expired = p.expirationDate && p.expirationDate < today;
+    const name = (p.label ? p.label + ' — ' : '') + p.host + ':' + p.port;
+    const option = new Option(name + (expired ? ' (hết hạn ' + p.expirationDate + ')' : p.expirationDate ? ' (đến ' + p.expirationDate + ')' : ''), p.id);
+    select.appendChild(option);
+  }
+  syncSavedProxySelect();
+}
+async function loadSavedProxies() {
+  try {
+    const res = await fetch(BASE_URL + '/api/proxies?_t=' + Date.now(), { cache: 'no-store', credentials: 'include' });
+    const data = await res.json();
+    _savedProxies = Array.isArray(data) ? data : [];
+  } catch { /* giữ danh sách cũ nếu lỗi mạng */ }
+  renderSavedProxies();
+}
+$('proxy-saved').addEventListener('change', () => {
+  const picked = _savedProxies.find(p => p.id === $('proxy-saved').value);
+  $('proxy').value = picked ? savedProxyString(picked) : '';
+  setProxyStatus('');
+  saveDealSettings();
+  syncSavedProxySelect();
+});
+$('proxy-save').addEventListener('click', async () => {
+  const parsed = parseProxyInput($('proxy').value);
+  if (!parsed) { setProxyStatus('Proxy không đúng định dạng host:port:user:pass hoặc user:pass@host:port.', 'error'); return; }
+  const label = prompt('Tên gợi nhớ cho proxy này (có thể bỏ trống):', '');
+  if (label === null) return;
+  $('proxy-save').disabled = true;
+  try {
+    const res = await fetch(BASE_URL + '/api/proxies', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ ...parsed, label: label.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Không lưu được proxy');
+    $('proxy').value = savedProxyString(data);
+    saveDealSettings();
+    await loadSavedProxies();
+    setProxyStatus('Đã lưu proxy ✓', 'ok');
+  } catch (err) {
+    setProxyStatus(err.message, 'error');
+    syncSavedProxySelect();
+  }
+});
+loadSavedProxies();
 root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventListener('change', saveDealSettings));
 
 // Giọng văn AI — chính là "Mô tả phong cách viết" chung trong AI Editor

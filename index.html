@@ -4835,7 +4835,17 @@
 
   </div>
   <section id="deal-settings-panel" data-deal-panel="settings" class="card" hidden>
-    <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><label class="field-label" for="deal-proxy">Proxy (tuỳ chọn)</label><input type="text" id="deal-proxy" data-deal-id="proxy" placeholder="(tuy chon) proxy: user:pass@host:port" style="margin-top:8px;">
+    <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><label class="field-label" for="deal-proxy-saved">Proxy (tuỳ chọn)</label>
+    <div class="deal-proxy-picker">
+      <select id="deal-proxy-saved" data-deal-id="proxy-saved" aria-label="Chọn proxy đã lưu">
+        <option value="">Không dùng proxy / nhập tay</option>
+      </select>
+      <div class="deal-proxy-input-row">
+        <input type="text" id="deal-proxy" data-deal-id="proxy" placeholder="host:port:user:pass hoặc user:pass@host:port" aria-label="Proxy đang dùng">
+        <button type="button" class="deal-proxy-save" data-deal-id="proxy-save">Lưu vào danh sách</button>
+      </div>
+      <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span> Danh sách dùng chung với Tài khoản → IP Proxy.</div>
+    </div>
     <fieldset class="engines" id="deal-engines" data-deal-id="engines">
       <legend>Chọn trình duyệt</legend>
       <div class="engine-options">

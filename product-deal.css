@@ -83,6 +83,16 @@
 .deal-workspace .engines { border:0; padding:12px 0 0; margin:10px 0; }
 .deal-workspace .engine-options { display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; }
 .deal-workspace .engine-options label { display:flex; align-items:center; gap:8px; background:var(--deal-soft); padding:10px 14px; border-radius:8px; cursor:pointer; }
+.deal-workspace .deal-proxy-picker { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.deal-workspace .deal-proxy-picker select { width:100%; height:42px; padding:0 12px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); color:var(--deal-text); font:inherit; font-size:14px; cursor:pointer; }
+.deal-workspace .deal-proxy-input-row { display:flex; gap:8px; }
+.deal-workspace .deal-proxy-input-row input { flex:1; min-width:0; margin:0; }
+.deal-workspace .deal-proxy-save { flex-shrink:0; margin:0; padding:0 16px; border:1px solid var(--xk-primary, #2563EB); border-radius:10px; background:var(--xk-primary, #2563EB); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.deal-workspace .deal-proxy-save:disabled { background:var(--deal-bg); color:var(--deal-muted); border-color:var(--deal-line); cursor:default; }
+.deal-workspace .deal-proxy-picker select:focus, .deal-workspace .deal-proxy-input-row input:focus { outline:none; border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 3px var(--xk-primary-soft-2, rgba(37,99,235,.14)); }
+.deal-workspace .deal-proxy-hint { font-size:12px; color:var(--deal-muted); }
+.deal-workspace .deal-proxy-hint [data-tone="ok"] { color:#059669; font-weight:600; }
+.deal-workspace .deal-proxy-hint [data-tone="error"] { color:#dc2626; font-weight:600; }
 .deal-workspace .deal-ai-voice { margin-top:18px; padding-top:18px; border-top:1px solid var(--deal-line); }
 .deal-workspace .deal-ai-voice-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
 .deal-workspace .deal-ai-voice-count { font-size:12px; color:var(--deal-muted); font-variant-numeric:tabular-nums; }
