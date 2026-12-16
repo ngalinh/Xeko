@@ -110,9 +110,11 @@
 .deal-workspace .deal-proxy-hint span:empty { display:none; }
 .deal-workspace .deal-proxy-hint [data-tone="ok"] { color:#059669; font-weight:600; }
 .deal-workspace .deal-proxy-hint [data-tone="error"] { color:#dc2626; font-weight:600; }
-.deal-workspace .deal-setting-block .engine-options { margin-top:14px; }
-.deal-workspace .deal-setting-block .engine-options label { border:1px solid transparent; transition:border-color .15s, background .15s; }
-.deal-workspace .deal-setting-block .engine-options label:has(input:checked) { border-color:var(--xk-primary, #2563EB); background:var(--xk-primary-soft-2, rgba(37,99,235,.10)); color:var(--xk-primary, #2563EB); font-weight:600; }
+.deal-workspace .deal-engine-group { margin:18px 0 0; padding:18px 0 0; border:0; border-top:1px dashed var(--deal-line); min-width:0; }
+.deal-workspace .deal-engine-group > legend.deal-setting-label { float:left; width:100%; margin:0 0 6px; padding:0; }
+.deal-workspace .deal-engine-group .engine-options { clear:both; margin-top:0; }
+.deal-workspace .deal-engine-group .engine-options label { border:1px solid transparent; transition:border-color .15s, background .15s; }
+.deal-workspace .deal-engine-group .engine-options label:has(input:checked) { border-color:var(--xk-primary, #2563EB); background:var(--xk-primary-soft-2, rgba(37,99,235,.10)); color:var(--xk-primary, #2563EB); font-weight:600; }
 @media (max-width:640px) { .deal-workspace .deal-proxy-input-row { flex-direction:column; } }
 
 .deal-workspace .deal-ai-voice-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }

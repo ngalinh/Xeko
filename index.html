@@ -4838,8 +4838,8 @@
     <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><div class="deal-setting-block deal-proxy-block">
       <div class="deal-setting-head">
         <div>
-          <div class="deal-setting-title">Proxy <span class="deal-setting-optional">tuỳ chọn</span></div>
-          <div class="deal-setting-desc">Dùng khi trang chặn IP hiện tại. Để trống nếu không cần.</div>
+          <div class="deal-setting-title">Proxy &amp; trình duyệt</div>
+          <div class="deal-setting-desc">Cách mở trang khi lấy deal. Proxy là tuỳ chọn, dùng khi trang chặn IP hiện tại.</div>
         </div>
         <span class="deal-proxy-badge" data-deal-id="proxy-badge">Không dùng proxy</span>
       </div>
@@ -4858,10 +4858,8 @@
         </div>
         <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span><span>Danh sách dùng chung với Tài khoản → IP Proxy.</span></div>
       </div>
-    </div>
-    <fieldset class="engines deal-setting-block" id="deal-engines" data-deal-id="engines">
-      <legend class="deal-setting-title">Trình duyệt</legend>
-      <div class="deal-setting-desc">Trình duyệt dùng để mở trang khi lấy deal.</div>
+    <fieldset class="engines deal-engine-group" id="deal-engines" data-deal-id="engines">
+      <legend class="deal-setting-label">Trình duyệt</legend>
       <div class="engine-options">
         <label><input type="radio" name="engine" value="chromium"> Chromium</label>
         <label><input type="radio" name="engine" value="firefox" checked> Firefox</label>
@@ -4869,6 +4867,7 @@
         <label><input type="radio" name="engine" value="chrome"> Chrome (thật)</label>
       </div>
     </fieldset>
+    </div>
     <div class="deal-ai-voice deal-setting-block">
       <div class="deal-ai-voice-head">
         <label class="deal-setting-title" for="deal-ai-voice">Giọng văn AI</label>
