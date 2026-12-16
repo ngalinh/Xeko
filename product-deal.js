@@ -760,25 +760,26 @@ async function loadDealHistory(page = historyPage) {
         button.type = 'button';
         button.textContent = label;
         button.disabled = disabled;
-        button.setAttribute('aria-label', /^\d+$/.test(label) ? 'Trang ' + label : label);
+        button.setAttribute('aria-label', /^\d+$/.test(label) ? 'Trang ' + label : label.replace(/[‹›]/g, '').trim());
         if (current) button.setAttribute('aria-current', 'page');
         button.addEventListener('click', () => loadDealHistory(target));
         pager.appendChild(button);
       };
-      addButton('Trước', historyPage - 1, historyPage === 1);
+      addButton('‹ Trước', historyPage - 1, historyPage === 1);
       const visible = new Set([1, pages]);
       for (let n = Math.max(1, historyPage - 2); n <= Math.min(pages, historyPage + 2); n++) visible.add(n);
       let previous = 0;
       for (const n of [...visible].sort((a, b) => a - b)) {
         if (previous && n - previous > 1) {
           const gap = document.createElement('span');
+          gap.className = 'deal-page-gap';
           gap.textContent = '…';
           pager.appendChild(gap);
         }
         addButton(String(n), n, n === historyPage, n === historyPage);
         previous = n;
       }
-      addButton('Sau', historyPage + 1, historyPage === pages);
+      addButton('Sau ›', historyPage + 1, historyPage === pages);
     }
     if (!Array.isArray(rows) || !rows.length) {
       body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
