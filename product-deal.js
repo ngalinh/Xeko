@@ -687,9 +687,14 @@ const dealTabs = document.querySelectorAll('[data-deal-tab]');
 const dealUrlBar = root.querySelector('[data-deal-url-bar]');
 for (const tab of dealTabs) {
   tab.addEventListener('click', () => {
-    const selected = tab.dataset.dealTab;
+    // Tab "Lấy deal" (auto) đã lấy xong deal thì bấm lại phải quay về đúng
+    // kết quả (product/category) đang có, không xoá trắng về màn hình "Chưa
+    // có deal nào" — nếu không người dùng mất hết ảnh/caption đang chọn mà
+    // không còn cách nào bấm lại vào tab product/category (2 nút đó luôn ẩn).
+    const selected = (tab.dataset.dealTab === 'auto' && root.dataset.dealLastResult)
+      ? root.dataset.dealLastResult : tab.dataset.dealTab;
     for (const button of dealTabs) {
-      if (button === tab) button.setAttribute('aria-current', 'page');
+      if (button.dataset.dealTab === selected) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
     root.querySelectorAll('[data-deal-panel]').forEach(panel => {
@@ -795,6 +800,7 @@ async function fetchDeal() {
     $('price-section').hidden = false;
     $('price-section').classList.toggle('no-price', !data.price);
     $('product-info').hidden = false;
+    root.dataset.dealLastResult = 'product'; // nhớ để tab "Lấy deal" quay lại đúng kết quả thay vì xoá trắng
     // Only split explicitly labelled prices; missing values remain unknown.
     const rawPrice = String(data.price || '');
     const money = '(?:US\\$|\\$|€|£)?\\s*\\d[\\d,.]*';

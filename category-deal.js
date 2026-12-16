@@ -109,6 +109,9 @@
     $('create-toolbar').hidden = !products.length;
   }
   function render() {
+    // Nhớ để tab "Lấy deal" quay lại đúng kết quả category thay vì xoá
+    // trắng — xem product-deal.js (dealLastResult).
+    if (products.length) root.dataset.dealLastResult = 'category';
     $('grid').replaceChildren();
     for (const product of products) {
       const card = document.createElement('article');

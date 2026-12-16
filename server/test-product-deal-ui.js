@@ -177,6 +177,35 @@ test('product summary separates prices; exchange rate stays out of post content'
   dom.window.close();
 });
 
+test('switching to tab "Lấy deal" after fetching a deal shows the result again instead of the empty state', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window;
+  const root = w.document.querySelector('[data-deal-app]');
+  const get = id => root.querySelector('[data-deal-id="' + id + '"]');
+  w.fetch = async url => {
+    if (url.includes('deal-history')) return { ok: true, json: async () => [] };
+    if (url.includes('/api/deal-job/')) {
+      return { ok: true, json: async () => ({ status: 'done', ok: true, result: { price: '$99', images: ['https://example.com/1.jpg'], debug: {} } }) };
+    }
+    return { ok: true, json: async () => ({ jobId: 'job1' }) };
+  };
+  w.eval(read('product-deal.js'));
+  get('url').value = 'https://example.com/product';
+  get('go').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(get('product-info').hidden, false, 'kết quả hiện ra sau khi lấy deal');
+
+  w.document.querySelector('[data-deal-tab="history"]').click();
+  assert.equal(get('product-info').closest('[data-deal-panel]').hidden, true, 'chuyển sang tab Hoạt động thì ẩn panel kết quả');
+
+  w.document.querySelector('[data-deal-tab="auto"]').click();
+  assert.equal(get('product-info').closest('[data-deal-panel]').hidden, false, 'bấm lại tab Lấy deal phải quay về đúng kết quả, không về màn hình trống');
+  assert.equal(get('product-info').hidden, false);
+  assert.equal(get('price').textContent, '$99');
+  assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
+  dom.window.close();
+});
+
 test('result modes preserve the shared toolbar and Enter detects each new link', () => {
   const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
   const w = dom.window;
