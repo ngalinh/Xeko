@@ -694,12 +694,13 @@ function activityDetails(row) {
 function renderActivity(row, index) {
   const url = /^https?:\/\//i.test(row.url || '') ? row.url : '';
   const label = escapeHtml(row.title || row.url || '(không có tên)');
+  const site = row.website || (url ? (() => { try { return new URL(url).hostname; } catch { return ''; } })() : '');
   // Job đăng trước khi có postedAt: lần cập nhật cuối chính là lúc đăng xong.
   const postedAt = row.results?.postedAt || (row.status === 'posted' ? row.updatedAt : '');
   return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
     <td>${(historyPage - 1) * 20 + index + 1}</td>
     <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}${activityDetails(row)}</td>
-    <td>${escapeHtml(row.website || (url ? (() => { try { return new URL(url).hostname; } catch { return ''; } })() : '') || '—')}</td>
+    <td class="deal-activity-website" title="${escapeHtml(site)}">${escapeHtml(site || '—')}</td>
     <td><span class="deal-activity-kind">${row.kind === 'category' ? 'Danh mục' : row.kind === 'unknown' ? 'Đang xác định' : 'Sản phẩm'}</span></td>
     <td>${escapeHtml(row.targets?.profileName || '—')}</td>
     <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
