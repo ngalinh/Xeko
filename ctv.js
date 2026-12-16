@@ -161,6 +161,7 @@
         const updated = await api('/api/ctv/campaigns/' + campaignId + '/add-brand','POST',{leadId,alias:alias.value.trim(),name:name.value.trim()});
         if (epoch !== version || selected?.id !== campaignId) return;
         render(updated);
+        for (const l of updated.leads) openAssessmentDetails.add(l.id);
         document.querySelectorAll('.assessment-details').forEach(details => { details.open = true; });
         notice('Đã lưu brand và cập nhật highlight. Không quét Facebook, không gọi AI.');
       } catch (error) { status.textContent = error.message + ' Bạn có thể thử lưu lại; biến thể trùng sẽ không bị thêm lần nữa.'; }
@@ -174,6 +175,8 @@
     preview.append(element('p', v.provider === 'none' ? 'Chỉ gửi, không quét nội dung' : ['keywords','myjoy'].includes(v.provider) ? v.suggestion || 'Quét caption — cần kiểm tra' : 'Seller bán sản phẩm trên website Mỹ: ' + seller, 'seller-verdict'));
     if (v.wholesaleRecruitment?.excluded) preview.append(element('p','Đã loại: tuyển CTV / đại lý / người nhận hàng bán lại','warning'));
     const details = element('details', undefined, 'assessment-details');
+    details.open = openAssessmentDetails.has(leadId);
+    details.ontoggle = () => { if (details.open) openAssessmentDetails.add(leadId); else openAssessmentDetails.delete(leadId); };
     const summary = element('summary');
     summary.append(element('span', 'Xem chi tiết', 'expand-label'), element('span', 'Thu gọn', 'collapse-label'));
     details.append(summary, renderAssessment(v, leadId));
@@ -196,6 +199,7 @@
   }
   function renderScanLog(lead) { return renderActivityLog(lead, 'scanLog', 'Nhật ký quét', openScanLogs); }
   function renderSendLog(lead) { return renderActivityLog(lead, 'sendLog', 'Nhật ký gửi', openSendLogs); }
+  const openAssessmentDetails = new Set();
   const openScanLogs = new Set();
   const openSendLogs = new Set();
   const openSendMessages = new Set();
