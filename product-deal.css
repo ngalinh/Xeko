@@ -745,3 +745,16 @@
 .deal-workspace .deal-ai-actions button:disabled { opacity:.45; cursor:not-allowed; }
 [data-theme=dark] .deal-workspace .deal-ai-style.active { background:rgba(37,99,235,.25); }
 @media (max-width:600px) { .deal-workspace .deal-ai-panel { padding:14px; } .deal-workspace .deal-ai-actions button { flex:1; } }
+
+/* Cỡ chữ khớp phần còn lại của trang (chữ thường 14–15px, tiêu đề 15–16px). */
+.deal-workspace .deal-product-info > .field-label input { height:42px; font-size:15px; font-weight:500; }
+.deal-workspace .deal-price-card .price,
+.deal-workspace .deal-price-main .price,
+.deal-workspace .deal-price-card .deal-original-price,
+.deal-workspace .deal-price-card [data-deal-id=price-vnd],
+.deal-workspace .price-section [data-deal-id=discount] { height:32px; font-size:16px; font-weight:700; }
+.deal-workspace .deal-price-card .deal-rate-row input { height:32px; font-size:14px; font-weight:400; }
+.deal-workspace [data-deal-id=draft-description] { font-weight:400; }
+@media (max-width:600px) {
+  .deal-workspace .deal-price-card .price, .deal-workspace .deal-price-main .price, .deal-workspace .deal-price-card .deal-original-price, .deal-workspace .deal-price-card [data-deal-id=price-vnd], .deal-workspace .price-section [data-deal-id=discount] { font-size:15px; }
+}
