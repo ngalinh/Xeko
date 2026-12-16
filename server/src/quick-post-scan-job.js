@@ -146,8 +146,7 @@ function createQuickPostScanRunner(deps) {
     if (!process.env.GEMINI_API_KEY) throw new Error('Tính năng AI chưa được cấu hình (thiếu GEMINI_API_KEY)');
     const guideCategory = category ? category.categoryName : '';
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
-    const guide = settingsStore.get('deal_ai_voice', '')
-      || guides[`${style}|${guideCategory}`]
+    const guide = guides[`${style}|${guideCategory}`]
       || guides[`${style}|`]
       || guides[`short|${guideCategory}`]
       || guides[`short|`]

@@ -2540,20 +2540,6 @@ app.delete('/api/ai/guide/examples/:category/:index', (req, res) => {
   res.json({ examples: list, category });
 });
 
-// Giọng văn riêng cho caption lấy deal (nút AI + Đăng nhanh). Rỗng = dùng
-// hướng dẫn phong cách AI chung như trước.
-const DEAL_AI_VOICE_MAX = 2000;
-app.get('/api/deal-ai-voice', auth.requireAdmin(), (req, res) => {
-  res.json({ voice: settingsStore.get('deal_ai_voice', '') });
-});
-app.put('/api/deal-ai-voice', auth.requireAdmin(), express.json(), (req, res) => {
-  const voice = typeof req.body?.voice === 'string' ? req.body.voice.trim() : null;
-  if (voice === null) return res.status(400).json({ error: 'voice phải là chuỗi' });
-  if (voice.length > DEAL_AI_VOICE_MAX) return res.status(400).json({ error: `Tối đa ${DEAL_AI_VOICE_MAX} ký tự` });
-  settingsStore.set('deal_ai_voice', voice);
-  res.json({ voice });
-});
-
 app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
   const files = req.files || [];
   if (files.length === 0) return res.status(400).json({ error: 'Cần ít nhất 1 ảnh' });
@@ -2563,8 +2549,7 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
     const category = req.body.category || '';
     const productName = (req.body.productName || '').trim();
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
-    const guide = (req.body.source === 'deal' && settingsStore.get('deal_ai_voice', ''))
-      || guides[`${style}|${category}`]
+    const guide = guides[`${style}|${category}`]
       || guides[`${style}|`]
       || guides[`short|${category}`]
       || guides[`short|`]
