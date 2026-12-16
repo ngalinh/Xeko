@@ -694,6 +694,8 @@ function activityDetails(row) {
 function renderActivity(row, index) {
   const url = /^https?:\/\//i.test(row.url || '') ? row.url : '';
   const label = escapeHtml(row.title || row.url || '(không có tên)');
+  // Job đăng trước khi có postedAt: lần cập nhật cuối chính là lúc đăng xong.
+  const postedAt = row.results?.postedAt || (row.status === 'posted' ? row.updatedAt : '');
   return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
     <td>${(historyPage - 1) * 20 + index + 1}</td>
     <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}${activityDetails(row)}</td>
@@ -703,6 +705,7 @@ function renderActivity(row, index) {
     <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
     <td>${renderRunningStatus(row)}</td>
     <td>${row.createdAt ? escapeHtml(new Date(row.createdAt).toLocaleString('vi-VN')) : '—'}</td>
+    <td>${postedAt ? escapeHtml(new Date(postedAt).toLocaleString('vi-VN')) : '—'}</td>
   </tr>`;
 }
 for (const button of root.querySelectorAll('[data-activity-filter]')) {
@@ -777,7 +780,7 @@ async function loadDealHistory(page = historyPage) {
       addButton('Sau', historyPage + 1, historyPage === pages);
     }
     if (!Array.isArray(rows) || !rows.length) {
-      body.innerHTML = `<tr><td colspan="${activityMode ? 8 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
       return;
     }
     if (activityMode) {
@@ -804,7 +807,7 @@ async function loadDealHistory(page = historyPage) {
   } catch {
     if (request !== historyRequest || !document) return;
     if (pager) pager.hidden = true;
-    body.innerHTML = `<tr><td colspan="${activityMode ? 8 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
     if (activityMode && document.querySelector('[data-deal-tab="history"][aria-current="page"]')) {
       _runningPollTimer = setTimeout(() => loadDealHistory(), 5000);
     }
