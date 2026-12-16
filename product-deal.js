@@ -906,10 +906,12 @@ function proxyKey(raw) {
 }
 function setProxyStatus(text, tone = '') {
   const el = $('proxy-status');
+  if (!el) return;
   el.textContent = text;
   el.dataset.tone = tone;
 }
 function syncSavedProxySelect() {
+  if (!$('proxy-saved')) return;
   const key = proxyKey($('proxy').value);
   const match = key ? _savedProxies.find(p => savedProxyString(p) === key) : null;
   $('proxy-saved').value = match ? match.id : '';
@@ -918,6 +920,7 @@ function syncSavedProxySelect() {
 }
 function renderSavedProxies() {
   const select = $('proxy-saved');
+  if (!select) return;
   const today = new Date().toISOString().slice(0, 10);
   select.replaceChildren(new Option('Không dùng proxy / nhập tay', ''));
   for (const p of _savedProxies) {
@@ -936,6 +939,7 @@ async function loadSavedProxies() {
   } catch { /* giữ danh sách cũ nếu lỗi mạng */ }
   renderSavedProxies();
 }
+if ($('proxy-saved')) {
 $('proxy-saved').addEventListener('change', () => {
   const picked = _savedProxies.find(p => p.id === $('proxy-saved').value);
   $('proxy').value = picked ? savedProxyString(picked) : '';
@@ -966,6 +970,7 @@ $('proxy-save').addEventListener('click', async () => {
   }
 });
 loadSavedProxies();
+}
 root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventListener('change', saveDealSettings));
 
 // Giọng văn AI — chính là "Mô tả phong cách viết" chung trong AI Editor
