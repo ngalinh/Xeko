@@ -1178,6 +1178,10 @@ async function fetchDeal() {
     const remaining = images.filter(src => !assigned.has(src));
     if (remaining.length) groups.push({ label: groups.length ? 'Ảnh khác' : 'Ảnh sản phẩm', images: remaining });
     $('images').classList.toggle('has-color-groups', groups.length > 0);
+    // Chỉ 1 nhóm không theo màu: tiêu đề + "Chọn màu này/Bỏ chọn" trùng với
+    // thanh chọn tất cả phía trên nên ẩn đi.
+    $('images').classList.toggle('single-group', groups.length === 1 && groups[0].label === 'Ảnh sản phẩm');
+    if ($('images-title')) $('images-title').textContent = 'Hình ảnh sản phẩm' + (images.length ? ' · ' + images.length + ' ảnh' : '');
     groups.forEach(group => {
       const section = document.createElement('section');
       section.className = 'deal-color-group';
