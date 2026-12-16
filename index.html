@@ -4844,10 +4844,14 @@
         <span class="deal-proxy-badge" data-deal-id="proxy-badge">Không dùng proxy</span>
       </div>
       <div class="deal-proxy-picker">
+        <div class="deal-proxy-grid">
+        <div class="deal-proxy-col">
         <label class="deal-setting-label" for="deal-proxy-saved">Proxy đã lưu</label>
         <select id="deal-proxy-saved" data-deal-id="proxy-saved">
           <option value="">Không dùng proxy / nhập tay</option>
         </select>
+        </div>
+        <div class="deal-proxy-col">
         <label class="deal-setting-label" for="deal-proxy">Proxy đang dùng</label>
         <div class="deal-proxy-input-row">
           <div class="deal-proxy-field">
@@ -4855,6 +4859,8 @@
             <input type="text" id="deal-proxy" data-deal-id="proxy" placeholder="host:port:user:pass  hoặc  user:pass@host:port" autocomplete="off" spellcheck="false">
           </div>
           <button type="button" class="deal-proxy-save" data-deal-id="proxy-save">Lưu vào danh sách</button>
+        </div>
+        </div>
         </div>
         <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span><span>Danh sách dùng chung với Tài khoản → IP Proxy.</span></div>
       </div>
