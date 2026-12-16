@@ -4835,19 +4835,33 @@
 
   </div>
   <section id="deal-settings-panel" data-deal-panel="settings" class="card" hidden>
-    <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><label class="field-label" for="deal-proxy-saved">Proxy (tuỳ chọn)</label>
-    <div class="deal-proxy-picker">
-      <select id="deal-proxy-saved" data-deal-id="proxy-saved" aria-label="Chọn proxy đã lưu">
-        <option value="">Không dùng proxy / nhập tay</option>
-      </select>
-      <div class="deal-proxy-input-row">
-        <input type="text" id="deal-proxy" data-deal-id="proxy" placeholder="host:port:user:pass hoặc user:pass@host:port" aria-label="Proxy đang dùng">
-        <button type="button" class="deal-proxy-save" data-deal-id="proxy-save">Lưu vào danh sách</button>
+    <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><div class="deal-setting-block deal-proxy-block">
+      <div class="deal-setting-head">
+        <div>
+          <div class="deal-setting-title">Proxy <span class="deal-setting-optional">tuỳ chọn</span></div>
+          <div class="deal-setting-desc">Dùng khi trang chặn IP hiện tại. Để trống nếu không cần.</div>
+        </div>
+        <span class="deal-proxy-badge" data-deal-id="proxy-badge">Không dùng proxy</span>
       </div>
-      <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span> Danh sách dùng chung với Tài khoản → IP Proxy.</div>
+      <div class="deal-proxy-picker">
+        <label class="deal-setting-label" for="deal-proxy-saved">Proxy đã lưu</label>
+        <select id="deal-proxy-saved" data-deal-id="proxy-saved">
+          <option value="">Không dùng proxy / nhập tay</option>
+        </select>
+        <label class="deal-setting-label" for="deal-proxy">Proxy đang dùng</label>
+        <div class="deal-proxy-input-row">
+          <div class="deal-proxy-field">
+            <svg class="xi" aria-hidden="true"><use href="#ic-globe"/></svg>
+            <input type="text" id="deal-proxy" data-deal-id="proxy" placeholder="host:port:user:pass  hoặc  user:pass@host:port" autocomplete="off" spellcheck="false">
+          </div>
+          <button type="button" class="deal-proxy-save" data-deal-id="proxy-save">Lưu vào danh sách</button>
+        </div>
+        <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span><span>Danh sách dùng chung với Tài khoản → IP Proxy.</span></div>
+      </div>
     </div>
-    <fieldset class="engines" id="deal-engines" data-deal-id="engines">
-      <legend>Chọn trình duyệt</legend>
+    <fieldset class="engines deal-setting-block" id="deal-engines" data-deal-id="engines">
+      <legend class="deal-setting-title">Trình duyệt</legend>
+      <div class="deal-setting-desc">Trình duyệt dùng để mở trang khi lấy deal.</div>
       <div class="engine-options">
         <label><input type="radio" name="engine" value="chromium"> Chromium</label>
         <label><input type="radio" name="engine" value="firefox" checked> Firefox</label>
@@ -4855,12 +4869,12 @@
         <label><input type="radio" name="engine" value="chrome"> Chrome (thật)</label>
       </div>
     </fieldset>
-    <div class="deal-ai-voice">
+    <div class="deal-ai-voice deal-setting-block">
       <div class="deal-ai-voice-head">
-        <label class="field-label" for="deal-ai-voice">Giọng văn AI</label>
+        <label class="deal-setting-title" for="deal-ai-voice">Giọng văn AI</label>
         <span class="deal-ai-voice-count" data-deal-id="ai-voice-count">0/2000</span>
       </div>
-      <div class="hint">Mô tả cách AI viết caption: xưng hô, giọng điệu, độ dài, emoji, hashtag, câu kết… Đây là cùng phần <b>Mô tả phong cách viết</b> trong AI Editor (nút ⚙), sửa ở đâu cũng áp dụng cho mọi caption AI. Để trống để dùng phong cách mặc định.</div>
+      <div class="deal-setting-desc">Mô tả cách AI viết caption: xưng hô, giọng điệu, độ dài, emoji, hashtag, câu kết… Đây là cùng phần <b>Mô tả phong cách viết</b> trong AI Editor (nút ⚙), sửa ở đâu cũng áp dụng cho mọi caption AI. Để trống để dùng phong cách mặc định.</div>
       <div class="deal-ai-voice-presets" data-deal-id="ai-voice-presets" aria-label="Mẫu giọng văn gợi ý">
         <button type="button" data-voice-preset="friendly">Thân thiện</button>
         <button type="button" data-voice-preset="pro">Chuyên nghiệp</button>

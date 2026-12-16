@@ -914,6 +914,11 @@ function syncSavedProxySelect() {
   if (!$('proxy-saved')) return;
   const key = proxyKey($('proxy').value);
   const match = key ? _savedProxies.find(p => savedProxyString(p) === key) : null;
+  const badge = $('proxy-badge');
+  if (badge) {
+    badge.dataset.on = key ? 'true' : 'false';
+    badge.textContent = !key ? 'Không dùng proxy' : match ? 'Đang dùng: ' + (match.label || match.host + ':' + match.port) : 'Đang dùng proxy nhập tay';
+  }
   $('proxy-saved').value = match ? match.id : '';
   $('proxy-save').disabled = !key || !!match;
   $('proxy-save').textContent = match ? 'Đã có trong danh sách' : 'Lưu vào danh sách';
