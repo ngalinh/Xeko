@@ -155,7 +155,9 @@ test('POST /api/quick-post-jobs/:id/finish marks a successful post as posted, ke
   assert.equal(updateCalls.length, 1);
   assert.equal(updateCalls[0].fields.status, 'posted');
   assert.equal(updateCalls[0].fields.error, null);
-  assert.equal(JSON.stringify(updateCalls[0].fields.results), JSON.stringify({ ...scanResults, postOutcome: ['Profile: đã gửi yêu cầu'] }));
+  const { postedAt, ...results } = updateCalls[0].fields.results;
+  assert.equal(JSON.stringify(results), JSON.stringify({ ...scanResults, postOutcome: ['Profile: đã gửi yêu cầu'] }));
+  assert.ok(!Number.isNaN(Date.parse(postedAt)), 'records when the post went out');
 });
 
 test('POST /api/quick-post-jobs/:id/finish marks a failed post as post-error with the error message, and 404s on a missing job', () => {

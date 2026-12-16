@@ -694,14 +694,19 @@ function activityDetails(row) {
 function renderActivity(row, index) {
   const url = /^https?:\/\//i.test(row.url || '') ? row.url : '';
   const label = escapeHtml(row.title || row.url || '(không có tên)');
+  const site = row.website || (url ? (() => { try { return new URL(url).hostname; } catch { return ''; } })() : '');
+  // Job đăng trước khi có postedAt: lần cập nhật cuối chính là lúc đăng xong.
+  const postedAt = row.results?.postedAt || (row.status === 'posted' ? row.updatedAt : '');
   return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
     <td>${(historyPage - 1) * 20 + index + 1}</td>
-    <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}<div class="deal-job-detail">${escapeHtml(row.website || '')}</div>${activityDetails(row)}</td>
+    <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}${activityDetails(row)}</td>
+    <td class="deal-activity-website" title="${escapeHtml(site)}">${escapeHtml(site || '—')}</td>
     <td><span class="deal-activity-kind">${row.kind === 'category' ? 'Danh mục' : row.kind === 'unknown' ? 'Đang xác định' : 'Sản phẩm'}</span></td>
     <td>${escapeHtml(row.targets?.profileName || '—')}</td>
     <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
     <td>${renderRunningStatus(row)}</td>
     <td>${row.createdAt ? escapeHtml(new Date(row.createdAt).toLocaleString('vi-VN')) : '—'}</td>
+    <td>${postedAt ? escapeHtml(new Date(postedAt).toLocaleString('vi-VN')) : '—'}</td>
   </tr>`;
 }
 for (const button of root.querySelectorAll('[data-activity-filter]')) {
@@ -755,28 +760,29 @@ async function loadDealHistory(page = historyPage) {
         button.type = 'button';
         button.textContent = label;
         button.disabled = disabled;
-        button.setAttribute('aria-label', /^\d+$/.test(label) ? 'Trang ' + label : label);
+        button.setAttribute('aria-label', /^\d+$/.test(label) ? 'Trang ' + label : label.replace(/[‹›]/g, '').trim());
         if (current) button.setAttribute('aria-current', 'page');
         button.addEventListener('click', () => loadDealHistory(target));
         pager.appendChild(button);
       };
-      addButton('Trước', historyPage - 1, historyPage === 1);
+      addButton('‹ Trước', historyPage - 1, historyPage === 1);
       const visible = new Set([1, pages]);
       for (let n = Math.max(1, historyPage - 2); n <= Math.min(pages, historyPage + 2); n++) visible.add(n);
       let previous = 0;
       for (const n of [...visible].sort((a, b) => a - b)) {
         if (previous && n - previous > 1) {
           const gap = document.createElement('span');
+          gap.className = 'deal-page-gap';
           gap.textContent = '…';
           pager.appendChild(gap);
         }
         addButton(String(n), n, n === historyPage, n === historyPage);
         previous = n;
       }
-      addButton('Sau', historyPage + 1, historyPage === pages);
+      addButton('Sau ›', historyPage + 1, historyPage === pages);
     }
     if (!Array.isArray(rows) || !rows.length) {
-      body.innerHTML = `<tr><td colspan="${activityMode ? 7 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
       return;
     }
     if (activityMode) {
@@ -803,7 +809,7 @@ async function loadDealHistory(page = historyPage) {
   } catch {
     if (request !== historyRequest || !document) return;
     if (pager) pager.hidden = true;
-    body.innerHTML = `<tr><td colspan="${activityMode ? 7 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
     if (activityMode && document.querySelector('[data-deal-tab="history"][aria-current="page"]')) {
       _runningPollTimer = setTimeout(() => loadDealHistory(), 5000);
     }
@@ -846,6 +852,7 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
 // localStorage) để mọi thiết bị đăng nhập cùng tài khoản thấy cùng cấu hình.
 fetch(BASE_URL + '/api/deal-settings').then(r => r.json()).then(settings => {
   if (settings.proxy) $('proxy').value = settings.proxy;
+  syncSavedProxySelect();
   if (settings.engine) {
     const radio = root.querySelector('input[name="engine"][value="' + settings.engine + '"]');
     if (radio) radio.checked = true;
@@ -865,8 +872,176 @@ function saveDealSettings() {
     }).catch(() => {});
   }, 500);
 }
-$('proxy').addEventListener('input', saveDealSettings);
+$('proxy').addEventListener('input', () => { saveDealSettings(); syncSavedProxySelect(); });
+
+// Proxy đã lưu — dùng chung danh sách IP Proxy ở trang Tài khoản (/api/proxies).
+let _savedProxies = [];
+function savedProxyString(p) {
+  if (!p?.host || !p?.port) return '';
+  return p.user ? `${p.host}:${p.port}:${p.user}${p.pass ? ':' + p.pass : ''}` : `${p.host}:${p.port}`;
+}
+// Chuẩn hoá về {host, port, user, pass}; null nếu không đọc được.
+function parseProxyInput(raw) {
+  let str = String(raw || '').trim();
+  const scheme = str.match(/^(\w+):\/\//);
+  if (scheme) {
+    if (!/^https?$/i.test(scheme[1])) return null;
+    str = str.slice(scheme[0].length);
+  }
+  let user = '', pass = '', hostPort = str;
+  if (str.includes('@')) {
+    const at = str.lastIndexOf('@');
+    [user, ...pass] = str.slice(0, at).split(':');
+    pass = pass.join(':');
+    hostPort = str.slice(at + 1);
+    const [host, port, ...rest] = hostPort.split(':');
+    return host && /^\d+$/.test(port || '') && !rest.length ? { host, port, user, pass } : null;
+  }
+  const [host, port, u = '', ...p] = hostPort.split(':');
+  return host && /^\d+$/.test(port || '') ? { host, port, user: u, pass: p.join(':') } : null;
+}
+function proxyKey(raw) {
+  const p = parseProxyInput(raw);
+  return p ? savedProxyString(p) : String(raw || '').trim();
+}
+function setProxyStatus(text, tone = '') {
+  const el = $('proxy-status');
+  if (!el) return;
+  el.textContent = text;
+  el.dataset.tone = tone;
+}
+function syncSavedProxySelect() {
+  if (!$('proxy-saved')) return;
+  const key = proxyKey($('proxy').value);
+  const match = key ? _savedProxies.find(p => savedProxyString(p) === key) : null;
+  const badge = $('proxy-badge');
+  if (badge) {
+    badge.dataset.on = key ? 'true' : 'false';
+    badge.textContent = !key ? 'Không dùng proxy' : match ? 'Đang dùng: ' + (match.label || match.host + ':' + match.port) : 'Đang dùng proxy nhập tay';
+  }
+  $('proxy-saved').value = match ? match.id : '';
+  $('proxy-save').disabled = !key || !!match;
+  $('proxy-save').textContent = match ? 'Đã có trong danh sách' : 'Lưu vào danh sách';
+}
+function renderSavedProxies() {
+  const select = $('proxy-saved');
+  if (!select) return;
+  const today = new Date().toISOString().slice(0, 10);
+  select.replaceChildren(new Option('Không dùng proxy / nhập tay', ''));
+  for (const p of _savedProxies) {
+    const expired = p.expirationDate && p.expirationDate < today;
+    const name = (p.label ? p.label + ' — ' : '') + p.host + ':' + p.port;
+    const option = new Option(name + (expired ? ' (hết hạn ' + p.expirationDate + ')' : p.expirationDate ? ' (đến ' + p.expirationDate + ')' : ''), p.id);
+    select.appendChild(option);
+  }
+  syncSavedProxySelect();
+}
+async function loadSavedProxies() {
+  try {
+    const res = await fetch(BASE_URL + '/api/proxies?_t=' + Date.now(), { cache: 'no-store', credentials: 'include' });
+    const data = await res.json();
+    _savedProxies = Array.isArray(data) ? data : [];
+  } catch { /* giữ danh sách cũ nếu lỗi mạng */ }
+  renderSavedProxies();
+}
+if ($('proxy-saved')) {
+$('proxy-saved').addEventListener('change', () => {
+  const picked = _savedProxies.find(p => p.id === $('proxy-saved').value);
+  $('proxy').value = picked ? savedProxyString(picked) : '';
+  setProxyStatus('');
+  saveDealSettings();
+  syncSavedProxySelect();
+});
+$('proxy-save').addEventListener('click', async () => {
+  const parsed = parseProxyInput($('proxy').value);
+  if (!parsed) { setProxyStatus('Proxy không đúng định dạng host:port:user:pass hoặc user:pass@host:port.', 'error'); return; }
+  const label = prompt('Tên gợi nhớ cho proxy này (có thể bỏ trống):', '');
+  if (label === null) return;
+  $('proxy-save').disabled = true;
+  try {
+    const res = await fetch(BASE_URL + '/api/proxies', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ ...parsed, label: label.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Không lưu được proxy');
+    $('proxy').value = savedProxyString(data);
+    saveDealSettings();
+    await loadSavedProxies();
+    setProxyStatus('Đã lưu proxy ✓', 'ok');
+  } catch (err) {
+    setProxyStatus(err.message, 'error');
+    syncSavedProxySelect();
+  }
+});
+loadSavedProxies();
+}
 root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventListener('change', saveDealSettings));
+
+// Giọng văn AI — chính là "Mô tả phong cách viết" chung trong AI Editor
+// (guides[''] của /api/ai/guide), chỉnh thêm được ở đây cho tiện. Áp dụng cho
+// mọi caption AI, kể cả nút AI và Đăng nhanh của trang lấy deal.
+const DEAL_VOICE_PRESETS = {
+  friendly: 'Xưng "mình", gọi khách là "mọi người". Giọng vui vẻ, gần gũi như đang giới thiệu cho bạn bè. 3-4 dòng, 2-3 emoji, kết bằng lời mời inbox để order, 3 hashtag.',
+  pro: 'Giọng lịch sự, chuyên nghiệp, rõ ràng. Nêu tên sản phẩm, thương hiệu, điểm nổi bật và giá. Không dùng tiếng lóng, tối đa 1 emoji. 3-5 dòng, kết bằng thông tin liên hệ đặt hàng, 3 hashtag.',
+  hype: 'Giọng sôi nổi kiểu săn sale. Mở đầu bằng hook mạnh về giá/% giảm (chỉ khi có dữ liệu giá thật). Dùng emoji 🔥⚡ vừa phải, câu ngắn, nhấn mạnh deal hời. 4-5 dòng, kết bằng call-to-action, 4 hashtag.',
+  minimal: 'Thật ngắn gọn: 1 dòng tên sản phẩm + điểm nổi bật, 1 dòng giá (nếu có), 1 dòng lời mời order. Không emoji, 2 hashtag.',
+};
+const voiceInput = $('ai-voice');
+let _dealVoiceSaved = '';
+function updateVoiceUi(message = '', tone = '') {
+  $('ai-voice-count').textContent = voiceInput.value.length + '/2000';
+  const dirty = voiceInput.value.trim() !== _dealVoiceSaved;
+  $('ai-voice-save').disabled = !dirty;
+  $('ai-voice-reset').disabled = !voiceInput.value.trim() && !_dealVoiceSaved;
+  const status = $('ai-voice-status');
+  status.textContent = message || (dirty ? 'Chưa lưu' : _dealVoiceSaved ? 'Đang dùng giọng văn này' : 'Đang dùng phong cách mặc định');
+  status.dataset.tone = message ? tone : dirty ? 'warn' : '';
+}
+async function loadAiGuides() {
+  const res = await fetch(BASE_URL + '/api/ai/guide', { credentials: 'include' });
+  if (!res.ok) throw new Error('Không tải được cài đặt AI');
+  return (await res.json()).guides || {};
+}
+async function saveDealVoice(voice) {
+  $('ai-voice-save').disabled = true;
+  try {
+    // Đọc lại trước khi ghi để không đè mất thay đổi vừa lưu từ AI Editor.
+    const guides = { ...(await loadAiGuides()), '': voice };
+    const res = await fetch(BASE_URL + '/api/ai/guide', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ guides }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Không lưu được');
+    _dealVoiceSaved = voice;
+    voiceInput.value = voice;
+    _dealAiCache = {}; // caption cũ viết theo giọng trước — tạo lại theo giọng mới
+    updateVoiceUi(voice ? 'Đã lưu ✓' : 'Đã khôi phục mặc định ✓', 'ok');
+  } catch (err) {
+    updateVoiceUi('Lỗi: ' + err.message, 'error');
+  }
+}
+if (voiceInput) {
+  loadAiGuides().then(guides => {
+    _dealVoiceSaved = (guides[''] || '').trim();
+    if (!voiceInput.value.trim()) voiceInput.value = _dealVoiceSaved;
+    updateVoiceUi();
+  }).catch(() => {});
+  voiceInput.addEventListener('input', () => updateVoiceUi());
+  $('ai-voice-save').addEventListener('click', () => saveDealVoice(voiceInput.value.trim()));
+  $('ai-voice-reset').addEventListener('click', () => {
+    if (_dealVoiceSaved && !confirm('Xoá giọng văn đã lưu và dùng lại phong cách AI mặc định?')) return;
+    voiceInput.value = '';
+    saveDealVoice('');
+  });
+  root.querySelectorAll('[data-voice-preset]').forEach(button => button.addEventListener('click', () => {
+    voiceInput.value = DEAL_VOICE_PRESETS[button.dataset.voicePreset] || '';
+    voiceInput.focus();
+    updateVoiceUi();
+  }));
+  updateVoiceUi();
+}
 
 btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });
 async function fetchDeal() {
