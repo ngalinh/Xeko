@@ -2640,7 +2640,7 @@ app.post('/api/quick-post-jobs/:id/finish', (req, res) => {
   const outcome = Array.isArray(req.body?.outcome) ? req.body.outcome : null;
   quickPostJobStore.update(req.params.id, {
     status: ok ? 'posted' : 'post-error',
-    results: { ...(job.results || {}), postOutcome: outcome },
+    results: { ...(job.results || {}), postOutcome: outcome, ...(ok ? { postedAt: new Date().toISOString() } : {}) },
     error: ok ? null : String(req.body?.error || 'Lỗi không rõ khi đăng bài.'),
   });
   res.json({ ok: true });

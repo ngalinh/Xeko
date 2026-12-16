@@ -14,10 +14,27 @@
       </div>
       <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
     </div>
-    <div class="deal-post-target-row">
-      <label class="field-label">Đăng từ profile<select id="deal-post-profile" data-deal-id="post-profile"><option value="">— Chọn profile —</option></select></label>
-      <div class="field-label">Nơi đăng<div id="deal-post-target-list" data-deal-id="post-target-list" class="deal-channel-list"><div class="deal-channel-hint">Chọn profile trước</div></div></div>
-    </div>
+      <div class="deal-dest" data-deal-id="dest">
+        <span class="deal-dest-label"><span aria-hidden="true">⚡</span> Đăng nhanh tới</span>
+        <select id="deal-post-profile" data-deal-id="post-profile" hidden aria-hidden="true" tabindex="-1"><option value="">Chọn tài khoản</option></select>
+        <div class="deal-chip-anchor">
+          <button type="button" class="deal-chip deal-chip-account" data-deal-id="account-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-account-pop">Chọn tài khoản</button>
+          <div class="deal-pop" id="deal-account-pop" data-deal-id="account-pop" hidden>
+            <div class="deal-pop-head">Đăng bằng tài khoản</div>
+            <div class="deal-pop-list" data-deal-id="account-list" role="listbox" aria-label="Tài khoản"></div>
+            <div class="deal-pop-note" data-deal-id="account-note" hidden>Đổi tài khoản sẽ xoá nơi đăng đã chọn</div>
+          </div>
+        </div>
+        <div class="deal-chip-list" data-deal-id="target-chips" aria-label="Nơi đăng đã chọn"></div>
+        <div class="deal-chip-anchor">
+          <button type="button" class="deal-chip deal-chip-add" data-deal-id="add-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-add-pop" hidden>+ Thêm nơi đăng</button>
+          <div class="deal-pop deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
+            <label class="deal-pop-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-deal-id="add-search" placeholder="Tìm nhóm, trang…" aria-label="Tìm nơi đăng" autocomplete="off"></label>
+            <div class="deal-pop-list" data-deal-id="add-list" role="listbox" aria-label="Nơi đăng" aria-multiselectable="true"></div>
+          </div>
+        </div>
+        <span class="deal-dest-hint" data-deal-id="dest-hint">rồi thêm nơi đăng</span>
+      </div>
     <div class="deal-quickpost-footer">
       <div class="deal-quickpost-messages">
         <div class="error" role="alert" id="deal-error" data-deal-id="error"></div>

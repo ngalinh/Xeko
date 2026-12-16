@@ -40,8 +40,9 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPostStarting) return;
   const profile = $('post-profile').value;
   const website = $('url').value.trim();
-  if (!profile) $('post-profile').focus();
-  else if (!_dealSelectedChannels.length) $('target-picker')?.setAttribute('open', '');
+  // Tài khoản/nơi đăng nằm trong khung "⚡ Đăng nhanh tới" → mở khung để chọn.
+  if (!profile) openDealAccountPop();
+  else if (!_dealSelectedChannels.length) openDealAddPop();
   if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn tài khoản và ít nhất một nơi đăng trước.'); return; }
   let targets;
   try { targets = quickPostTargets(profile, _dealSelectedChannels); }
@@ -57,7 +58,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
         url: website,
         engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox',
         proxy: $('proxy').value.trim() || undefined,
-        allColors: $('all-colors').checked,
+        allColors: $('all-colors')?.checked === true,
         style: _dealAiStyle,
         targets, profileName,
       }),
@@ -227,8 +228,33 @@ Promise.all([
     opt.textContent = p.name || p.key;
     $('post-profile').appendChild(opt);
   }
-  updateDealTargetSummary();
+  if (profiles.length) restoreDealQuickDest(); // tải tài khoản lỗi → giữ nguyên lựa chọn đã lưu
+  renderDealDest();
 });
+
+// Nhớ tài khoản + nơi đăng nhanh lần trước (theo trình duyệt) để dòng
+// "⚡ Đăng nhanh tới" có sẵn lựa chọn, chỉ cần sửa thẻ khi muốn đăng nơi khác.
+const DEAL_QUICK_DEST_KEY = 'xeko-deal-quick-dest';
+let _dealQuickDestRestored = false;
+function restoreDealQuickDest() {
+  _dealQuickDestRestored = true;
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(DEAL_QUICK_DEST_KEY) || 'null'); } catch { saved = null; }
+  const select = $('post-profile');
+  if (!saved || !saved.profile || ![...select.options].some(o => o.value === saved.profile)) return;
+  select.value = saved.profile;
+  const keys = new Set(saved.channels || []);
+  _dealSelectedChannels = buildDealChannelOptions(saved.profile).filter(o => keys.has(dealChannelKey(o)));
+}
+function saveDealQuickDest() {
+  if (!_dealQuickDestRestored) return; // chưa nạp xong danh sách tài khoản → đừng ghi đè lựa chọn cũ
+  try {
+    localStorage.setItem(DEAL_QUICK_DEST_KEY, JSON.stringify({
+      profile: $('post-profile').value,
+      channels: _dealSelectedChannels.map(dealChannelKey),
+    }));
+  } catch {}
+}
 
 // Danh sách kênh có thể tick cho profile đang chọn — cùng độ chi tiết mà
 // khung chat "Đăng bài" hỗ trợ: cả nhóm FB chỉ chọn được theo category (bó
@@ -276,67 +302,170 @@ function buildDealChannelOptions(profileKey) {
   return opts;
 }
 
-// Khung tick chọn kênh — cùng kiểu danh sách checkbox như modal "Repost bài
-// viết" (tài khoản/nơi đăng), nhưng tự quản state riêng (_dealSelectedChannels)
-// để không đụng vào state của modal Repost.
-function renderDealChannelList() {
-  const container = $('post-target-list');
-  const profileKey = $('post-profile').value;
-  if (!profileKey) {
-    container.innerHTML = '<div class="deal-channel-hint">Chọn tài khoản trước</div>';
-    return;
-  }
-  const opts = buildDealChannelOptions(profileKey);
-  const esc = (typeof escapeHtml === 'function') ? escapeHtml : (x => x);
-  const icon = (name) => (typeof xekoIcon === 'function') ? xekoIcon(name, 'xi xi-sm') : '';
-  container.innerHTML = opts.map((o, i) => {
-    const selected = _dealSelectedChannels.some(c => dealChannelKey(c) === dealChannelKey(o));
-    return `<label class="deal-channel-item${selected ? ' selected' : ''}">`
-      + `<input type="checkbox" data-idx="${i}"${selected ? ' checked' : ''}>`
-      + icon(o.icon) + `<span class="deal-channel-label">${esc(o.label)}</span>`
-      + (o.sub ? `<span class="deal-channel-sub">${esc(o.sub)}</span>` : '')
-      + `</label>`;
-  }).join('');
-  container.querySelectorAll('input[type=checkbox]').forEach(cb => {
-    cb.addEventListener('change', () => {
-      const o = opts[Number(cb.dataset.idx)];
-      const key = dealChannelKey(o);
-      if (cb.checked) {
-        if (!_dealSelectedChannels.some(c => dealChannelKey(c) === key)) _dealSelectedChannels.push(o);
-      } else {
-        _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
-      }
-      cb.closest('.deal-channel-item').classList.toggle('selected', cb.checked);
-      updateDealTargetSummary();
-    });
-  });
+// Dòng "⚡ Đăng nhanh tới": thẻ tài khoản · thẻ từng nơi đăng (✕ để bỏ) ·
+// "+ Thêm nơi đăng" mở khung tìm/chọn. Ô <select> tài khoản vẫn là nguồn dữ
+// liệu (ẩn), _dealSelectedChannels giữ các nơi đăng đã chọn.
+const DEAL_CHIP_MAX = 3; // quá số này thì gom thành "+N nơi khác"
+const DEAL_AVATAR_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#0ea5e9', '#ec4899'];
+let _dealJustAddedKey = null;
+const dealEsc = s => (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const dealIcon = name => (typeof xekoIcon === 'function') ? xekoIcon(name, 'xi xi-sm') : '';
+const dealFold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+function dealAvatar(key, name) {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const letter = (String(name || '?').trim()[0] || '?').toUpperCase();
+  return `<span class="deal-avatar" style="background:${key ? DEAL_AVATAR_COLORS[h % DEAL_AVATAR_COLORS.length] : '#cbd5e1'}" aria-hidden="true">${dealEsc(letter)}</span>`;
+}
+function dealChannelSub(o) {
+  return o.type === 'group' ? o.sub + ' nhóm' : (o.sub || '');
 }
 
-// Tóm tắt các nơi đăng; tài khoản được chọn ở ô riêng.
-function updateDealTargetSummary() {
-  const summary = $('target-summary');
-  if (!summary) return;
-  const profileSelect = $('post-profile');
-  const profileName = profileSelect.value ? profileSelect.selectedOptions[0].textContent : '';
-  const labels = _dealSelectedChannels.map(c => c.label);
-  let text = profileName ? 'Chọn nơi đăng' : 'Chọn tài khoản trước';
-  if (profileName && labels.length) text = labels.length > 2 ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2) : labels.join(', ');
-  summary.title = labels.join(', ');
-  summary.textContent = text;
-  $('target-picker')?.classList.toggle('is-empty', !profileName || !labels.length);
+function renderDealDest() {
+  const select = $('post-profile');
+  const profileKey = select.value;
+  const profileName = profileKey ? select.selectedOptions[0].textContent : '';
+  const accountChip = $('account-chip');
+  accountChip.innerHTML = dealAvatar(profileKey, profileName || '?')
+    + `<span>${dealEsc(profileName || 'Chọn tài khoản')}</span>`
+    + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  accountChip.classList.toggle('is-empty', !profileKey);
+  accountChip.setAttribute('aria-label', profileKey ? 'Tài khoản đăng: ' + profileName + '. Bấm để đổi' : 'Chọn tài khoản');
+
+  const list = $('target-chips');
+  const shown = _dealSelectedChannels.slice(0, DEAL_CHIP_MAX);
+  const more = _dealSelectedChannels.length - shown.length;
+  list.innerHTML = shown.map(o => {
+    const key = dealChannelKey(o);
+    return `<span class="deal-chip deal-chip-target${key === _dealJustAddedKey ? ' is-new' : ''}">${dealIcon(o.icon)}<span>${dealEsc(o.label)}</span>`
+      + `<button type="button" class="deal-chip-x" data-remove="${dealEsc(key)}" aria-label="Bỏ ${dealEsc(o.label)}">✕</button></span>`;
+  }).join('') + (more > 0 ? `<button type="button" class="deal-chip deal-chip-more" data-deal-more>+${more} nơi khác</button>` : '');
+  _dealJustAddedKey = null;
+
+  const addChip = $('add-chip');
+  addChip.hidden = !profileKey;
+  addChip.textContent = _dealSelectedChannels.length >= DEAL_CHIP_MAX ? '+ Thêm' : '+ Thêm nơi đăng';
+  $('dest-hint').hidden = !!profileKey;
+  if (!$('add-pop').hidden) renderDealAddList();
+  if (!$('account-pop').hidden) renderDealAccountList();
+  saveDealQuickDest();
 }
-const targetPicker = $('target-picker');
-if (targetPicker) {
-  $('target-done')?.addEventListener('click', () => { targetPicker.open = false; targetPicker.querySelector('summary').focus(); });
-  document.addEventListener('click', e => { if (targetPicker.open && !targetPicker.contains(e.target) && !e.target.closest('[data-deal-id=quick-post]')) targetPicker.open = false; });
-  targetPicker.addEventListener('keydown', e => { if (e.key === 'Escape' && targetPicker.open) { targetPicker.open = false; targetPicker.querySelector('summary').focus(); } });
+
+function renderDealAccountList() {
+  const select = $('post-profile');
+  const opts = [...select.options].filter(o => o.value);
+  $('account-list').innerHTML = opts.length
+    ? opts.map(o => `<button type="button" class="deal-pop-item${o.value === select.value ? ' is-on' : ''}" data-profile="${dealEsc(o.value)}" role="option" aria-selected="${o.value === select.value}">`
+      + dealAvatar(o.value, o.textContent) + `<span>${dealEsc(o.textContent)}</span>`
+      + (o.value === select.value ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : '') + '</button>').join('')
+    : '<div class="deal-pop-empty">Chưa có tài khoản nào</div>';
+  $('account-note').hidden = !_dealSelectedChannels.length;
 }
+
+function renderDealAddList() {
+  const profileKey = $('post-profile').value;
+  const container = $('add-list');
+  const opts = profileKey ? buildDealChannelOptions(profileKey) : [];
+  const q = dealFold($('add-search').value.trim());
+  const match = o => !q || dealFold(o.label + ' ' + dealChannelSub(o)).includes(q);
+  const selectedKeys = new Set(_dealSelectedChannels.map(dealChannelKey));
+  const item = (o, on) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
+    + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span>${dealEsc(o.label)}</span>`
+    + (on ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : `<span class="deal-pop-sub">${dealEsc(dealChannelSub(o))}</span>`) + '</button>';
+  const chosen = opts.filter(o => selectedKeys.has(dealChannelKey(o)) && match(o));
+  const rest = opts.filter(o => !selectedKeys.has(dealChannelKey(o)) && match(o));
+  let html = '';
+  if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true)).join('');
+  if (rest.length) html += '<div class="deal-pop-head">Thêm nơi đăng</div>' + rest.map(o => item(o, false)).join('');
+  if (!html) html = `<div class="deal-pop-empty">${q ? 'Không tìm thấy nơi đăng phù hợp' : 'Tài khoản này chưa có nơi đăng nào'}</div>`;
+  container.innerHTML = html;
+}
+
+function toggleDealChannel(key) {
+  const profileKey = $('post-profile').value;
+  if (!profileKey) return;
+  if (_dealSelectedChannels.some(c => dealChannelKey(c) === key)) {
+    _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
+  } else {
+    const o = buildDealChannelOptions(profileKey).find(c => dealChannelKey(c) === key);
+    if (!o) return;
+    _dealSelectedChannels.push(o);
+    _dealJustAddedKey = key;
+  }
+  renderDealDest();
+}
+
+function closeDealPops(except) {
+  for (const id of ['account-pop', 'add-pop']) {
+    if (id === except) continue;
+    $(id).hidden = true;
+  }
+  $('account-chip').setAttribute('aria-expanded', String(except === 'account-pop'));
+  $('add-chip').setAttribute('aria-expanded', String(except === 'add-pop'));
+}
+function openDealAccountPop() {
+  closeDealPops('account-pop');
+  renderDealAccountList();
+  $('account-pop').hidden = false;
+  ($('account-list').querySelector('.is-on') || $('account-list').querySelector('button'))?.focus();
+}
+function openDealAddPop() {
+  if (!$('post-profile').value) { openDealAccountPop(); return; }
+  closeDealPops('add-pop');
+  $('add-search').value = '';
+  renderDealAddList();
+  $('add-pop').hidden = false;
+  $('add-search').focus();
+}
+
+$('account-chip').addEventListener('click', () => ($('account-pop').hidden ? openDealAccountPop() : closeDealPops()));
+$('add-chip').addEventListener('click', () => ($('add-pop').hidden ? openDealAddPop() : closeDealPops()));
+$('account-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-profile]');
+  if (!btn) return;
+  const select = $('post-profile');
+  if (select.value !== btn.dataset.profile) {
+    select.value = btn.dataset.profile;
+    select.dispatchEvent(new Event('change'));
+  }
+  closeDealPops();
+  // Vừa chọn tài khoản mà chưa có nơi đăng → mở luôn khung thêm nơi đăng.
+  if (!_dealSelectedChannels.length) openDealAddPop(); else $('account-chip').focus();
+});
+$('add-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-channel]');
+  if (!btn) return;
+  toggleDealChannel(btn.dataset.channel);
+  $('add-list').querySelector('[data-channel="' + CSS.escape(btn.dataset.channel) + '"]')?.focus();
+});
+$('add-search').addEventListener('input', renderDealAddList);
+$('add-search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('add-list').querySelector('.deal-pop-item:not(.is-on)')?.click(); }
+});
+$('target-chips').addEventListener('click', e => {
+  const x = e.target.closest('[data-remove]');
+  if (x) { toggleDealChannel(x.dataset.remove); $('add-chip').focus(); return; }
+  if (e.target.closest('[data-deal-more]')) openDealAddPop();
+});
+document.addEventListener('click', e => {
+  // composedPath: phần tử vừa bấm có thể đã bị vẽ lại (bỏ khỏi DOM) trước khi tới đây.
+  if (e.composedPath().some(n => n === $('dest') || n === quickPostBtn)) return;
+  if (!$('account-pop').hidden || !$('add-pop').hidden) closeDealPops();
+});
+$('dest').addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const opener = !$('add-pop').hidden ? $('add-chip') : (!$('account-pop').hidden ? $('account-chip') : null);
+  if (!opener) return;
+  closeDealPops();
+  opener.focus();
+});
 
 $('post-profile').addEventListener('change', () => {
   _dealSelectedChannels = []; // đổi profile → nơi đăng của profile cũ không còn hợp lệ
-  renderDealChannelList();
-  updateDealTargetSummary();
+  renderDealDest();
 });
+renderDealDest();
 
 // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu hoặc
 // khi bị chặn bot phải đổi engine (xem get-deal.js), chạy lâu hơn 1 request
@@ -565,14 +694,19 @@ function activityDetails(row) {
 function renderActivity(row, index) {
   const url = /^https?:\/\//i.test(row.url || '') ? row.url : '';
   const label = escapeHtml(row.title || row.url || '(không có tên)');
+  const site = row.website || (url ? (() => { try { return new URL(url).hostname; } catch { return ''; } })() : '');
+  // Job đăng trước khi có postedAt: lần cập nhật cuối chính là lúc đăng xong.
+  const postedAt = row.results?.postedAt || (row.status === 'posted' ? row.updatedAt : '');
   return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
     <td>${(historyPage - 1) * 20 + index + 1}</td>
-    <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}<div class="deal-job-detail">${escapeHtml(row.website || '')}</div>${activityDetails(row)}</td>
+    <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}${activityDetails(row)}</td>
+    <td class="deal-activity-website" title="${escapeHtml(site)}">${escapeHtml(site || '—')}</td>
     <td><span class="deal-activity-kind">${row.kind === 'category' ? 'Danh mục' : row.kind === 'unknown' ? 'Đang xác định' : 'Sản phẩm'}</span></td>
     <td>${escapeHtml(row.targets?.profileName || '—')}</td>
     <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
     <td>${renderRunningStatus(row)}</td>
     <td>${row.createdAt ? escapeHtml(new Date(row.createdAt).toLocaleString('vi-VN')) : '—'}</td>
+    <td>${postedAt ? escapeHtml(new Date(postedAt).toLocaleString('vi-VN')) : '—'}</td>
   </tr>`;
 }
 for (const button of root.querySelectorAll('[data-activity-filter]')) {
@@ -626,28 +760,29 @@ async function loadDealHistory(page = historyPage) {
         button.type = 'button';
         button.textContent = label;
         button.disabled = disabled;
-        button.setAttribute('aria-label', /^\d+$/.test(label) ? 'Trang ' + label : label);
+        button.setAttribute('aria-label', /^\d+$/.test(label) ? 'Trang ' + label : label.replace(/[‹›]/g, '').trim());
         if (current) button.setAttribute('aria-current', 'page');
         button.addEventListener('click', () => loadDealHistory(target));
         pager.appendChild(button);
       };
-      addButton('Trước', historyPage - 1, historyPage === 1);
+      addButton('‹ Trước', historyPage - 1, historyPage === 1);
       const visible = new Set([1, pages]);
       for (let n = Math.max(1, historyPage - 2); n <= Math.min(pages, historyPage + 2); n++) visible.add(n);
       let previous = 0;
       for (const n of [...visible].sort((a, b) => a - b)) {
         if (previous && n - previous > 1) {
           const gap = document.createElement('span');
+          gap.className = 'deal-page-gap';
           gap.textContent = '…';
           pager.appendChild(gap);
         }
         addButton(String(n), n, n === historyPage, n === historyPage);
         previous = n;
       }
-      addButton('Sau', historyPage + 1, historyPage === pages);
+      addButton('Sau ›', historyPage + 1, historyPage === pages);
     }
     if (!Array.isArray(rows) || !rows.length) {
-      body.innerHTML = `<tr><td colspan="${activityMode ? 7 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
       return;
     }
     if (activityMode) {
@@ -674,7 +809,7 @@ async function loadDealHistory(page = historyPage) {
   } catch {
     if (request !== historyRequest || !document) return;
     if (pager) pager.hidden = true;
-    body.innerHTML = `<tr><td colspan="${activityMode ? 7 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
     if (activityMode && document.querySelector('[data-deal-tab="history"][aria-current="page"]')) {
       _runningPollTimer = setTimeout(() => loadDealHistory(), 5000);
     }
@@ -722,6 +857,7 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
 // localStorage) để mọi thiết bị đăng nhập cùng tài khoản thấy cùng cấu hình.
 fetch(BASE_URL + '/api/deal-settings').then(r => r.json()).then(settings => {
   if (settings.proxy) $('proxy').value = settings.proxy;
+  syncSavedProxySelect();
   if (settings.engine) {
     const radio = root.querySelector('input[name="engine"][value="' + settings.engine + '"]');
     if (radio) radio.checked = true;
@@ -741,8 +877,176 @@ function saveDealSettings() {
     }).catch(() => {});
   }, 500);
 }
-$('proxy').addEventListener('input', saveDealSettings);
+$('proxy').addEventListener('input', () => { saveDealSettings(); syncSavedProxySelect(); });
+
+// Proxy đã lưu — dùng chung danh sách IP Proxy ở trang Tài khoản (/api/proxies).
+let _savedProxies = [];
+function savedProxyString(p) {
+  if (!p?.host || !p?.port) return '';
+  return p.user ? `${p.host}:${p.port}:${p.user}${p.pass ? ':' + p.pass : ''}` : `${p.host}:${p.port}`;
+}
+// Chuẩn hoá về {host, port, user, pass}; null nếu không đọc được.
+function parseProxyInput(raw) {
+  let str = String(raw || '').trim();
+  const scheme = str.match(/^(\w+):\/\//);
+  if (scheme) {
+    if (!/^https?$/i.test(scheme[1])) return null;
+    str = str.slice(scheme[0].length);
+  }
+  let user = '', pass = '', hostPort = str;
+  if (str.includes('@')) {
+    const at = str.lastIndexOf('@');
+    [user, ...pass] = str.slice(0, at).split(':');
+    pass = pass.join(':');
+    hostPort = str.slice(at + 1);
+    const [host, port, ...rest] = hostPort.split(':');
+    return host && /^\d+$/.test(port || '') && !rest.length ? { host, port, user, pass } : null;
+  }
+  const [host, port, u = '', ...p] = hostPort.split(':');
+  return host && /^\d+$/.test(port || '') ? { host, port, user: u, pass: p.join(':') } : null;
+}
+function proxyKey(raw) {
+  const p = parseProxyInput(raw);
+  return p ? savedProxyString(p) : String(raw || '').trim();
+}
+function setProxyStatus(text, tone = '') {
+  const el = $('proxy-status');
+  if (!el) return;
+  el.textContent = text;
+  el.dataset.tone = tone;
+}
+function syncSavedProxySelect() {
+  if (!$('proxy-saved')) return;
+  const key = proxyKey($('proxy').value);
+  const match = key ? _savedProxies.find(p => savedProxyString(p) === key) : null;
+  const badge = $('proxy-badge');
+  if (badge) {
+    badge.dataset.on = key ? 'true' : 'false';
+    badge.textContent = !key ? 'Không dùng proxy' : match ? 'Đang dùng: ' + (match.label || match.host + ':' + match.port) : 'Đang dùng proxy nhập tay';
+  }
+  $('proxy-saved').value = match ? match.id : '';
+  $('proxy-save').disabled = !key || !!match;
+  $('proxy-save').textContent = match ? 'Đã có trong danh sách' : 'Lưu vào danh sách';
+}
+function renderSavedProxies() {
+  const select = $('proxy-saved');
+  if (!select) return;
+  const today = new Date().toISOString().slice(0, 10);
+  select.replaceChildren(new Option('Không dùng proxy / nhập tay', ''));
+  for (const p of _savedProxies) {
+    const expired = p.expirationDate && p.expirationDate < today;
+    const name = (p.label ? p.label + ' — ' : '') + p.host + ':' + p.port;
+    const option = new Option(name + (expired ? ' (hết hạn ' + p.expirationDate + ')' : p.expirationDate ? ' (đến ' + p.expirationDate + ')' : ''), p.id);
+    select.appendChild(option);
+  }
+  syncSavedProxySelect();
+}
+async function loadSavedProxies() {
+  try {
+    const res = await fetch(BASE_URL + '/api/proxies?_t=' + Date.now(), { cache: 'no-store', credentials: 'include' });
+    const data = await res.json();
+    _savedProxies = Array.isArray(data) ? data : [];
+  } catch { /* giữ danh sách cũ nếu lỗi mạng */ }
+  renderSavedProxies();
+}
+if ($('proxy-saved')) {
+$('proxy-saved').addEventListener('change', () => {
+  const picked = _savedProxies.find(p => p.id === $('proxy-saved').value);
+  $('proxy').value = picked ? savedProxyString(picked) : '';
+  setProxyStatus('');
+  saveDealSettings();
+  syncSavedProxySelect();
+});
+$('proxy-save').addEventListener('click', async () => {
+  const parsed = parseProxyInput($('proxy').value);
+  if (!parsed) { setProxyStatus('Proxy không đúng định dạng host:port:user:pass hoặc user:pass@host:port.', 'error'); return; }
+  const label = prompt('Tên gợi nhớ cho proxy này (có thể bỏ trống):', '');
+  if (label === null) return;
+  $('proxy-save').disabled = true;
+  try {
+    const res = await fetch(BASE_URL + '/api/proxies', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ ...parsed, label: label.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Không lưu được proxy');
+    $('proxy').value = savedProxyString(data);
+    saveDealSettings();
+    await loadSavedProxies();
+    setProxyStatus('Đã lưu proxy ✓', 'ok');
+  } catch (err) {
+    setProxyStatus(err.message, 'error');
+    syncSavedProxySelect();
+  }
+});
+loadSavedProxies();
+}
 root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventListener('change', saveDealSettings));
+
+// Giọng văn AI — chính là "Mô tả phong cách viết" chung trong AI Editor
+// (guides[''] của /api/ai/guide), chỉnh thêm được ở đây cho tiện. Áp dụng cho
+// mọi caption AI, kể cả nút AI và Đăng nhanh của trang lấy deal.
+const DEAL_VOICE_PRESETS = {
+  friendly: 'Xưng "mình", gọi khách là "mọi người". Giọng vui vẻ, gần gũi như đang giới thiệu cho bạn bè. 3-4 dòng, 2-3 emoji, kết bằng lời mời inbox để order, 3 hashtag.',
+  pro: 'Giọng lịch sự, chuyên nghiệp, rõ ràng. Nêu tên sản phẩm, thương hiệu, điểm nổi bật và giá. Không dùng tiếng lóng, tối đa 1 emoji. 3-5 dòng, kết bằng thông tin liên hệ đặt hàng, 3 hashtag.',
+  hype: 'Giọng sôi nổi kiểu săn sale. Mở đầu bằng hook mạnh về giá/% giảm (chỉ khi có dữ liệu giá thật). Dùng emoji 🔥⚡ vừa phải, câu ngắn, nhấn mạnh deal hời. 4-5 dòng, kết bằng call-to-action, 4 hashtag.',
+  minimal: 'Thật ngắn gọn: 1 dòng tên sản phẩm + điểm nổi bật, 1 dòng giá (nếu có), 1 dòng lời mời order. Không emoji, 2 hashtag.',
+};
+const voiceInput = $('ai-voice');
+let _dealVoiceSaved = '';
+function updateVoiceUi(message = '', tone = '') {
+  $('ai-voice-count').textContent = voiceInput.value.length + '/2000';
+  const dirty = voiceInput.value.trim() !== _dealVoiceSaved;
+  $('ai-voice-save').disabled = !dirty;
+  $('ai-voice-reset').disabled = !voiceInput.value.trim() && !_dealVoiceSaved;
+  const status = $('ai-voice-status');
+  status.textContent = message || (dirty ? 'Chưa lưu' : _dealVoiceSaved ? 'Đang dùng giọng văn này' : 'Đang dùng phong cách mặc định');
+  status.dataset.tone = message ? tone : dirty ? 'warn' : '';
+}
+async function loadAiGuides() {
+  const res = await fetch(BASE_URL + '/api/ai/guide', { credentials: 'include' });
+  if (!res.ok) throw new Error('Không tải được cài đặt AI');
+  return (await res.json()).guides || {};
+}
+async function saveDealVoice(voice) {
+  $('ai-voice-save').disabled = true;
+  try {
+    // Đọc lại trước khi ghi để không đè mất thay đổi vừa lưu từ AI Editor.
+    const guides = { ...(await loadAiGuides()), '': voice };
+    const res = await fetch(BASE_URL + '/api/ai/guide', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ guides }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Không lưu được');
+    _dealVoiceSaved = voice;
+    voiceInput.value = voice;
+    _dealAiCache = {}; // caption cũ viết theo giọng trước — tạo lại theo giọng mới
+    updateVoiceUi(voice ? 'Đã lưu ✓' : 'Đã khôi phục mặc định ✓', 'ok');
+  } catch (err) {
+    updateVoiceUi('Lỗi: ' + err.message, 'error');
+  }
+}
+if (voiceInput) {
+  loadAiGuides().then(guides => {
+    _dealVoiceSaved = (guides[''] || '').trim();
+    if (!voiceInput.value.trim()) voiceInput.value = _dealVoiceSaved;
+    updateVoiceUi();
+  }).catch(() => {});
+  voiceInput.addEventListener('input', () => updateVoiceUi());
+  $('ai-voice-save').addEventListener('click', () => saveDealVoice(voiceInput.value.trim()));
+  $('ai-voice-reset').addEventListener('click', () => {
+    if (_dealVoiceSaved && !confirm('Xoá giọng văn đã lưu và dùng lại phong cách AI mặc định?')) return;
+    voiceInput.value = '';
+    saveDealVoice('');
+  });
+  root.querySelectorAll('[data-voice-preset]').forEach(button => button.addEventListener('click', () => {
+    voiceInput.value = DEAL_VOICE_PRESETS[button.dataset.voicePreset] || '';
+    voiceInput.focus();
+    updateVoiceUi();
+  }));
+  updateVoiceUi();
+}
 
 btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });
 async function fetchDeal() {
@@ -775,7 +1079,7 @@ async function fetchDeal() {
   $('gallery-diag').hidden = true;
   $('gallery-diag').textContent = '';
   $('debug').textContent = '';
-  const allColors = $('all-colors').checked;
+  const allColors = $('all-colors')?.checked === true;
   setStatus('Đang mở trang bằng ' + engineLabel + (allColors
     ? ' và lấy ảnh lần lượt từng màu (có thể mất vài phút)...'
     : ' và tự bấm ảnh thu nhỏ để gom ảnh sản phẩm...'));
@@ -880,6 +1184,10 @@ async function fetchDeal() {
     const remaining = images.filter(src => !assigned.has(src));
     if (remaining.length) groups.push({ label: groups.length ? 'Ảnh khác' : 'Ảnh sản phẩm', images: remaining });
     $('images').classList.toggle('has-color-groups', groups.length > 0);
+    // Chỉ 1 nhóm không theo màu: tiêu đề + "Chọn màu này/Bỏ chọn" trùng với
+    // thanh chọn tất cả phía trên nên ẩn đi.
+    $('images').classList.toggle('single-group', groups.length === 1 && groups[0].label === 'Ảnh sản phẩm');
+    if ($('images-title')) $('images-title').textContent = 'Hình ảnh sản phẩm' + (images.length ? ' · ' + images.length + ' ảnh' : '');
     groups.forEach(group => {
       const section = document.createElement('section');
       section.className = 'deal-color-group';
