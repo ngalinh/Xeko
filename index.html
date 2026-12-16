@@ -3590,7 +3590,117 @@
     }
     @media (prefers-reduced-motion: reduce) { .sidebar { transition: none !important; } }
 
-  </style>
+  
+    /* ===== Tab Kênh (Gán kênh + Danh sách group) ===== */
+    .ch-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+    .ch-seg { display:flex; gap:2px; background:#EFF6FF; border-radius:10px; padding:3px; flex-shrink:0; }
+    .ch-seg button { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; background:transparent; color:#64748b; white-space:nowrap; }
+    .ch-seg button .xi { width:14px; height:14px; }
+    .ch-seg button.active { background:#fff; color:#1E3A8A; box-shadow:0 1px 4px rgba(37,99,235,0.15); }
+    .ch-count { font-size:11px; font-weight:700; padding:0 6px; border-radius:99px; background:#e2e8f0; color:#64748b; line-height:17px; }
+    .ch-seg button.active .ch-count { background:#DBEAFE; color:#1E3A8A; }
+    .ch-search { flex:1; min-width:180px; max-width:340px; margin-left:auto; position:relative; }
+    .ch-search .xi { position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:#94a3b8; pointer-events:none; }
+    .ch-search input { width:100%; box-sizing:border-box; padding:7px 10px 7px 30px; border:1px solid #e2e8f0; border-radius:9px; font-size:13px; background:#fff; outline:none; }
+    .ch-search input:focus { border-color:#93C5FD; box-shadow:0 0 0 3px rgba(59,130,246,0.12); }
+    .ch-actions { display:flex; gap:6px; flex-shrink:0; }
+    .ch-btn { display:inline-flex; align-items:center; gap:5px; padding:7px 12px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .ch-btn .xi { width:14px; height:14px; }
+    .ch-btn-ghost { background:#fff; color:#16a34a; border:1px solid #bbf7d0; }
+    .ch-btn-ghost:hover { background:#f0fdf4; }
+    .ch-btn-primary { background:#3B82F6; color:#fff; border:1px solid #3B82F6; }
+    .ch-btn-primary:hover { background:#2563EB; }
+    .ch-btn:disabled { opacity:.6; cursor:default; }
+    .ch-card { background:rgba(255,255,255,0.85); border:1px solid #e8edf5; border-radius:12px; overflow:hidden; }
+    .ch-filterbar { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap; }
+    .ch-pills { display:flex; gap:2px; background:#f1f5f9; border-radius:8px; padding:3px; }
+    .ch-pills button { padding:4px 10px; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; background:transparent; color:#64748b; white-space:nowrap; }
+    .ch-pills button span { font-weight:500; color:#94a3b8; margin-left:2px; }
+    .ch-pills button.active { background:#fff; color:#2563EB; box-shadow:0 1px 3px rgba(37,99,235,0.15); }
+    .ch-pills button.active span { color:#60A5FA; }
+    .ch-select { width:auto; max-width:220px; padding:5px 8px; border-radius:7px; border:1px solid #e2e8f0; font-size:12px; background:#fff; color:#555; }
+    .ch-empty { font-size:13px; color:#94a3b8; margin:0; padding:22px; text-align:center; }
+
+    /* Gán kênh: dạng danh sách */
+    .ch-assign-head, .ch-row-main { display:grid; grid-template-columns:minmax(160px,1.1fr) minmax(150px,0.9fr) 2fr 96px; align-items:center; gap:12px; }
+    .ch-assign-head { padding:7px 14px; font-size:11px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.3px; background:#fafbfd; border-bottom:1px solid #f1f5f9; }
+    .ch-row { border-bottom:1px solid #f1f5f9; }
+    .ch-row:last-child { border-bottom:none; }
+    .ch-row:hover { background:#fafcff; }
+    .ch-row-main { padding:8px 14px; }
+    .ch-prof { display:flex; align-items:center; gap:9px; min-width:0; }
+    .ch-avatar { width:28px; height:28px; border-radius:99px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+    .ch-prof-name { font-size:13px; font-weight:600; color:#1e1e2e; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ch-zalo-select { width:100%; min-width:0; padding:4px 6px; border:1px solid #e2e8f0; border-radius:7px; font-size:12px; background:#fff; color:#475569; cursor:pointer; }
+    .ch-zalo-select.is-empty { color:#94a3b8; }
+    .ch-sum { display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0; background:none; border:none; padding:0; cursor:pointer; text-align:left; font:inherit; }
+    .ch-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
+    .ch-badge .xi, .ch-badge img { width:11px; height:11px; flex-shrink:0; }
+    .ch-b-fb { background:#EFF6FF; color:#1877f2; border-color:#BFDBFE; }
+    .ch-b-page { background:#faf5ff; color:#7c3aed; border-color:#e9d5ff; }
+    .ch-b-zalo { background:#e0f2fe; color:#0369a1; border-color:#BAE6FD; }
+    .ch-b-ig { background:#f5e6fb; color:#833AB4; border-color:#d9b3ec; }
+    .ch-b-none { background:#FFFBEB; color:#b45309; border-color:#FDE68A; font-weight:500; }
+    .ch-caret { font-size:10px; color:#94a3b8; margin-left:2px; transition:transform .15s; }
+    .ch-row.open .ch-caret { transform:rotate(180deg); }
+    .ch-assign-btn { justify-self:end; display:inline-flex; align-items:center; gap:4px; padding:5px 10px; background:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .ch-assign-btn:hover { background:#DBEAFE; }
+    .ch-assign-btn .xi { width:12px; height:12px; }
+    .ch-detail { padding:2px 14px 12px 51px; display:flex; flex-direction:column; gap:6px; }
+    .ch-detail-line { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+    .ch-detail-label { font-size:10px; font-weight:700; min-width:34px; text-transform:uppercase; }
+    .ch-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 4px 3px 9px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; max-width:260px; }
+    .ch-chip > span { overflow:hidden; text-overflow:ellipsis; }
+    .ch-chip button { width:15px; height:15px; border-radius:99px; border:none; background:rgba(0,0,0,0.07); color:inherit; cursor:pointer; font-size:11px; display:inline-flex; align-items:center; justify-content:center; padding:0; line-height:1; flex-shrink:0; }
+    .ch-chip button:hover { background:rgba(220,38,38,0.15); color:#b91c1c; }
+
+    /* Danh sách group: bảng gọn */
+    .ch-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px; }
+    .ch-table th { text-align:left; padding:7px 12px; font-size:11px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.3px; background:#fafbfd; border-bottom:1px solid #f1f5f9; }
+    .ch-table td { padding:7px 12px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+    .ch-table tbody tr:last-child td { border-bottom:none; }
+    .ch-table tbody tr:hover { background:#fafcff; }
+    .ch-gname { display:flex; align-items:center; gap:8px; min-width:0; }
+    .ch-gicon { width:22px; height:22px; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ch-gicon .xi, .ch-gicon img { width:12px; height:12px; }
+    .ch-gname-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1e293b; }
+    .ch-gid { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+    .ch-gid:hover { color:#2563EB; }
+    .ch-cat { display:inline-block; max-width:100%; padding:2px 8px; border-radius:6px; background:#f1f5f9; color:#475569; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; }
+    .ch-usage { font-size:12px; color:#475569; }
+    .ch-usage.zero { color:#cbd5e1; }
+    .ch-row-actions { display:flex; gap:4px; justify-content:flex-end; opacity:.55; transition:opacity .12s; }
+    .ch-table tbody tr:hover .ch-row-actions { opacity:1; }
+    .ch-icon-btn { width:28px; height:28px; border:none; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; background:transparent; color:#64748b; }
+    .ch-icon-btn .xi { width:14px; height:14px; }
+    .ch-icon-btn:hover { background:#DBEAFE; color:#1E3A8A; }
+    .ch-icon-btn.danger:hover { background:#fee2e2; color:#b91c1c; }
+
+    [data-theme="dark"] .ch-seg, [data-theme="dark"] .ch-pills { background:#1e1e3a; }
+    [data-theme="dark"] .ch-seg button.active, [data-theme="dark"] .ch-pills button.active { background:#2a2a4a; color:#BFDBFE; }
+    [data-theme="dark"] .ch-card { background:#1a1a33; border-color:#2a2a4a; }
+    [data-theme="dark"] .ch-assign-head, [data-theme="dark"] .ch-table th { background:#202040; border-color:#2a2a4a; }
+    [data-theme="dark"] .ch-row, [data-theme="dark"] .ch-table td, [data-theme="dark"] .ch-filterbar { border-color:#2a2a4a; }
+    [data-theme="dark"] .ch-row:hover, [data-theme="dark"] .ch-table tbody tr:hover { background:#202040; }
+    [data-theme="dark"] .ch-prof-name, [data-theme="dark"] .ch-gname-text { color:#e0e0e0; }
+    [data-theme="dark"] .ch-search input, [data-theme="dark"] .ch-select, [data-theme="dark"] .ch-zalo-select { background:#1e1e3a; border-color:#3a3a5a; color:#e0e0e0; }
+    [data-theme="dark"] .ch-cat { background:#2a2a4a; color:#cbd5e1; }
+    [data-theme="dark"] .ch-btn-ghost { background:#1e1e3a; }
+    @media (max-width: 768px) {
+      .ch-search { order:3; max-width:none; min-width:100%; margin-left:0; }
+      .ch-search input, .ch-select, .ch-zalo-select { font-size:16px !important; }
+      .ch-actions { margin-left:auto; }
+      .ch-btn-label { display:none; }
+      .ch-assign-head { display:none; }
+      .ch-row-main { grid-template-columns:1fr auto; grid-template-areas:"prof btn" "zalo zalo" "sum sum"; gap:8px; }
+      .ch-row-main > .ch-prof { grid-area:prof; }
+      .ch-row-main > .ch-zalo-select { grid-area:zalo; }
+      .ch-row-main > .ch-sum { grid-area:sum; }
+      .ch-row-main > .ch-assign-btn { grid-area:btn; }
+      .ch-detail { padding-left:14px; }
+      .ch-row-actions { opacity:1; }
+    }
+</style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -4058,7 +4168,7 @@
             <ul>
               <li>Bấm <strong>+ Thêm group</strong> để nhập <strong>tên hiển thị</strong>, <strong>ID</strong> và <strong>phân loại</strong>.</li>
               <li>Lọc theo nền tảng (Tất cả / Facebook / Zalo) và theo <strong>phân loại</strong>.</li>
-              <li>Bấm <strong>Đồng bộ từ máy local</strong> để tự lấy danh sách group về.</li>
+              <li>Bấm <strong>Đồng bộ</strong> (cạnh nút Thêm group) để tự lấy danh sách group từ máy local về.</li>
             </ul>
             <div class="guide-tip">💡 <strong>Phân loại</strong> group giúp khi đăng bài bạn tick một phân loại là đăng vào cả nhóm group đó cùng lúc.</div>
 
@@ -4438,73 +4548,82 @@
 
       <!-- Tab: Kênh (gán kênh + danh sách group) -->
       <div id="panelChannels" style="display:none;">
-        <!-- Sub-tab bar -->
-        <div style="display:flex; gap:2px; background:#EFF6FF; border-radius:12px; padding:4px; margin-bottom:16px; width:fit-content;">
-          <button id="chSubTabAssign" onclick="switchChannelSubTab('assign')"
-            style="padding:7px 18px; border:none; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; background:#fff; color:#1E3A8A; box-shadow:0 1px 4px rgba(37,99,235,0.15);">
-            <svg class="xi" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><use href="#ic-settings"/></svg>Gán kênh
-          </button>
-          <button id="chSubTabGroups" onclick="switchChannelSubTab('groups')"
-            style="padding:7px 18px; border:none; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; background:transparent; color:#64748b;">
-            <svg class="xi" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><use href="#ic-globe"/></svg>Danh sách group
-          </button>
+        <!-- Toolbar chung: sub-tab + tìm kiếm + hành động theo ngữ cảnh -->
+        <div class="ch-toolbar">
+          <div class="ch-seg">
+            <button id="chSubTabAssign" class="active" onclick="switchChannelSubTab('assign')">
+              <svg class="xi"><use href="#ic-settings"/></svg>Gán kênh <span class="ch-count" id="chCountAssign">0</span>
+            </button>
+            <button id="chSubTabGroups" onclick="switchChannelSubTab('groups')">
+              <svg class="xi"><use href="#ic-globe"/></svg>Danh sách group <span class="ch-count" id="chCountGroups">0</span>
+            </button>
+          </div>
+          <div class="ch-search">
+            <svg class="xi"><use href="#ic-search"/></svg>
+            <input id="chSearch" type="text" placeholder="Tìm profile..." oninput="onChannelSearch(this.value)">
+          </div>
+          <div id="chActionsGroups" class="ch-actions" style="display:none;">
+            <button id="syncChannelsBtn" class="ch-btn ch-btn-ghost" onclick="syncChannelsFromLocal()" title="Đồng bộ danh sách group từ máy local">
+              <svg class="xi"><use href="#ic-refresh"/></svg><span class="ch-btn-label">Đồng bộ</span>
+            </button>
+            <button class="ch-btn ch-btn-primary" onclick="openGroupModal('add','fb',null)">
+              <svg class="xi"><use href="#ic-plus"/></svg><span class="ch-btn-label">Thêm group</span>
+            </button>
+          </div>
         </div>
 
         <!-- Sub: Gán kênh -->
         <div id="chPanelAssign">
           <div id="profileChannelError" style="display:none; color:#b91c1c; font-size:13px; margin-bottom:10px; padding:8px 12px; background:#fee2e2; border-radius:8px;"></div>
-          <div id="profileChannelGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(380px,1fr)); gap:12px;"></div>
+          <div class="ch-card">
+            <div class="ch-filterbar">
+              <div class="ch-pills" id="assignFilterPills">
+                <button data-filter="all" class="active" onclick="setAssignFilter('all')">Tất cả <span id="assignCntAll">0</span></button>
+                <button data-filter="assigned" onclick="setAssignFilter('assigned')">Đã gán <span id="assignCntAssigned">0</span></button>
+                <button data-filter="empty" onclick="setAssignFilter('empty')">Chưa gán <span id="assignCntEmpty">0</span></button>
+              </div>
+            </div>
+            <div class="ch-assign-head">
+              <div>Profile</div><div>Tài khoản Zalo</div><div>Kênh đã gán</div><div></div>
+            </div>
+            <div id="profileChannelGrid"></div>
+          </div>
         </div>
 
         <!-- Sub: Danh sách group -->
         <div id="chPanelGroups" style="display:none;">
-          <div style="background:rgba(255,255,255,0.78); border:1px solid #eee; border-radius:12px; padding:18px;">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
-              <h3 style="font-size:15px; color:#1e1e2e; margin:0; flex:1; display:flex; align-items:center; gap:8px;">
-                <svg class="xi xi-md" style="color:#1E3A8A;"><use href="#ic-globe"/></svg> Danh sách Group
-              </h3>
-              <button id="syncChannelsBtn" onclick="syncChannelsFromLocal()"
-                style="padding:8px 14px; background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:5px;">
-                <svg class="xi" style="width:13px;height:13px;"><use href="#ic-refresh"/></svg> Đồng bộ từ máy local
-              </button>
-              <button onclick="openGroupModal('add','fb',null)"
-                style="padding:8px 14px; background:#3B82F6; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">+ Thêm group</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-              <div style="display:flex; gap:2px; background:#f1f5f9; border-radius:8px; padding:3px; flex-shrink:0;">
-                <button class="group-filter-tab" data-filter="all" onclick="setGroupFilter('all')"
-                  style="padding:5px 12px; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; background:#fff; color:#3B82F6; box-shadow:0 1px 3px rgba(37,99,235,0.15);">Tất cả</button>
-                <button class="group-filter-tab" data-filter="fb" onclick="setGroupFilter('fb')"
-                  style="padding:5px 12px; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; background:transparent; color:#777;">Facebook</button>
-                <button class="group-filter-tab" data-filter="zalo" onclick="setGroupFilter('zalo')"
-                  style="padding:5px 12px; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; background:transparent; color:#777;">Zalo</button>
+          <div class="ch-card">
+            <div class="ch-filterbar">
+              <div class="ch-pills group-filter-tabs">
+                <button class="group-filter-tab active" data-filter="all" onclick="setGroupFilter('all')">Tất cả <span id="grpCntAll">0</span></button>
+                <button class="group-filter-tab" data-filter="fb" onclick="setGroupFilter('fb')">Facebook <span id="grpCntFb">0</span></button>
+                <button class="group-filter-tab" data-filter="zalo" onclick="setGroupFilter('zalo')">Zalo <span id="grpCntZalo">0</span></button>
               </div>
-              <select id="groupCategoryFilter" onchange="setGroupCategoryFilter(this.value)"
-                style="width:auto; max-width:200px; padding:5px 8px; border-radius:6px; border:1px solid #ddd; font-size:12px; background:#fff; color:#555;">
+              <select id="groupCategoryFilter" class="ch-select" onchange="setGroupCategoryFilter(this.value)">
                 <option value="">Tất cả phân loại</option>
               </select>
             </div>
-            <div id="groupsTableWrap" style="overflow-x:hidden;">
-              <table id="groupsTable" style="width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0 4px; font-size:13px;">
+            <div id="groupsTableWrap">
+              <table id="groupsTable" class="ch-table">
                 <colgroup>
-                  <col style="width:70px;">
-                  <col style="width:25%;">
-                  <col style="width:220px;">
-                  <col style="width:130px;">
-                  <col style="width:80px;">
+                  <col>
+                  <col style="width:190px;">
+                  <col style="width:200px;">
+                  <col style="width:110px;">
+                  <col style="width:84px;">
                 </colgroup>
                 <thead>
-                  <tr style="text-align:left; color:#888; font-size:11px; text-transform:uppercase; letter-spacing:0.3px;">
-                    <th style="padding:6px 10px; font-weight:600;">Loại</th>
-                    <th style="padding:6px 10px; font-weight:600;">Tên hiển thị</th>
-                    <th style="padding:6px 10px; font-weight:600;">ID</th>
-                    <th style="padding:6px 10px; font-weight:600;">Phân loại</th>
-                    <th style="padding:6px 10px; font-weight:600; text-align:right;">Hành động</th>
+                  <tr>
+                    <th>Tên group</th>
+                    <th>ID</th>
+                    <th>Phân loại</th>
+                    <th title="Số profile đang được gán group này">Đang gán</th>
+                    <th></th>
                   </tr>
                 </thead>
                 <tbody id="groupsTableBody"></tbody>
               </table>
-              <p id="noGroupsMsg" style="font-size:13px; color:#999; margin:16px 0 0; text-align:center;">Chưa có group nào. Bấm "+ Thêm group" để bắt đầu.</p>
+              <p id="noGroupsMsg" class="ch-empty">Chưa có group nào. Bấm "+ Thêm group" để bắt đầu.</p>
             </div>
           </div>
         </div>
@@ -10153,17 +10272,30 @@
       if (sub === 'proxies') renderProxiesTable();
     }
 
+    let currentChannelSub = 'assign';
+    let channelSearchQuery = { assign: '', groups: '' };
     function switchChannelSubTab(sub) {
+      currentChannelSub = sub;
       ['assign','groups'].forEach(s => {
-        const p = document.getElementById('chPanel' + s.charAt(0).toUpperCase() + s.slice(1));
-        const b = document.getElementById('chSubTab' + s.charAt(0).toUpperCase() + s.slice(1));
-        if (p) p.style.display = 'none';
-        if (b) { b.style.background = 'transparent'; b.style.color = '#64748b'; b.style.boxShadow = 'none'; }
+        const cap = s.charAt(0).toUpperCase() + s.slice(1);
+        const p = document.getElementById('chPanel' + cap);
+        const b = document.getElementById('chSubTab' + cap);
+        if (p) p.style.display = s === sub ? '' : 'none';
+        if (b) b.classList.toggle('active', s === sub);
       });
-      const panel = document.getElementById('chPanel' + sub.charAt(0).toUpperCase() + sub.slice(1));
-      const btn = document.getElementById('chSubTab' + sub.charAt(0).toUpperCase() + sub.slice(1));
-      if (panel) panel.style.display = '';
-      if (btn) { btn.style.background = '#fff'; btn.style.color = '#1E3A8A'; btn.style.boxShadow = '0 1px 4px rgba(37,99,235,0.15)'; }
+      const actions = document.getElementById('chActionsGroups');
+      if (actions) actions.style.display = sub === 'groups' ? '' : 'none';
+      const input = document.getElementById('chSearch');
+      if (input) {
+        input.placeholder = sub === 'groups' ? 'Tìm theo tên, ID, phân loại...' : 'Tìm profile...';
+        input.value = channelSearchQuery[sub] || '';
+      }
+    }
+
+    function onChannelSearch(value) {
+      channelSearchQuery[currentChannelSub] = (value || '').toLowerCase().trim();
+      if (currentChannelSub === 'groups') renderGroupsTable();
+      else renderProfileGrid();
     }
 
     // ===== IP Proxy management =====
@@ -10919,7 +11051,7 @@
 
     async function syncChannelsFromLocal() {
       const btn = document.getElementById('syncChannelsBtn');
-      if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="xi" style="width:13px;height:13px;animation:spin 1s linear infinite"><use href="#ic-refresh"/></svg> Đang đồng bộ...'; }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="xi" style="animation:spin 1s linear infinite"><use href="#ic-refresh"/></svg><span class="ch-btn-label">Đang đồng bộ...</span>'; }
       try {
         const res = await fetch(`${BASE_URL}/api/channels/sync-from-local`, { method: 'POST', credentials: 'include' });
         const data = await parseJson(res);
@@ -10929,7 +11061,7 @@
       } catch (e) {
         alert('Lỗi: ' + e.message);
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="xi" style="width:13px;height:13px;"><use href="#ic-refresh"/></svg> Đồng bộ từ máy local'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="xi"><use href="#ic-refresh"/></svg><span class="ch-btn-label">Đồng bộ</span>'; }
       }
     }
 
@@ -10998,6 +11130,25 @@
       renderGroupsTable();
     }
 
+    // Đếm số profile đang gán từng kênh (key theo `${type}:${key}`).
+    function computeChannelUsage() {
+      const usage = {};
+      const pcs = channelsData.profileChannels || {};
+      Object.values(pcs).forEach(pCh => {
+        if (!pCh) return;
+        (pCh.fbGroups || []).forEach(k => { usage['fb:' + k] = (usage['fb:' + k] || 0) + 1; });
+        (pCh.fbPages || []).forEach(k => { usage['page:' + k] = (usage['page:' + k] || 0) + 1; });
+        (pCh.zaloGroups || []).forEach(k => { usage['zalo:' + k] = (usage['zalo:' + k] || 0) + 1; });
+      });
+      return usage;
+    }
+
+    function copyChannelId(el, val) {
+      if (!val) return;
+      const done = () => { const old = el.textContent; el.textContent = 'Đã copy ✓'; setTimeout(() => { el.textContent = old; }, 900); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(done).catch(() => {});
+    }
+
     function renderGroupsTable() {
       const tbody = document.getElementById('groupsTableBody');
       const empty = document.getElementById('noGroupsMsg');
@@ -11009,6 +11160,13 @@
       const fb = (channelsData.fbGroups || []).map(g => ({ ...g, _type: 'fb' }));
       const fbPages = (channelsData.fbPages || []).map(g => ({ ...g, _type: 'page' }));
       const zalo = (channelsData.zaloGroups || []).map(g => ({ ...g, _type: 'zalo' }));
+
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('grpCntAll', fb.length + fbPages.length + zalo.length);
+      setText('grpCntFb', fb.length + fbPages.length);
+      setText('grpCntZalo', zalo.length);
+      setText('chCountGroups', fb.length + fbPages.length + zalo.length);
+
       let rows = [...fb, ...fbPages, ...zalo];
       if (currentGroupFilter === 'fb') rows = [...fb, ...fbPages];
       else if (currentGroupFilter === 'zalo') rows = zalo;
@@ -11018,13 +11176,15 @@
       } else if (currentCategoryFilter) {
         rows = rows.filter(g => (g.category || '').trim() === currentCategoryFilter);
       }
+      const q = channelSearchQuery.groups;
+      if (q) rows = rows.filter(g => [g.name, g.id, g.oid, g.key, g.category].some(v => String(v || '').toLowerCase().includes(q)));
 
       if (rows.length === 0) {
         tbody.innerHTML = '';
         table.style.display = 'none';
-        const hasFilter = currentGroupFilter !== 'all' || currentCategoryFilter !== '';
+        const hasFilter = currentGroupFilter !== 'all' || currentCategoryFilter !== '' || !!q;
         empty.textContent = hasFilter
-          ? 'Không có group nào khớp filter hiện tại.'
+          ? 'Không có group nào khớp bộ lọc hiện tại.'
           : 'Chưa có group nào. Bấm "+ Thêm group" để bắt đầu.';
         empty.style.display = '';
         return;
@@ -11032,33 +11192,33 @@
       table.style.display = '';
       empty.style.display = 'none';
 
+      const usage = computeChannelUsage();
       tbody.innerHTML = rows.map(g => {
         const isFb = g._type === 'fb';
         const isPage = g._type === 'page';
-        const typeBadge = isFb
-          ? `<span style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; background:#e8f1ff; color:#1877f2; border-radius:20px; font-size:11px; font-weight:600;"><img src="https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png" style="width:12px;height:12px;">FB</span>`
+        const icon = isFb
+          ? `<span class="ch-gicon" style="background:#e8f1ff;color:#1877f2;" title="Facebook group"><svg class="xi"><use href="#ic-fb"/></svg></span>`
           : isPage
-            ? `<span style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; background:#f3e8ff; color:#7c3aed; border-radius:20px; font-size:11px; font-weight:600;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-file"/></svg> Page</span>`
-            : `<span style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; background:#e6f2ff; color:#1E3A8A; border-radius:20px; font-size:11px; font-weight:600;"><svg class="xi" style="width:12px;height:12px;"><use href="#ic-zalo"/></svg>Zalo</span>`;
-        const idVal = isFb || isPage ? escapeHtml(g.id || '') : escapeHtml(g.oid || '');
+            ? `<span class="ch-gicon" style="background:#f3e8ff;color:#7c3aed;" title="Facebook page"><svg class="xi"><use href="#ic-file"/></svg></span>`
+            : `<span class="ch-gicon" style="background:#e0f2fe;color:#0369a1;" title="Zalo group"><svg class="xi"><use href="#ic-zalo"/></svg></span>`;
+        const rawId = isFb || isPage ? (g.id || '') : (g.oid || '');
+        const idVal = escapeHtml(rawId);
         const idLabel = isFb ? 'Group ID' : isPage ? 'Page ID' : 'ZaloCRM';
-        const category = g.category ? escapeHtml(g.category) : '';
-        const categoryCell = category ? escapeHtml(g.category) : '<span style="color:#bbb; font-style:italic;">—</span>';
+        const categoryCell = g.category
+          ? `<span class="ch-cat" title="${escapeHtml(g.category)}">${escapeHtml(g.category)}</span>`
+          : '<span style="color:#cbd5e1;">—</span>';
+        const used = usage[g._type + ':' + g.key] || 0;
         return `
-          <tr style="background:#fafafa;">
-            <td style="padding:9px 10px; border-top-left-radius:8px; border-bottom-left-radius:8px;">${typeBadge}</td>
-            <td style="padding:9px 10px; min-width:0;">
-              <div style="font-size:13px; color:#333; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(g.name)}</div>
-            </td>
-            <td style="padding:9px 10px; min-width:0;">
-              <div style="font-size:12px; color:#555; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${idLabel}: ${idVal}">${idVal}</div>
-            </td>
-            <td style="padding:9px 10px; font-size:12px; color:#555;">${categoryCell}</td>
-            <td style="padding:9px 10px; text-align:right; border-top-right-radius:8px; border-bottom-right-radius:8px; white-space:nowrap;">
-              <button onclick="openGroupModal('edit','${g._type}','${escapeHtml(g.key)}')" title="Chỉnh sửa"
-                style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:none;border-radius:999px;background:#DBEAFE;color:#1E3A8A;cursor:pointer;margin-right:4px;flex-shrink:0;"><svg class="xi" style="width:14px;height:14px;"><use href="#ic-edit"/></svg></button>
-              <button onclick="deleteGroup('${g._type}','${escapeHtml(g.key)}')" title="Xoá"
-                style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:none;border-radius:999px;background:#fee2e2;color:#b91c1c;cursor:pointer;flex-shrink:0;"><svg class="xi" style="width:14px;height:14px;"><use href="#ic-trash"/></svg></button>
+          <tr>
+            <td><div class="ch-gname">${icon}<span class="ch-gname-text" title="${escapeHtml(g.name)}">${escapeHtml(g.name)}</span></div></td>
+            <td><div class="ch-gid" title="${idLabel}: ${idVal} — bấm để copy" onclick="copyChannelId(this, '${idVal}')">${idVal || '<span style="color:#cbd5e1;">—</span>'}</div></td>
+            <td>${categoryCell}</td>
+            <td><span class="ch-usage ${used ? '' : 'zero'}">${used ? used + ' profile' : 'Chưa gán'}</span></td>
+            <td>
+              <div class="ch-row-actions">
+                <button class="ch-icon-btn" onclick="openGroupModal('edit','${g._type}','${escapeHtml(g.key)}')" title="Chỉnh sửa"><svg class="xi"><use href="#ic-edit"/></svg></button>
+                <button class="ch-icon-btn danger" onclick="deleteGroup('${g._type}','${escapeHtml(g.key)}')" title="Xoá"><svg class="xi"><use href="#ic-trash"/></svg></button>
+              </div>
             </td>
           </tr>
         `;
@@ -11068,11 +11228,7 @@
     function setGroupFilter(type) {
       currentGroupFilter = type;
       document.querySelectorAll('.group-filter-tab').forEach(btn => {
-        const active = btn.dataset.filter === type;
-        btn.style.background = active ? '#fff' : 'transparent';
-        btn.style.color = active ? '#3B82F6' : '#777';
-        btn.style.boxShadow = active ? '0 1px 3px rgba(37, 99, 235,0.15)' : 'none';
-        btn.classList.toggle('active', active);
+        btn.classList.toggle('active', btn.dataset.filter === type);
       });
       renderGroupsTable();
     }
@@ -11447,14 +11603,42 @@
       }
     }
 
+    let currentAssignFilter = 'all';
+    function profileAssignCount(key) {
+      const pCh = (channelsData.profileChannels || {})[key] || {};
+      return (pCh.fbGroups || []).length + (pCh.fbPages || []).length + (pCh.zaloGroups || []).length + (pCh.instagram || []).length;
+    }
+
+    function setAssignFilter(f) {
+      currentAssignFilter = f;
+      document.querySelectorAll('#assignFilterPills button').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+      renderProfileGrid();
+    }
+
     function renderProfileGrid() {
       const grid = document.getElementById('profileChannelGrid');
       if (!grid) return;
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const assignedCnt = profilesCache.filter(p => profileAssignCount(p.key) > 0).length;
+      setText('assignCntAll', profilesCache.length);
+      setText('assignCntAssigned', assignedCnt);
+      setText('assignCntEmpty', profilesCache.length - assignedCnt);
+      setText('chCountAssign', profilesCache.length);
       if (profilesCache.length === 0) {
-        grid.innerHTML = '<p style="color:#999; font-size:13px; grid-column:1/-1; text-align:center; padding:20px;">Chưa có profile Facebook nào.</p>';
+        grid.innerHTML = '<p class="ch-empty">Chưa có profile Facebook nào.</p>';
         return;
       }
-      grid.innerHTML = profilesCache.map(p => renderProfileCard(p)).join('');
+      let list = profilesCache;
+      if (currentAssignFilter === 'assigned') list = list.filter(p => profileAssignCount(p.key) > 0);
+      else if (currentAssignFilter === 'empty') list = list.filter(p => profileAssignCount(p.key) === 0);
+      const q = channelSearchQuery.assign;
+      if (q) list = list.filter(p => {
+        const zalo = ((channelsData.profileChannels || {})[p.key] || {}).zaloAccount || '';
+        return (p.name || '').toLowerCase().includes(q) || zalo.toLowerCase().includes(q) || zaloDisplayName(zalo).toLowerCase().includes(q);
+      });
+      grid.innerHTML = list.length
+        ? list.map(p => renderProfileCard(p)).join('')
+        : '<p class="ch-empty">Không có profile nào khớp bộ lọc.</p>';
     }
 
     function renderProfileCard(p) {
@@ -11467,12 +11651,13 @@
       const isEmpty = totalCount === 0;
 
       const avatarColors = ['#3B82F6','#8B5CF6','#10B981','#F59E0B','#EF4444','#EC4899','#06B6D4'];
-      const colorIdx = Math.abs(p.name.split('').reduce((a,c) => a + c.charCodeAt(0), 0)) % avatarColors.length;
+      const colorIdx = Math.abs((p.name || '').split('').reduce((a,c) => a + c.charCodeAt(0), 0)) % avatarColors.length;
       const avatarColor = avatarColors[colorIdx];
       const initial = (p.name || '?')[0].toUpperCase();
+      const pk = escapeHtml(p.key);
 
       const zaloOpts = ['', ...zaloAccountsCache].map(acc =>
-        `<option value="${escapeHtml(acc)}" ${(pCh.zaloAccount || '') === acc ? 'selected' : ''}>${acc || '-- Chọn Zalo --'}</option>`
+        `<option value="${escapeHtml(acc)}" ${(pCh.zaloAccount || '') === acc ? 'selected' : ''}>${acc ? escapeHtml(zaloDisplayName(acc)) : '— Chưa chọn Zalo —'}</option>`
       ).join('');
 
       const fbGroups = (channelsData.fbGroups || []).filter(g => assignedFbKeys.includes(g.key));
@@ -11480,103 +11665,48 @@
       const zaloGroups = (channelsData.zaloGroups || []).filter(g => assignedZaloKeys.includes(g.key));
       const igAccountsAssigned = (_igAccountsCache || []).filter(g => assignedIgKeys.includes(g.key));
 
-      const pageChips = fbPages.map(g => `
-        <span style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:#faf5ff; color:#7c3aed; border:1px solid #e9d5ff; border-radius:99px; font-size:11px; font-weight:600; white-space:nowrap;">
-          <svg class="xi" style="width:11px;height:11px;flex-shrink:0;"><use href="#ic-file"/></svg> ${escapeHtml(g.name)}
-          <button onclick="removeProfileGroup('${escapeHtml(p.key)}','page','${escapeHtml(g.key)}')"
-            style="width:14px;height:14px;border-radius:99px;border:none;background:rgba(124,58,237,0.15);color:#7c3aed;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;flex-shrink:0;">×</button>
-        </span>`).join('');
+      const FB_IMG = '<svg class="xi"><use href="#ic-fb"/></svg>';
+      const chip = (cls, type, g) => `
+        <span class="ch-chip ${cls}"><span title="${escapeHtml(g.name || g.key)}">${escapeHtml(g.name || g.key)}</span>
+          <button onclick="removeProfileGroup('${pk}','${type}','${escapeHtml(g.key)}')" title="Bỏ gán">×</button>
+        </span>`;
+      const line = (label, color, items, cls, type) => items.length ? `
+        <div class="ch-detail-line">
+          <span class="ch-detail-label" style="color:${color};">${label}</span>
+          ${items.map(g => chip(cls, type, g)).join('')}
+        </div>` : '';
 
-      const fbChips = fbGroups.map(g => `
-        <span style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:#EFF6FF; color:#1877f2; border:1px solid #BFDBFE; border-radius:99px; font-size:11px; font-weight:600; white-space:nowrap;">
-          <svg class="xi" style="width:11px;height:11px;flex-shrink:0;"><use href="#ic-facebook"/></svg>
-          ${escapeHtml(g.name)}
-          <button onclick="removeProfileGroup('${escapeHtml(p.key)}','fb','${escapeHtml(g.key)}')"
-            style="width:14px;height:14px;border-radius:99px;border:none;background:rgba(24,119,242,0.15);color:#1877f2;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;flex-shrink:0;">×</button>
-        </span>`).join('');
+      const badges = [];
+      if (assignedFbKeys.length) badges.push(`<span class="ch-badge ch-b-fb">${FB_IMG}${assignedFbKeys.length} group</span>`);
+      if (assignedPageKeys.length) badges.push(`<span class="ch-badge ch-b-page"><svg class="xi"><use href="#ic-file"/></svg>${assignedPageKeys.length} page</span>`);
+      if (assignedZaloKeys.length) badges.push(`<span class="ch-badge ch-b-zalo"><svg class="xi"><use href="#ic-zalo"/></svg>${assignedZaloKeys.length} group</span>`);
+      if (assignedIgKeys.length) badges.push(`<span class="ch-badge ch-b-ig"><svg class="xi"><use href="#ic-camera"/></svg>${assignedIgKeys.length} IG</span>`);
 
-      const zaloChips = zaloGroups.map(g => `
-        <span style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:#e0f2fe; color:#0369a1; border:1px solid #BAE6FD; border-radius:99px; font-size:11px; font-weight:600; white-space:nowrap;">
-          <svg class="xi" style="width:11px;height:11px;flex-shrink:0;"><use href="#ic-zalo"/></svg>
-          ${escapeHtml(g.name)}
-          <button onclick="removeProfileGroup('${escapeHtml(p.key)}','zalo','${escapeHtml(g.key)}')"
-            style="width:14px;height:14px;border-radius:99px;border:none;background:rgba(3,105,161,0.15);color:#0369a1;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;flex-shrink:0;">×</button>
-        </span>`).join('');
-
-      const igChips = igAccountsAssigned.map(g => `
-        <span style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:#f5e6fb; color:#833AB4; border:1px solid #d9b3ec; border-radius:99px; font-size:11px; font-weight:600; white-space:nowrap;">
-          <svg class="xi" style="width:11px;height:11px;flex-shrink:0;"><use href="#ic-camera"/></svg>
-          ${escapeHtml(g.name || g.key)}
-          <button onclick="removeProfileGroup('${escapeHtml(p.key)}','instagram','${escapeHtml(g.key)}')"
-            style="width:14px;height:14px;border-radius:99px;border:none;background:rgba(131,58,180,0.15);color:#833AB4;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;flex-shrink:0;">×</button>
-        </span>`).join('');
-
-      const isExpanded = expandedProfiles.has(p.key);
-      const borderStyle = isEmpty
-        ? 'border:1.5px dashed #FCD34D; background:#FFFBEB;'
-        : 'border:1px solid #e2e8f0; background:#fff;';
-
-      const fbCount = assignedFbKeys.length;
-      const pageCount = assignedPageKeys.length;
-      const zaloCount = assignedZaloKeys.length;
-      const summaryBadges = [];
-      if (fbCount > 0) summaryBadges.push(`<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:#EFF6FF; color:#1877f2; border:1px solid #BFDBFE; border-radius:99px; font-size:11px; font-weight:600;"><img src="https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png" style="width:11px;height:11px;">${fbCount} group</span>`);
-      if (pageCount > 0) summaryBadges.push(`<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:#faf5ff; color:#7c3aed; border:1px solid #e9d5ff; border-radius:99px; font-size:11px; font-weight:600;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-file"/></svg> ${pageCount} page</span>`);
-      if (zaloCount > 0) summaryBadges.push(`<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:#e0f2fe; color:#0369a1; border:1px solid #BAE6FD; border-radius:99px; font-size:11px; font-weight:600;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-zalo"/></svg>${zaloCount} group</span>`);
-      const igCount = assignedIgKeys.length;
-      if (igCount > 0) summaryBadges.push(`<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:#f5e6fb; color:#833AB4; border:1px solid #d9b3ec; border-radius:99px; font-size:11px; font-weight:600;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-camera"/></svg>${igCount} tài khoản</span>`);
+      const isExpanded = !isEmpty && expandedProfiles.has(p.key);
+      const summary = isEmpty
+        ? `<div class="ch-sum" style="cursor:default;"><span class="ch-badge ch-b-none">Chưa gán kênh nào</span></div>`
+        : `<button class="ch-sum" onclick="toggleProfileExpand('${pk}')" title="${isExpanded ? 'Thu gọn' : 'Xem chi tiết'}">${badges.join('')}<span class="ch-caret">▼</span></button>`;
 
       return `
-        <div style="${borderStyle} border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:36px; height:36px; background:${avatarColor}; border-radius:99px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:700; flex-shrink:0;">${initial}</div>
-            <div style="flex:1; min-width:0;">
-              <div style="font-size:13px; font-weight:700; color:#1e1e2e; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-              <div style="display:flex; align-items:center; gap:4px; margin-top:3px; min-width:0; overflow:hidden;">
-                <span style="font-size:10px; color:#94a3b8; flex-shrink:0;">Zalo:</span>
-                <select onchange="setProfileZaloAccount('${escapeHtml(p.key)}', this.value)"
-                  style="flex:1; min-width:0; width:0; padding:2px 6px; border:1px solid #e2e8f0; border-radius:6px; font-size:10px; background:#fff; color:#555; cursor:pointer;">
-                  ${zaloOpts}
-                </select>
-              </div>
+        <div class="ch-row ${isExpanded ? 'open' : ''}">
+          <div class="ch-row-main">
+            <div class="ch-prof">
+              <div class="ch-avatar" style="background:${avatarColor};">${initial}</div>
+              <div class="ch-prof-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
             </div>
-            <button onclick="openGroupPicker('${escapeHtml(p.key)}', this)"
-              style="padding:5px 10px; background:#3B82F6; color:#fff; border:none; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0;">+ Thêm</button>
+            <select class="ch-zalo-select ${pCh.zaloAccount ? '' : 'is-empty'}" onchange="setProfileZaloAccount('${pk}', this.value); this.classList.toggle('is-empty', !this.value);" title="Tài khoản Zalo dùng cho profile này">
+              ${zaloOpts}
+            </select>
+            ${summary}
+            <button class="ch-assign-btn" onclick="openGroupPicker('${pk}', this)"><svg class="xi"><use href="#ic-plus"/></svg>Gán</button>
           </div>
-          ${isEmpty ? `
-          <div style="font-size:12px; color:#d97706; font-style:italic;">Bấm "+ Thêm" để gán group</div>` : `
-          <div>
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              ${summaryBadges.join('')}
-              <button onclick="toggleProfileExpand('${escapeHtml(p.key)}')"
-                style="margin-left:auto; padding:2px 8px; border:1px solid #e2e8f0; border-radius:6px; background:#f8fafc; font-size:11px; color:#64748b; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
-                ${isExpanded ? '▲ Thu gọn' : '▼ Chi tiết'}
-              </button>
-            </div>
-            ${isExpanded ? `
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid #f1f5f9;">
-              ${fbChips ? `
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
-                <span style="display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700; color:#1877f2; flex-shrink:0; min-width:28px;"><img src="https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png" style="width:11px;height:11px;">FB</span>
-                ${fbChips}
-              </div>` : ''}
-              ${pageChips ? `
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
-                <span style="display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700; color:#7c3aed; flex-shrink:0; min-width:28px;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-file"/></svg> Page</span>
-                ${pageChips}
-              </div>` : ''}
-              ${zaloChips ? `
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
-                <span style="display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700; color:#0369a1; flex-shrink:0; min-width:28px;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-zalo"/></svg>Zalo</span>
-                ${zaloChips}
-              </div>` : ''}
-              ${igChips ? `
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
-                <span style="display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700; color:#833AB4; flex-shrink:0; min-width:28px;"><svg class="xi" style="width:11px;height:11px;"><use href="#ic-camera"/></svg>IG</span>
-                ${igChips}
-              </div>` : ''}
-            </div>` : ''}
-          </div>`}
+          ${isExpanded ? `
+          <div class="ch-detail">
+            ${line('FB', '#1877f2', fbGroups, 'ch-b-fb', 'fb')}
+            ${line('Page', '#7c3aed', fbPages, 'ch-b-page', 'page')}
+            ${line('Zalo', '#0369a1', zaloGroups, 'ch-b-zalo', 'zalo')}
+            ${line('IG', '#833AB4', igAccountsAssigned, 'ch-b-ig', 'instagram')}
+          </div>` : ''}
         </div>`;
     }
 
@@ -11738,6 +11868,7 @@
           body: JSON.stringify({ profileChannels: channelsData.profileChannels }),
         });
       } catch (e) { console.error('Lỗi lưu profile channels:', e); }
+      renderGroupsTable();
     }
 
     async function setProfileZaloAccount(profileKey, saleworkName) {
