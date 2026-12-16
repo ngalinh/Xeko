@@ -115,6 +115,9 @@
 .deal-workspace .deal-engine-group { margin:18px 0 0; padding:18px 0 0; border:0; border-top:1px dashed var(--deal-line); min-width:0; }
 .deal-workspace .deal-engine-group > legend.deal-setting-label { float:left; width:100%; margin:0 0 6px; padding:0; }
 .deal-workspace .deal-engine-group .engine-options { clear:both; margin-top:0; }
+.deal-workspace .deal-engine-group .engine-options { gap:8px; }
+.deal-workspace .deal-engine-group .engine-options label { height:40px; box-sizing:border-box; padding:0 14px; font-size:14px; line-height:1; border-radius:10px; }
+.deal-workspace .deal-engine-group .engine-options input { width:15px; height:15px; margin:0; accent-color:var(--xk-primary, #2563EB); }
 .deal-workspace .deal-engine-group .engine-options label { border:1px solid transparent; transition:border-color .15s, background .15s; }
 .deal-workspace .deal-engine-group .engine-options label:has(input:checked) { border-color:var(--xk-primary, #2563EB); background:var(--xk-primary-soft-2, rgba(37,99,235,.10)); color:var(--xk-primary, #2563EB); font-weight:600; }
 @media (max-width:900px) { .deal-workspace .deal-proxy-grid { grid-template-columns:1fr; } }
