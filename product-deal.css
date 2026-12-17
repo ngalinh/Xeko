@@ -707,3 +707,54 @@
   .deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1fr); gap:14px 0; }
   .deal-workspace .deal-price-card .deal-rate-row > .field-label + .field-label { border-left:0; }
 }
+
+/* ===== AI viết nội dung (khung nội tuyến trang lấy deal) ===== */
+.deal-workspace .deal-ai-panel { margin-top:12px; padding:18px 20px; border:1px solid var(--xk-brand-border, rgba(37,99,235,.22)); border-radius:14px; background:linear-gradient(180deg, rgba(37,99,235,.05), rgba(37,99,235,0) 140px), var(--deal-bg); box-shadow:0 4px 16px rgba(37,99,235,.06); }
+.deal-workspace .deal-ai-head { position:relative; padding-right:36px; }
+.deal-workspace .deal-ai-title { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; color:var(--deal-text); }
+.deal-workspace .deal-ai-title svg { color:var(--xk-primary, #2563EB); }
+.deal-workspace .deal-ai-sub { margin-top:2px; font-size:13px; color:var(--deal-muted); }
+.deal-workspace .deal-ai-close { position:absolute; top:-4px; right:-6px; width:32px; height:32px; margin:0; padding:0; border:0; border-radius:8px; background:transparent; color:var(--deal-muted); font-size:22px; line-height:1; cursor:pointer; }
+.deal-workspace .deal-ai-close:hover { background:var(--deal-soft); color:var(--deal-text); }
+.deal-workspace .deal-ai-styles { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding:0; overflow:visible; }
+.deal-workspace .deal-ai-style { flex-direction:row; gap:6px; height:36px; min-width:0; padding:0 14px; border:1px solid var(--deal-line); border-radius:999px; background:var(--deal-bg); font:inherit; transition:border-color .15s, background .15s, color .15s; }
+.deal-workspace .deal-ai-style:hover { border-color:var(--xk-brand-border, rgba(37,99,235,.35)); background:var(--deal-soft); }
+.deal-workspace .deal-ai-style .chip-icon { font-size:15px; }
+.deal-workspace .deal-ai-style .chip-label { font-size:13px; font-weight:600; color:var(--deal-text); }
+.deal-workspace .deal-ai-style.active { border-color:var(--xk-primary, #2563EB); background:var(--xk-primary-soft-2, rgba(37,99,235,.12)); }
+.deal-workspace .deal-ai-style.active .chip-label { color:var(--xk-primary, #2563EB); }
+.deal-workspace .deal-ai-result { margin-top:14px; min-height:120px; box-sizing:border-box; padding:14px 16px; border:1px solid var(--deal-line); border-radius:12px; background:var(--deal-bg); font-size:14px; line-height:1.65; font-style:normal; color:var(--deal-text); white-space:pre-wrap; word-break:break-word; }
+.deal-workspace .deal-ai-result.loading { font-style:normal; color:var(--deal-muted); white-space:normal; }
+.deal-workspace .deal-ai-result.error { border-color:#fecaca; background:#fef2f2; color:#b91c1c; }
+.deal-workspace .deal-ai-loading-text { display:flex; align-items:center; gap:8px; font-size:13px; }
+.deal-workspace .deal-ai-loading-text .ai-spinner { width:14px; height:14px; margin:0; border:2px solid var(--xk-primary-soft-2, rgba(37,99,235,.2)); border-top-color:var(--xk-primary, #2563EB); border-radius:50%; animation:dealAiSpin .8s linear infinite; }
+.deal-workspace .deal-ai-skeleton { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+.deal-workspace .deal-ai-skeleton span { display:block; height:10px; border-radius:6px; background:linear-gradient(90deg, var(--deal-soft) 0%, #e2e8f0 50%, var(--deal-soft) 100%); background-size:200% 100%; animation:dealAiShimmer 1.3s ease-in-out infinite; }
+.deal-workspace .deal-ai-skeleton span:nth-child(1) { width:92%; }
+.deal-workspace .deal-ai-skeleton span:nth-child(2) { width:78%; }
+.deal-workspace .deal-ai-skeleton span:nth-child(3) { width:55%; }
+@keyframes dealAiShimmer { from { background-position:100% 0; } to { background-position:-100% 0; } }
+@keyframes dealAiSpin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-ai-skeleton span, .deal-workspace .deal-ai-loading-text .ai-spinner { animation:none; } }
+.deal-workspace .deal-ai-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+.deal-workspace .deal-ai-actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:40px; margin:0; padding:0 18px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.deal-workspace .deal-ai-retry { flex:0 0 auto; width:auto; border:1px solid var(--deal-line); background:var(--deal-bg); color:var(--deal-text); }
+.deal-workspace .deal-ai-retry:hover:not(:disabled) { background:var(--deal-soft); color:var(--xk-primary, #2563EB); }
+.deal-workspace .deal-ai-apply { flex:0 0 auto; border:1px solid var(--xk-primary, #2563EB); background:var(--xk-primary, #2563EB); color:#fff; font-weight:700; }
+.deal-workspace .deal-ai-apply:hover:not(:disabled) { background:var(--xk-primary-d, #1D4ED8); }
+.deal-workspace .deal-ai-actions button:disabled { opacity:.45; cursor:not-allowed; }
+[data-theme=dark] .deal-workspace .deal-ai-style.active { background:rgba(37,99,235,.25); }
+@media (max-width:600px) { .deal-workspace .deal-ai-panel { padding:14px; } .deal-workspace .deal-ai-actions button { flex:1; } }
+
+/* Cỡ chữ khớp phần còn lại của trang (chữ thường 14–15px, tiêu đề 15–16px). */
+.deal-workspace .deal-product-info > .field-label input { height:42px; font-size:15px; font-weight:500; }
+.deal-workspace .deal-price-card .price,
+.deal-workspace .deal-price-main .price,
+.deal-workspace .deal-price-card .deal-original-price,
+.deal-workspace .deal-price-card [data-deal-id=price-vnd],
+.deal-workspace .price-section [data-deal-id=discount] { height:32px; font-size:16px; font-weight:700; }
+.deal-workspace .deal-price-card .deal-rate-row input { height:32px; font-size:14px; font-weight:400; }
+.deal-workspace [data-deal-id=draft-description] { font-weight:400; }
+@media (max-width:600px) {
+  .deal-workspace .deal-price-card .price, .deal-workspace .deal-price-main .price, .deal-workspace .deal-price-card .deal-original-price, .deal-workspace .deal-price-card [data-deal-id=price-vnd], .deal-workspace .price-section [data-deal-id=discount] { font-size:15px; }
+}

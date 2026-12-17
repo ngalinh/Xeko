@@ -607,8 +607,9 @@ async function runDealAiGenerate() {
   const applyBtn = $('ai-apply');
   const retryBtn = $('ai-retry');
   _dealAiResult = '';
+  resultEl.classList.remove('error');
   resultEl.classList.add('loading');
-  resultEl.innerHTML = '<span class="ai-spinner"></span> AI đang phân tích ảnh sản phẩm...';
+  resultEl.innerHTML = '<div class="deal-ai-loading-text"><span class="ai-spinner"></span>AI đang phân tích ảnh và viết nội dung…</div><div class="deal-ai-skeleton"><span></span><span></span><span></span></div>';
   applyBtn.disabled = true;
   retryBtn.disabled = true;
   try {
@@ -628,7 +629,8 @@ async function runDealAiGenerate() {
     showDealAiResult(text);
   } catch (err) {
     resultEl.classList.remove('loading');
-    resultEl.textContent = '❌ ' + err.message;
+    resultEl.classList.add('error');
+    resultEl.textContent = 'Không viết được nội dung: ' + err.message + ' Bấm "Viết lại" để thử lại.';
     applyBtn.disabled = true;
   } finally {
     _dealAiGenerating = false;
@@ -639,12 +641,13 @@ async function runDealAiGenerate() {
 function showDealAiResult(text) {
   _dealAiResult = text;
   const resultEl = $('ai-result');
-  resultEl.classList.remove('loading');
+  resultEl.classList.remove('loading', 'error');
   resultEl.textContent = text || '(Không có kết quả)';
   $('ai-apply').disabled = !text;
 }
 
 $('ai-retry').addEventListener('click', runDealAiGenerate);
+$('ai-close')?.addEventListener('click', () => { $('ai-panel').hidden = true; });
 $('ai-apply').addEventListener('click', () => {
   if (!_dealAiResult) return;
   $('draft-description').value = _dealAiResult;
