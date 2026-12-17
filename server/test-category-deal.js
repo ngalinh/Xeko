@@ -113,6 +113,13 @@ test('extractCategoryProducts: đọc được giá khi card chỉ có Tailwind 
   assert.equal(data.products[0].price, '$19.99');
 });
 
+test('extractCategoryProducts: card có cả giá sale và giá gốc gạch ngang, cùng chỉ dùng Tailwind utility class (không "price" trong tên class, không thẻ <del>/<s>) — vẫn ghép được giá gốc, không chỉ còn mỗi giá sale (thực tế gặp trên belk.com)', () => {
+  const dom = new JSDOM('<ul><li><a href="/p/1"><img src="' + image + '" width="200" height="200"></a><div><span class="font-bold text-utilities-red-700">$22.35</span><span class="text-sm text-neutral-500" style="text-decoration-line: line-through">$74.50</span></div></li></ul>', { url: 'https://www.belk.com/beauty', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1);
+  assert.equal(data.products[0].price, '$22.35 · Giá gốc $74.50');
+});
+
 test('extractCategoryProducts: không nhầm giá khuyến mãi nhúng trong câu mô tả banner thành giá sản phẩm (thực tế gặp trên belk.com: banner "Shop by Brand" có $ trong alt text)', () => {
   const dom = new JSDOM('<ul><li><a href="/shop-by-brand/clinique/"><img src="' + image + '" width="200" height="200" alt="9 piece Get Ready with Clinique Set. $69 with any Clinique purchase."></a></li></ul>', { url: 'https://www.belk.com/beauty', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');

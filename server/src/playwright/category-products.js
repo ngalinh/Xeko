@@ -152,7 +152,13 @@ function extractCategoryProducts() {
     const pool = isolated.filter(p => !p.original);
     const candidates = pool.length ? pool : isolated;
     candidates.sort((a, b) => a.value - b.value);
-    return candidates[0].text;
+    const sale = candidates[0];
+    // looksLikeOriginalPrice() đã nhận đúng phần tử giá gốc gạch ngang (kể cả
+    // khi site chỉ dùng Tailwind utility class như belk.com), nhưng trước đây
+    // chỉ dùng để LOẠI nó khỏi `pool` rồi bỏ luôn — không ghép vào kết quả nên
+    // card chỉ còn hiện mỗi giá sale, mất hẳn giá gốc dù đã tìm thấy.
+    const original = isolated.filter(p => p.original).sort((a, b) => b.value - a.value)[0];
+    return sale.text + (original && original.value !== sale.value ? ' · Giá gốc ' + original.text : '');
   }
 
   for (const a of document.querySelectorAll('a[href]')) {
