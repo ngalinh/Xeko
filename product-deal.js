@@ -730,94 +730,124 @@ $('images').addEventListener('change', (e) => {
   if (e.target.classList.contains('draft-image')) updateSelectedCount();
 });
 
-// ===== AI Editor nội tuyến (thay cho sheet popup dùng chung toàn app) =====
-// Tự chứa, không đụng state/DOM của sheet AI Editor ở tab Đăng bài/Theo category.
+// ===== AI viết thẳng vào ô Nội dung =====
+// Thanh công cụ AI (phong cách + Viết lại) nằm trên đầu ô, không còn khung kết
+// quả riêng / nút "Dùng nội dung này". Tự chứa, không đụng sheet AI Editor
+// dùng chung ở tab Đăng bài.
 let _dealAiStyle = 'short';
 let _dealAiCache = {}; // style -> nội dung đã tạo, dùng lại khi đổi qua lại phong cách
 let _dealAiGenerating = false;
-let _dealAiResult = '';
+let _dealAiLast = ''; // nội dung AI ghi vào ô gần nhất, để biết người dùng đã sửa tay chưa
+const dealAiChips = () => $('ai-styles').querySelectorAll('[data-style]');
+
+function setDealAiStatus(text, isError) {
+  const el = $('ai-status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('is-error', !!isError);
+}
+function markDealAiStyle(style) {
+  dealAiChips().forEach(b => {
+    b.classList.toggle('active', b.dataset.style === style);
+    b.setAttribute('aria-pressed', String(b.dataset.style === style));
+  });
+}
+function dealAiStyleLabel(style) {
+  return [...dealAiChips()].find(b => b.dataset.style === style)?.textContent.trim() || '';
+}
+// Ô đã có nội dung người dùng tự gõ/sửa → hỏi trước khi AI ghi đè.
+function confirmDealAiOverwrite() {
+  const value = $('draft-description').value;
+  return !value.trim() || value === _dealAiLast || confirm('Nội dung trong ô đã được sửa. AI viết lại sẽ ghi đè, tiếp tục?');
+}
+function putDealAiText(text, style) {
+  $('draft-description').value = _dealAiLast = text;
+  setDealAiStatus('AI vừa viết · ' + dealAiStyleLabel(style));
+  markDealContentReady();
+}
 
 function resetDealAiPanel() {
   $('ai-panel').hidden = true;
   _dealAiCache = {};
-  _dealAiResult = '';
+  _dealAiLast = '';
   _dealAiStyle = 'short';
-  $('ai-styles').querySelectorAll('.deal-ai-style').forEach(b => b.classList.toggle('active', b.dataset.style === 'short'));
+  markDealAiStyle('short');
+  setDealAiStatus('');
 }
 
 $('ai-suggest').addEventListener('click', () => {
   const panel = $('ai-panel');
-  const opening = panel.hidden;
-  panel.hidden = !opening;
-  if (opening) runDealAiGenerate();
+  panel.hidden = !panel.hidden;
+  if (panel.hidden) return;
+  // Ô trống thì viết luôn; ô đã có chữ thì để người dùng tự chọn phong cách.
+  if (!$('draft-description').value.trim()) runDealAiGenerate();
+  else if (!_dealAiGenerating) setDealAiStatus('Chọn phong cách để AI viết lại');
 });
 
-$('ai-styles').querySelectorAll('.deal-ai-style').forEach(chip => {
+dealAiChips().forEach(chip => {
   chip.addEventListener('click', () => {
-    if (chip.dataset.style === _dealAiStyle && !_dealAiGenerating) return;
-    $('ai-styles').querySelectorAll('.deal-ai-style').forEach(c => c.classList.remove('active'));
-    chip.classList.add('active');
-    _dealAiStyle = chip.dataset.style;
-    const cached = _dealAiCache[_dealAiStyle];
-    if (cached) showDealAiResult(cached); else runDealAiGenerate();
+    if (_dealAiGenerating) return;
+    const style = chip.dataset.style;
+    const cached = style !== _dealAiStyle && _dealAiCache[style];
+    if (style === _dealAiStyle || !cached) {
+      const prev = _dealAiStyle;
+      _dealAiStyle = style; markDealAiStyle(style);
+      runDealAiGenerate().then(ok => { if (!ok && prev !== style) { _dealAiStyle = prev; markDealAiStyle(prev); } });
+      return;
+    }
+    if (!confirmDealAiOverwrite()) return;
+    _dealAiStyle = style; markDealAiStyle(style);
+    putDealAiText(cached, style);
   });
 });
 
 async function runDealAiGenerate() {
-  if (_dealAiGenerating) return;
+  if (_dealAiGenerating || !confirmDealAiOverwrite()) return false;
   _dealAiGenerating = true;
-  const resultEl = $('ai-result');
-  const applyBtn = $('ai-apply');
-  const retryBtn = $('ai-retry');
-  _dealAiResult = '';
-  resultEl.classList.remove('error');
-  resultEl.classList.add('loading');
-  resultEl.innerHTML = '<div class="deal-ai-loading-text"><span class="ai-spinner"></span>AI đang phân tích ảnh và viết nội dung…</div><div class="deal-ai-skeleton"><span></span><span></span><span></span></div>';
-  applyBtn.disabled = true;
-  retryBtn.disabled = true;
+  const box = $('draft-description');
+  const previous = box.value;
+  const style = _dealAiStyle;
+  const setBusy = busy => {
+    $('ai-retry').disabled = busy;
+    dealAiChips().forEach(b => { b.disabled = busy; });
+    box.readOnly = busy;
+    box.classList.toggle('is-loading', busy);
+    box.setAttribute('aria-busy', String(busy));
+    box.placeholder = busy ? 'AI đang phân tích ảnh và viết nội dung…' : 'Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn';
+  };
+  setBusy(true);
+  box.value = '';
+  setDealAiStatus('AI đang viết…');
+  let ok = false;
   try {
     const urls = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value).slice(0, 5);
     const form = new FormData();
     for (const url of urls) {
       try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
     }
-    form.append('style', _dealAiStyle);
+    form.append('style', style);
     const productName = $('draft-title').value.trim();
     if (productName) form.append('productName', productName);
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
     const text = (data.suggestions || [])[0] || '';
-    _dealAiCache[_dealAiStyle] = text;
-    showDealAiResult(text);
+    if (!text) throw new Error('AI không trả về nội dung');
+    _dealAiCache[style] = text;
+    putDealAiText(text, style);
+    ok = true;
   } catch (err) {
-    resultEl.classList.remove('loading');
-    resultEl.classList.add('error');
-    resultEl.textContent = 'Không viết được nội dung: ' + err.message + ' Bấm "Viết lại" để thử lại.';
-    applyBtn.disabled = true;
+    box.value = previous;
+    setDealAiStatus('Không viết được: ' + err.message, true);
   } finally {
     _dealAiGenerating = false;
-    retryBtn.disabled = false;
+    setBusy(false);
   }
-}
-
-function showDealAiResult(text) {
-  _dealAiResult = text;
-  const resultEl = $('ai-result');
-  resultEl.classList.remove('loading', 'error');
-  resultEl.textContent = text || '(Không có kết quả)';
-  $('ai-apply').disabled = !text;
-  markDealContentReady();
+  return ok;
 }
 
 $('ai-retry').addEventListener('click', runDealAiGenerate);
 $('ai-close')?.addEventListener('click', () => { $('ai-panel').hidden = true; });
-$('ai-apply').addEventListener('click', () => {
-  if (!_dealAiResult) return;
-  $('draft-description').value = _dealAiResult;
-  $('ai-panel').hidden = true;
-  $('draft-description').focus();
-});
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
