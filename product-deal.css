@@ -441,27 +441,6 @@
 .deal-workspace .category-content .category-create-options .category-write.is-loading { width:auto; height:auto; }
 .deal-workspace .category-write.is-loading svg { display:none; }
 
-/* Khung AI Editor nội tuyến riêng cho Lấy deal (không dùng sheet popup dùng
-   chung toàn app, để tránh hiện trùng với ô Nội dung ngay phía trên). */
-.deal-workspace .deal-ai-panel { margin-top:12px; padding:14px 16px; border:1px solid var(--deal-line); border-radius:12px; background:var(--deal-soft); }
-.deal-workspace .deal-ai-styles { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
-.deal-workspace .deal-ai-style { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 14px; border-radius:14px; border:1.5px solid var(--deal-line); background:var(--deal-bg); cursor:pointer; flex-shrink:0; min-width:64px; font:inherit; margin:0; }
-.deal-workspace .deal-ai-style:hover { border-color:#a5b4fc; }
-.deal-workspace .deal-ai-style.active { border-color:#6366f1; background:#eef2ff; }
-.deal-workspace .deal-ai-style .chip-icon { font-size:18px; line-height:1; }
-.deal-workspace .deal-ai-style .chip-label { font-size:11px; font-weight:600; color:var(--deal-muted); white-space:nowrap; }
-.deal-workspace .deal-ai-style.active .chip-label { color:#4f46e5; }
-.deal-workspace .deal-ai-result { margin-top:10px; background:var(--deal-bg); border:1.5px solid var(--deal-line); border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.6; color:var(--deal-text); white-space:pre-wrap; word-break:break-word; min-height:64px; }
-.deal-workspace .deal-ai-result.loading { color:var(--deal-muted); font-style:italic; }
-.deal-workspace .deal-ai-actions { display:flex; gap:8px; margin-top:10px; }
-.deal-workspace .deal-ai-apply { flex:1; background:#6366f1; color:#fff; border:none; border-radius:12px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; margin-top:0; }
-.deal-workspace .deal-ai-apply:hover { background:#4f46e5; }
-.deal-workspace .deal-ai-apply:disabled { background:#a5b4fc; cursor:not-allowed; }
-.deal-workspace .deal-ai-retry { width:42px; background:var(--deal-bg); color:#6366f1; border:1px solid var(--deal-line); border-radius:12px; font-size:16px; cursor:pointer; flex-shrink:0; margin-top:0; }
-.deal-workspace .deal-ai-retry:hover { background:#eef2ff; }
-.deal-workspace .deal-ai-retry:disabled { opacity:0.4; cursor:not-allowed; }
-[data-theme=dark] .deal-workspace .deal-ai-style.active { background:#2d2b60; }
-[data-theme=dark] .deal-workspace .deal-ai-result { color:#e0e0f0; }
 
 /* Main deal workspace: flat navigation and a predictable two-row command bar. */
 #pageDeals > .content-library-tabs {
@@ -528,6 +507,31 @@
 .deal-workspace .deal-pop-icon { display:flex; color:var(--deal-muted); }
 .deal-workspace .deal-pop-sub { margin-left:auto; font-size:12px; color:#94a3b8; white-space:nowrap; }
 .deal-workspace .deal-pop-check { margin-left:auto; color:#2563eb; font-weight:700; }
+.deal-workspace .deal-pop-sub + .deal-pop-check { margin-left:6px; }
+.deal-workspace button.deal-pop-group { display:flex; align-items:center; gap:8px; width:100%; margin:6px 0 2px; padding:7px 10px; border:0; border-radius:8px; background:var(--deal-soft); color:var(--deal-text); font:inherit; font-size:12.5px; font-weight:700; text-align:left; cursor:pointer; }
+.deal-workspace button.deal-pop-group:first-child { margin-top:0; }
+.deal-workspace button.deal-pop-group:hover, .deal-workspace button.deal-pop-group:focus-visible { background:var(--deal-line); outline:none; }
+.deal-workspace .deal-pop-group-count { font-size:11.5px; font-weight:600; color:#94a3b8; }
+.deal-workspace .deal-pop-group .deal-plat { font-size:11.5px; padding:2px 9px; }
+.deal-workspace .deal-pop-caret { margin-left:auto; color:#94a3b8; transform:rotate(-90deg); transition:transform .15s; }
+.deal-workspace .deal-pop-group.is-open .deal-pop-caret { transform:none; }
+.deal-workspace .deal-pop-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.deal-workspace .deal-plat { flex-shrink:0; display:inline-flex; align-items:center; padding:1px 7px; border-radius:99px; font-size:10.5px; font-weight:700; line-height:16px; }
+.deal-workspace .deal-plat-fb { background:#e8f1ff; color:#1877f2; }
+.deal-workspace .deal-plat-zalo { background:#e0f2fe; color:#0369a1; }
+.deal-workspace .deal-plat-ig { background:#fce7f3; color:#be185d; }
+.deal-workspace .deal-pop-row { display:flex; align-items:center; gap:2px; }
+.deal-workspace .deal-pop-row > button.deal-pop-item { flex:1; min-width:0; }
+.deal-workspace button.deal-pop-expand { flex-shrink:0; display:flex; align-items:center; justify-content:center; width:30px; height:30px; margin:0; padding:0; border:0; border-radius:8px; background:transparent; color:#94a3b8; cursor:pointer; }
+.deal-workspace button.deal-pop-expand:hover, .deal-workspace button.deal-pop-expand:focus-visible { background:var(--deal-soft); color:#2563eb; outline:none; }
+.deal-workspace button.deal-pop-expand svg { transform:rotate(-90deg); transition:transform .15s; }
+.deal-workspace button.deal-pop-expand.is-open svg { transform:none; }
+.deal-workspace .deal-pop-add button.deal-pop-item.is-part .deal-pop-sub { color:#2563eb; font-weight:600; }
+.deal-workspace .deal-pop-sublist { margin:0 0 4px 28px; padding-left:8px; border-left:2px solid var(--deal-line); }
+.deal-workspace .deal-pop-add button.deal-pop-subitem { padding:6px 8px; font-size:12.5px; }
+.deal-workspace .deal-pop-add button.deal-pop-subitem.is-on { color:var(--deal-text); }
+.deal-workspace .deal-pop-box { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border:1.5px solid #cbd5e1; border-radius:4px; font-size:10px; font-weight:800; color:#fff; }
+.deal-workspace .deal-pop-box.is-on { background:#3b82f6; border-color:#3b82f6; }
 .deal-workspace .deal-pop-empty { padding:14px 10px; font-size:13px; color:var(--deal-muted); text-align:center; }
 .deal-workspace .deal-pop-note { margin-top:6px; padding:8px 10px 2px; border-top:1px solid var(--deal-line); font-size:12px; color:var(--deal-muted); }
 .deal-workspace .deal-pop-search { display:flex; align-items:center; gap:8px; height:36px; margin:0 0 6px; padding:0 10px; border:1px solid var(--deal-line); border-radius:8px; color:#94a3b8; font-weight:400; }
@@ -708,43 +712,34 @@
   .deal-workspace .deal-price-card .deal-rate-row > .field-label + .field-label { border-left:0; }
 }
 
-/* ===== AI viết nội dung (khung nội tuyến trang lấy deal) ===== */
-.deal-workspace .deal-ai-panel { margin-top:12px; padding:18px 20px; border:1px solid var(--xk-brand-border, rgba(37,99,235,.22)); border-radius:14px; background:linear-gradient(180deg, rgba(37,99,235,.05), rgba(37,99,235,0) 140px), var(--deal-bg); box-shadow:0 4px 16px rgba(37,99,235,.06); }
-.deal-workspace .deal-ai-head { position:relative; padding-right:36px; }
-.deal-workspace .deal-ai-title { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; color:var(--deal-text); }
-.deal-workspace .deal-ai-title svg { color:var(--xk-primary, #2563EB); }
-.deal-workspace .deal-ai-sub { margin-top:2px; font-size:13px; color:var(--deal-muted); }
-.deal-workspace .deal-ai-close { position:absolute; top:-4px; right:-6px; width:32px; height:32px; margin:0; padding:0; border:0; border-radius:8px; background:transparent; color:var(--deal-muted); font-size:22px; line-height:1; cursor:pointer; }
-.deal-workspace .deal-ai-close:hover { background:var(--deal-soft); color:var(--deal-text); }
-.deal-workspace .deal-ai-styles { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding:0; overflow:visible; }
-.deal-workspace .deal-ai-style { flex-direction:row; gap:6px; height:36px; min-width:0; padding:0 14px; border:1px solid var(--deal-line); border-radius:999px; background:var(--deal-bg); font:inherit; transition:border-color .15s, background .15s, color .15s; }
-.deal-workspace .deal-ai-style:hover { border-color:var(--xk-brand-border, rgba(37,99,235,.35)); background:var(--deal-soft); }
-.deal-workspace .deal-ai-style .chip-icon { font-size:15px; }
-.deal-workspace .deal-ai-style .chip-label { font-size:13px; font-weight:600; color:var(--deal-text); }
-.deal-workspace .deal-ai-style.active { border-color:var(--xk-primary, #2563EB); background:var(--xk-primary-soft-2, rgba(37,99,235,.12)); }
-.deal-workspace .deal-ai-style.active .chip-label { color:var(--xk-primary, #2563EB); }
-.deal-workspace .deal-ai-result { margin-top:14px; min-height:120px; box-sizing:border-box; padding:14px 16px; border:1px solid var(--deal-line); border-radius:12px; background:var(--deal-bg); font-size:14px; line-height:1.65; font-style:normal; color:var(--deal-text); white-space:pre-wrap; word-break:break-word; }
-.deal-workspace .deal-ai-result.loading { font-style:normal; color:var(--deal-muted); white-space:normal; }
-.deal-workspace .deal-ai-result.error { border-color:#fecaca; background:#fef2f2; color:#b91c1c; }
-.deal-workspace .deal-ai-loading-text { display:flex; align-items:center; gap:8px; font-size:13px; }
-.deal-workspace .deal-ai-loading-text .ai-spinner { width:14px; height:14px; margin:0; border:2px solid var(--xk-primary-soft-2, rgba(37,99,235,.2)); border-top-color:var(--xk-primary, #2563EB); border-radius:50%; animation:dealAiSpin .8s linear infinite; }
-.deal-workspace .deal-ai-skeleton { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
-.deal-workspace .deal-ai-skeleton span { display:block; height:10px; border-radius:6px; background:linear-gradient(90deg, var(--deal-soft) 0%, #e2e8f0 50%, var(--deal-soft) 100%); background-size:200% 100%; animation:dealAiShimmer 1.3s ease-in-out infinite; }
-.deal-workspace .deal-ai-skeleton span:nth-child(1) { width:92%; }
-.deal-workspace .deal-ai-skeleton span:nth-child(2) { width:78%; }
-.deal-workspace .deal-ai-skeleton span:nth-child(3) { width:55%; }
 @keyframes dealAiShimmer { from { background-position:100% 0; } to { background-position:-100% 0; } }
-@keyframes dealAiSpin { to { transform:rotate(360deg); } }
-@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-ai-skeleton span, .deal-workspace .deal-ai-loading-text .ai-spinner { animation:none; } }
-.deal-workspace .deal-ai-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
-.deal-workspace .deal-ai-actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:40px; margin:0; padding:0 18px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
-.deal-workspace .deal-ai-retry { flex:0 0 auto; width:auto; border:1px solid var(--deal-line); background:var(--deal-bg); color:var(--deal-text); }
-.deal-workspace .deal-ai-retry:hover:not(:disabled) { background:var(--deal-soft); color:var(--xk-primary, #2563EB); }
-.deal-workspace .deal-ai-apply { flex:0 0 auto; border:1px solid var(--xk-primary, #2563EB); background:var(--xk-primary, #2563EB); color:#fff; font-weight:700; }
-.deal-workspace .deal-ai-apply:hover:not(:disabled) { background:var(--xk-primary-d, #1D4ED8); }
-.deal-workspace .deal-ai-actions button:disabled { opacity:.45; cursor:not-allowed; }
-[data-theme=dark] .deal-workspace .deal-ai-style.active { background:rgba(37,99,235,.25); }
-@media (max-width:600px) { .deal-workspace .deal-ai-panel { padding:14px; } .deal-workspace .deal-ai-actions button { flex:1; } }
+
+/* AI viết thẳng vào ô nội dung (bài danh mục + Lấy deal): thanh công cụ AI
+   dính trên đầu ô, không còn khung kết quả riêng. */
+.deal-workspace .ai-inline-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+.deal-workspace .ai-inline-label { font-size:14px; font-weight:600; color:var(--deal-text); }
+.deal-workspace .ai-inline-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--deal-muted); }
+.deal-workspace .ai-inline-status.is-error { color:#b91c1c; white-space:normal; }
+.deal-workspace .ai-inline-box { border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); overflow:hidden; }
+.deal-workspace .ai-inline-box:focus-within { border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+.deal-workspace .ai-inline-bar { display:flex; align-items:center; gap:4px; padding:5px 6px; border-bottom:1px solid var(--deal-line); background:var(--deal-soft); }
+.deal-workspace .ai-inline-bar[hidden] { display:none; }
+.deal-workspace .ai-inline-tag { flex:0 0 auto; padding:0 4px 0 2px; font-size:12.5px; font-weight:700; color:var(--xk-primary, #2563EB); white-space:nowrap; }
+.deal-workspace .ai-inline-styles { display:flex; flex:1 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none; }
+.deal-workspace .ai-inline-styles::-webkit-scrollbar { display:none; }
+.deal-workspace .ai-inline-bar button { flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; height:28px; min-height:0; margin:0; padding:0 9px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--deal-muted); font:inherit; font-size:12.5px; font-weight:600; white-space:nowrap; cursor:pointer; box-shadow:none; }
+.deal-workspace .ai-inline-bar button:hover:not(:disabled) { background:var(--deal-bg); color:var(--deal-text); }
+.deal-workspace .ai-inline-bar .ai-inline-style.active { border-color:var(--xk-brand-border, rgba(37,99,235,.35)); background:var(--deal-bg); color:var(--xk-primary, #2563EB); }
+.deal-workspace .ai-inline-bar button:disabled { opacity:.5; cursor:not-allowed; }
+.deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { display:block; width:100%; margin:0; padding:10px 12px; border:0; border-radius:0; outline:none; box-shadow:none; background:transparent; box-sizing:border-box; font-size:14px; line-height:1.55; resize:vertical; }
+.deal-workspace .ai-inline-input { position:relative; }
+.deal-workspace .ai-inline-input .ai-badge-btn { top:8px; transform:none; }
+.deal-workspace .ai-inline-input .ai-badge-btn:hover { transform:scale(1.04); }
+.deal-workspace .ai-inline-bar:not([hidden]) + .ai-inline-input .ai-badge-btn { display:none !important; }
+.deal-workspace .ai-inline-bar .ai-inline-close { width:28px; padding:0; justify-content:center; font-size:18px; line-height:1; }
+.deal-workspace .ai-inline-box textarea.is-loading { background:linear-gradient(90deg, transparent 0%, rgba(37,99,235,.06) 50%, transparent 100%); background-size:200% 100%; animation:dealAiShimmer 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion:reduce) { .deal-workspace .ai-inline-box textarea.is-loading { animation:none; } }
+@media (max-width:600px) { .deal-workspace .ai-inline-tag, .deal-workspace .ai-inline-retry span { display:none; } .deal-workspace .ai-inline-bar .ai-inline-retry { padding:0 8px; } .deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { font-size:16px; } }
 
 /* Cỡ chữ khớp phần còn lại của trang (chữ thường 14–15px, tiêu đề 15–16px). */
 .deal-workspace .deal-product-info > .field-label input { height:42px; font-size:15px; font-weight:500; }

@@ -20,6 +20,10 @@ function quickPostTargets(profile, selected) {
         : (_dealChannelsData.fbPages || []).filter(g => (cfg.fbPages || []).includes(g.key) && g.key === ch.key);
       if (!groups.length || groups.some(g => !g.id)) throw new Error('Nơi đăng Facebook không còn hợp lệ. Hãy tải lại danh sách kênh.');
       for (const g of groups) targets.push({ label: g.name || g.id, path: '/api/post', fields: { target: ch.type, groupId: g.id, profile } });
+    } else if (ch.type === 'fbgroup') {
+      const g = (_dealChannelsData.fbGroups || []).find(g => g.key === ch.key && (cfg.fbGroups || []).includes(g.key));
+      if (!g || !g.id) throw new Error('Nơi đăng Facebook không còn hợp lệ. Hãy tải lại danh sách kênh.');
+      targets.push({ label: g.name || g.id, path: '/api/post', fields: { target: 'group', groupId: g.id, profile } });
     } else if (ch.type === 'zalo') {
       const g = (_dealChannelsData.zaloGroups || []).find(g => g.key === ch.key && (cfg.zaloGroups || []).includes(g.key));
       if (!g || !cfg.zaloAccount) throw new Error('Chưa cấu hình tài khoản/nhóm Zalo cho profile này.');
@@ -256,10 +260,10 @@ function saveDealQuickDest() {
   } catch {}
 }
 
-// Danh sách kênh có thể tick cho profile đang chọn — cùng độ chi tiết mà
-// khung chat "Đăng bài" hỗ trợ: cả nhóm FB chỉ chọn được theo category (bó
-// chung), không chọn được 1 nhóm lẻ trong category.
-let _dealSelectedChannels = []; // [{ type: 'personal'|'group'|'page'|'zalo'|'instagram', key?, category?, label, sub, icon }]
+// Danh sách kênh có thể tick cho profile đang chọn. Nhóm FB chọn được cả
+// phân loại ('group', bó chung) hoặc từng nhóm lẻ ('fbgroup'). Chọn đủ mọi
+// nhóm lẻ của 1 phân loại thì tự gộp lại thành cả phân loại.
+let _dealSelectedChannels = []; // [{ type: 'personal'|'group'|'fbgroup'|'page'|'zalo'|'instagram', key?, category?, label, sub, icon }]
 
 function dealChannelKey(o) {
   return o.type === 'personal' ? 'personal' : o.type + ':' + (o.key || o.category);
@@ -268,6 +272,10 @@ function dealChannelKey(o) {
 function dealChannelToTargetVal(o) {
   if (o.type === 'personal') return 'fb:personal';
   if (o.type === 'group') return 'fb:cat:' + o.category;
+  if (o.type === 'fbgroup') {
+    const g = (_dealChannelsData.fbGroups || []).find(x => x.key === o.key);
+    return g && g.id ? 'fb:group:' + g.id : null;
+  }
   if (o.type === 'page') return 'fb:page:' + o.key;
   if (o.type === 'zalo') return 'zalo:' + o.key;
   if (o.type === 'instagram') return 'instagram:' + o.key;
@@ -286,6 +294,10 @@ function buildDealChannelOptions(profileKey) {
   }
   for (const [cat, count] of [...catCount.entries()].sort((a, b) => a[0].localeCompare(b[0], 'vi'))) {
     opts.push({ type: 'group', category: cat, icon: 'users', label: cat, sub: String(count) });
+  }
+  for (const g of (_dealChannelsData.fbGroups || [])) {
+    if (!fbGroupKeys.has(g.key)) continue;
+    opts.push({ type: 'fbgroup', key: g.key, category: (g.category || '').trim() || 'Chưa phân loại', icon: 'users', label: g.name || g.key, sub: '' });
   }
   const fbPageKeys = new Set(cfg.fbPages || []);
   for (const p of (_dealChannelsData.fbPages || [])) {
@@ -363,6 +375,33 @@ function renderDealAccountList() {
   $('account-note').hidden = !_dealSelectedChannels.length;
 }
 
+// Nơi đăng trong khung "+ Thêm nơi đăng" gom theo nền tảng (Facebook / Zalo /
+// Instagram), mỗi nhóm có nhãn nền tảng ở đầu và bấm để thu gọn/mở rộng.
+// Trạng thái thu gọn nhớ theo trình duyệt; đang tìm kiếm thì luôn mở hết.
+const DEAL_PLATFORMS = [
+  { id: 'fb', label: 'Facebook', badge: 'FB' },
+  { id: 'zalo', label: 'Zalo', badge: 'Zalo' },
+  { id: 'ig', label: 'Instagram', badge: 'IG' },
+];
+const DEAL_COLLAPSED_KEY = 'xeko-deal-collapsed-platforms';
+let _dealCollapsedPlatforms;
+try { _dealCollapsedPlatforms = new Set(JSON.parse(localStorage.getItem(DEAL_COLLAPSED_KEY) || '[]')); } catch { _dealCollapsedPlatforms = new Set(); }
+function dealChannelPlatform(o) {
+  return o.type === 'zalo' ? 'zalo' : o.type === 'instagram' ? 'ig' : 'fb';
+}
+function dealPlatformBadge(id, full) {
+  const p = DEAL_PLATFORMS.find(x => x.id === id);
+  return `<span class="deal-plat deal-plat-${id}">${p ? (full ? p.label : p.badge) : id}</span>`;
+}
+function toggleDealPlatform(id) {
+  if (_dealCollapsedPlatforms.has(id)) _dealCollapsedPlatforms.delete(id); else _dealCollapsedPlatforms.add(id);
+  try { localStorage.setItem(DEAL_COLLAPSED_KEY, JSON.stringify([..._dealCollapsedPlatforms])); } catch {}
+  renderDealAddList();
+  $('add-list').querySelector('[data-platform-toggle="' + id + '"]')?.focus();
+}
+
+const _dealExpandedCats = new Set(); // phân loại FB đang mở rộng để chọn nhóm lẻ
+
 function renderDealAddList() {
   const profileKey = $('post-profile').value;
   const container = $('add-list');
@@ -370,29 +409,97 @@ function renderDealAddList() {
   const q = dealFold($('add-search').value.trim());
   const match = o => !q || dealFold(o.label + ' ' + dealChannelSub(o)).includes(q);
   const selectedKeys = new Set(_dealSelectedChannels.map(dealChannelKey));
-  const item = (o, on) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
-    + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span>${dealEsc(o.label)}</span>`
-    + (on ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : `<span class="deal-pop-sub">${dealEsc(dealChannelSub(o))}</span>`) + '</button>';
-  const chosen = opts.filter(o => selectedKeys.has(dealChannelKey(o)) && match(o));
-  const rest = opts.filter(o => !selectedKeys.has(dealChannelKey(o)) && match(o));
+  const isOn = o => selectedKeys.has(dealChannelKey(o));
+  const check = '<span class="deal-pop-check" aria-hidden="true">✓</span>';
+  const item = (o, on, withBadge) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
+    + (withBadge ? dealPlatformBadge(dealChannelPlatform(o)) : '')
+    + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span class="deal-pop-label">${dealEsc(o.label)}</span>`
+    + (on && o.type === 'fbgroup' ? `<span class="deal-pop-sub">${dealEsc(o.category)}</span>` : '')
+    + (on ? check : `<span class="deal-pop-sub">${dealEsc(o.type === 'group' ? dealChannelSub(o) : '')}</span>`) + '</button>';
+
+  // Phân loại FB: luôn nằm trong mục Facebook (kể cả khi đã chọn) để mở rộng
+  // chọn nhóm lẻ. Tìm theo tên nhóm lẻ cũng hiện phân loại chứa nó (mở sẵn).
+  const groupsOf = cat => opts.filter(o => o.type === 'fbgroup' && o.category === cat);
+  const catBlock = c => {
+    const groups = groupsOf(c.category);
+    const catOn = isOn(c);
+    const picked = catOn ? groups.length : groups.filter(isOn).length;
+    const hitGroups = q ? groups.filter(match) : groups;
+    const open = (q && !match(c)) || _dealExpandedCats.has(c.category);
+    const state = catOn ? check : `<span class="deal-pop-sub">${picked ? picked + '/' + groups.length + ' nhóm' : dealEsc(dealChannelSub(c))}</span>`;
+    let h = `<div class="deal-pop-row"><button type="button" class="deal-pop-item${catOn ? ' is-on' : ''}${picked && !catOn ? ' is-part' : ''}" data-channel="${dealEsc(dealChannelKey(c))}" role="option" aria-selected="${catOn}">`
+      + `<span class="deal-pop-icon">${dealIcon('users')}</span><span class="deal-pop-label">${dealEsc(c.label)}</span>${state}</button>`
+      + `<button type="button" class="deal-pop-expand${open ? ' is-open' : ''}" data-cat-expand="${dealEsc(c.category)}" aria-expanded="${open}" aria-label="${open ? 'Thu gọn' : 'Chọn từng nhóm trong'} ${dealEsc(c.label)}">`
+      + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>';
+    if (open) h += '<div class="deal-pop-sublist">' + (q && !match(c) ? hitGroups : groups).map(g => {
+      const on = catOn || isOn(g);
+      return `<button type="button" class="deal-pop-item deal-pop-subitem${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(g))}" role="option" aria-selected="${on}">`
+        + `<span class="deal-pop-box${on ? ' is-on' : ''}" aria-hidden="true">${on ? '✓' : ''}</span><span class="deal-pop-label">${dealEsc(g.label)}</span></button>`;
+    }).join('') + '</div>';
+    return h;
+  };
+  const catVisible = c => match(c) || groupsOf(c.category).some(match);
+
+  const chosen = opts.filter(o => isOn(o) && match(o));
+  const rest = opts.filter(o => o.type !== 'group' && o.type !== 'fbgroup' && !isOn(o) && match(o));
+  const cats = opts.filter(o => o.type === 'group' && catVisible(o));
   let html = '';
-  if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true)).join('');
-  if (rest.length) html += '<div class="deal-pop-head">Thêm nơi đăng</div>' + rest.map(o => item(o, false)).join('');
+  if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true, true)).join('');
+  for (const p of DEAL_PLATFORMS) {
+    const list = rest.filter(o => dealChannelPlatform(o) === p.id);
+    const pCats = p.id === 'fb' ? cats : [];
+    const count = list.length + pCats.length;
+    if (!count) continue;
+    const open = !!q || !_dealCollapsedPlatforms.has(p.id);
+    html += `<button type="button" class="deal-pop-group${open ? ' is-open' : ''}" data-platform-toggle="${p.id}" aria-expanded="${open}">`
+      + dealPlatformBadge(p.id, true) + `<span class="deal-pop-group-count">${count}</span>`
+      + '<svg class="deal-pop-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
+    if (!open) continue;
+    // Thứ tự Facebook: Profile → các phân loại nhóm → Page.
+    html += list.filter(o => o.type === 'personal').map(o => item(o, false, false)).join('');
+    html += pCats.map(catBlock).join('');
+    html += list.filter(o => o.type !== 'personal').map(o => item(o, false, false)).join('');
+  }
   if (!html) html = `<div class="deal-pop-empty">${q ? 'Không tìm thấy nơi đăng phù hợp' : 'Tài khoản này chưa có nơi đăng nào'}</div>`;
   container.innerHTML = html;
+}
+
+// Giữ lựa chọn nhóm FB gọn: đã chọn cả phân loại thì bỏ các nhóm lẻ trong đó;
+// chọn đủ mọi nhóm lẻ của 1 phân loại thì gộp thành cả phân loại.
+function normalizeDealGroups(opts) {
+  const keyOf = dealChannelKey;
+  for (const cat of opts.filter(o => o.type === 'group')) {
+    const groups = opts.filter(o => o.type === 'fbgroup' && o.category === cat.category);
+    const sel = new Set(_dealSelectedChannels.map(keyOf));
+    if (sel.has(keyOf(cat))) {
+      _dealSelectedChannels = _dealSelectedChannels.filter(c => !(c.type === 'fbgroup' && c.category === cat.category));
+    } else if (groups.length && groups.every(g => sel.has(keyOf(g)))) {
+      const idx = _dealSelectedChannels.findIndex(c => c.type === 'fbgroup' && c.category === cat.category);
+      _dealSelectedChannels = _dealSelectedChannels.filter(c => !(c.type === 'fbgroup' && c.category === cat.category));
+      _dealSelectedChannels.splice(Math.max(0, Math.min(idx, _dealSelectedChannels.length)), 0, cat);
+    }
+  }
 }
 
 function toggleDealChannel(key) {
   const profileKey = $('post-profile').value;
   if (!profileKey) return;
-  if (_dealSelectedChannels.some(c => dealChannelKey(c) === key)) {
+  const opts = buildDealChannelOptions(profileKey);
+  const o = opts.find(c => dealChannelKey(c) === key);
+  const wasOn = _dealSelectedChannels.some(c => dealChannelKey(c) === key);
+  if (wasOn) {
     _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
+  } else if (o && o.type === 'fbgroup' && _dealSelectedChannels.some(c => c.type === 'group' && c.category === o.category)) {
+    // Bỏ 1 nhóm khỏi phân loại đang chọn cả → tách thành các nhóm lẻ còn lại.
+    const idx = _dealSelectedChannels.findIndex(c => c.type === 'group' && c.category === o.category);
+    const others = opts.filter(c => c.type === 'fbgroup' && c.category === o.category && c.key !== o.key);
+    _dealSelectedChannels.splice(idx, 1, ...others);
   } else {
-    const o = buildDealChannelOptions(profileKey).find(c => dealChannelKey(c) === key);
     if (!o) return;
     _dealSelectedChannels.push(o);
     _dealJustAddedKey = key;
   }
+  normalizeDealGroups(opts);
   renderDealDest();
 }
 
@@ -434,6 +541,16 @@ $('account-list').addEventListener('click', e => {
   if (!_dealSelectedChannels.length) openDealAddPop(); else $('account-chip').focus();
 });
 $('add-list').addEventListener('click', e => {
+  const grp = e.target.closest('[data-platform-toggle]');
+  if (grp) { toggleDealPlatform(grp.dataset.platformToggle); return; }
+  const exp = e.target.closest('[data-cat-expand]');
+  if (exp) {
+    const cat = exp.dataset.catExpand;
+    if (_dealExpandedCats.has(cat)) _dealExpandedCats.delete(cat); else _dealExpandedCats.add(cat);
+    renderDealAddList();
+    $('add-list').querySelector('[data-cat-expand="' + CSS.escape(cat) + '"]')?.focus();
+    return;
+  }
   const btn = e.target.closest('[data-channel]');
   if (!btn) return;
   toggleDealChannel(btn.dataset.channel);
@@ -532,9 +649,23 @@ async function preselectDealChannels(targetVals) {
   if (!panel) return;
   const pid = channelPanelId;
   let checkedAny = false;
+  // Nhóm FB lẻ (fb:group:<id>) → khung chat chỉ nhận theo phân loại, nên dùng
+  // mục "Group khác..." có sẵn: tick nó và điền danh sách Group ID.
+  const groupIds = targetVals.filter(v => v.startsWith('fb:group:')).map(v => v.slice(9));
   for (const val of targetVals) {
+    if (val.startsWith('fb:group:')) continue;
     const checkbox = findDealChannelCheckbox(panel, val);
     if (checkbox) { checkbox.checked = true; checkedAny = true; }
+  }
+  if (groupIds.length) {
+    const customCb = panel.querySelector('.channel-item[data-chid="custom"] input');
+    const customInput = document.getElementById('customGroupId_' + pid);
+    if (customCb && customInput) {
+      customCb.checked = true;
+      customInput.value = groupIds.join(', ');
+      if (typeof toggleCustomGroupInput === 'function') toggleCustomGroupInput(pid, true);
+      checkedAny = true;
+    }
   }
   if (!checkedAny) return;
   if (typeof onChannelChange === 'function') onChannelChange(pid);
@@ -599,94 +730,124 @@ $('images').addEventListener('change', (e) => {
   if (e.target.classList.contains('draft-image')) updateSelectedCount();
 });
 
-// ===== AI Editor nội tuyến (thay cho sheet popup dùng chung toàn app) =====
-// Tự chứa, không đụng state/DOM của sheet AI Editor ở tab Đăng bài/Theo category.
+// ===== AI viết thẳng vào ô Nội dung =====
+// Thanh công cụ AI (phong cách + Viết lại) nằm trên đầu ô, không còn khung kết
+// quả riêng / nút "Dùng nội dung này". Tự chứa, không đụng sheet AI Editor
+// dùng chung ở tab Đăng bài.
 let _dealAiStyle = 'short';
 let _dealAiCache = {}; // style -> nội dung đã tạo, dùng lại khi đổi qua lại phong cách
 let _dealAiGenerating = false;
-let _dealAiResult = '';
+let _dealAiLast = ''; // nội dung AI ghi vào ô gần nhất, để biết người dùng đã sửa tay chưa
+const dealAiChips = () => $('ai-styles').querySelectorAll('[data-style]');
+
+function setDealAiStatus(text, isError) {
+  const el = $('ai-status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('is-error', !!isError);
+}
+function markDealAiStyle(style) {
+  dealAiChips().forEach(b => {
+    b.classList.toggle('active', b.dataset.style === style);
+    b.setAttribute('aria-pressed', String(b.dataset.style === style));
+  });
+}
+function dealAiStyleLabel(style) {
+  return [...dealAiChips()].find(b => b.dataset.style === style)?.textContent.trim() || '';
+}
+// Ô đã có nội dung người dùng tự gõ/sửa → hỏi trước khi AI ghi đè.
+function confirmDealAiOverwrite() {
+  const value = $('draft-description').value;
+  return !value.trim() || value === _dealAiLast || confirm('Nội dung trong ô đã được sửa. AI viết lại sẽ ghi đè, tiếp tục?');
+}
+function putDealAiText(text, style) {
+  $('draft-description').value = _dealAiLast = text;
+  setDealAiStatus('AI vừa viết · ' + dealAiStyleLabel(style));
+  markDealContentReady();
+}
 
 function resetDealAiPanel() {
   $('ai-panel').hidden = true;
   _dealAiCache = {};
-  _dealAiResult = '';
+  _dealAiLast = '';
   _dealAiStyle = 'short';
-  $('ai-styles').querySelectorAll('.deal-ai-style').forEach(b => b.classList.toggle('active', b.dataset.style === 'short'));
+  markDealAiStyle('short');
+  setDealAiStatus('');
 }
 
 $('ai-suggest').addEventListener('click', () => {
   const panel = $('ai-panel');
-  const opening = panel.hidden;
-  panel.hidden = !opening;
-  if (opening) runDealAiGenerate();
+  panel.hidden = !panel.hidden;
+  if (panel.hidden) return;
+  // Ô trống thì viết luôn; ô đã có chữ thì để người dùng tự chọn phong cách.
+  if (!$('draft-description').value.trim()) runDealAiGenerate();
+  else if (!_dealAiGenerating) setDealAiStatus('Chọn phong cách để AI viết lại');
 });
 
-$('ai-styles').querySelectorAll('.deal-ai-style').forEach(chip => {
+dealAiChips().forEach(chip => {
   chip.addEventListener('click', () => {
-    if (chip.dataset.style === _dealAiStyle && !_dealAiGenerating) return;
-    $('ai-styles').querySelectorAll('.deal-ai-style').forEach(c => c.classList.remove('active'));
-    chip.classList.add('active');
-    _dealAiStyle = chip.dataset.style;
-    const cached = _dealAiCache[_dealAiStyle];
-    if (cached) showDealAiResult(cached); else runDealAiGenerate();
+    if (_dealAiGenerating) return;
+    const style = chip.dataset.style;
+    const cached = style !== _dealAiStyle && _dealAiCache[style];
+    if (style === _dealAiStyle || !cached) {
+      const prev = _dealAiStyle;
+      _dealAiStyle = style; markDealAiStyle(style);
+      runDealAiGenerate().then(ok => { if (!ok && prev !== style) { _dealAiStyle = prev; markDealAiStyle(prev); } });
+      return;
+    }
+    if (!confirmDealAiOverwrite()) return;
+    _dealAiStyle = style; markDealAiStyle(style);
+    putDealAiText(cached, style);
   });
 });
 
 async function runDealAiGenerate() {
-  if (_dealAiGenerating) return;
+  if (_dealAiGenerating || !confirmDealAiOverwrite()) return false;
   _dealAiGenerating = true;
-  const resultEl = $('ai-result');
-  const applyBtn = $('ai-apply');
-  const retryBtn = $('ai-retry');
-  _dealAiResult = '';
-  resultEl.classList.remove('error');
-  resultEl.classList.add('loading');
-  resultEl.innerHTML = '<div class="deal-ai-loading-text"><span class="ai-spinner"></span>AI đang phân tích ảnh và viết nội dung…</div><div class="deal-ai-skeleton"><span></span><span></span><span></span></div>';
-  applyBtn.disabled = true;
-  retryBtn.disabled = true;
+  const box = $('draft-description');
+  const previous = box.value;
+  const style = _dealAiStyle;
+  const setBusy = busy => {
+    $('ai-retry').disabled = busy;
+    dealAiChips().forEach(b => { b.disabled = busy; });
+    box.readOnly = busy;
+    box.classList.toggle('is-loading', busy);
+    box.setAttribute('aria-busy', String(busy));
+    box.placeholder = busy ? 'AI đang phân tích ảnh và viết nội dung…' : 'Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn';
+  };
+  setBusy(true);
+  box.value = '';
+  setDealAiStatus('AI đang viết…');
+  let ok = false;
   try {
     const urls = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value).slice(0, 5);
     const form = new FormData();
     for (const url of urls) {
       try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
     }
-    form.append('style', _dealAiStyle);
+    form.append('style', style);
     const productName = $('draft-title').value.trim();
     if (productName) form.append('productName', productName);
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
     const text = (data.suggestions || [])[0] || '';
-    _dealAiCache[_dealAiStyle] = text;
-    showDealAiResult(text);
+    if (!text) throw new Error('AI không trả về nội dung');
+    _dealAiCache[style] = text;
+    putDealAiText(text, style);
+    ok = true;
   } catch (err) {
-    resultEl.classList.remove('loading');
-    resultEl.classList.add('error');
-    resultEl.textContent = 'Không viết được nội dung: ' + err.message + ' Bấm "Viết lại" để thử lại.';
-    applyBtn.disabled = true;
+    box.value = previous;
+    setDealAiStatus('Không viết được: ' + err.message, true);
   } finally {
     _dealAiGenerating = false;
-    retryBtn.disabled = false;
+    setBusy(false);
   }
-}
-
-function showDealAiResult(text) {
-  _dealAiResult = text;
-  const resultEl = $('ai-result');
-  resultEl.classList.remove('loading', 'error');
-  resultEl.textContent = text || '(Không có kết quả)';
-  $('ai-apply').disabled = !text;
-  markDealContentReady();
+  return ok;
 }
 
 $('ai-retry').addEventListener('click', runDealAiGenerate);
 $('ai-close')?.addEventListener('click', () => { $('ai-panel').hidden = true; });
-$('ai-apply').addEventListener('click', () => {
-  if (!_dealAiResult) return;
-  $('draft-description').value = _dealAiResult;
-  $('ai-panel').hidden = true;
-  $('draft-description').focus();
-});
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
