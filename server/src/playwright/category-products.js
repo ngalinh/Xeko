@@ -139,13 +139,27 @@ function extractCategoryProducts() {
     } catch {}
     return false;
   }
+  // Giá gốc gạch ngang nhiều site còn lồng thêm 1 nhãn chỉ dành cho screen
+  // reader ngay trước số tiền (thực tế gặp trên belk.com:
+  // <span class="...line-through..."><span class="sr-only">Original price
+  // </span>$74.50</span>) — phần tử này KHÔNG còn là lá (có 1 con) nên bị loại
+  // ngay từ đầu nếu chỉ chấp nhận el.children.length === 0. Cho phép phần tử
+  // có duy nhất (các) con sr-only/visually-hidden, rồi đọc phần text còn lại
+  // sau khi bỏ các con đó.
+  function bareMoneyText(el) {
+    if (!el.children.length) return (el.textContent || '').trim();
+    const isHiddenLabel = child => /(?:^|\s)sr-only(?:\s|$)/i.test(child.className || '') || /visually-?hidden/i.test(child.className || '');
+    if (![...el.children].every(isHiddenLabel)) return null;
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('*').forEach(n => n.remove());
+    return (clone.textContent || '').trim();
+  }
   function findIsolatedPrice(container) {
     if (!container) return '';
     const isolated = [];
     for (const el of container.querySelectorAll('*')) {
-      if (el.children.length) continue;
-      const text = (el.textContent || '').trim();
-      if (!/^\$[\d,]+(?:\.\d{2})?$/.test(text)) continue;
+      const text = bareMoneyText(el);
+      if (text == null || !/^\$[\d,]+(?:\.\d{2})?$/.test(text)) continue;
       isolated.push({ text, value: parseFloat(text.replace(/[^\d.]/g, '')), original: looksLikeOriginalPrice(el) });
     }
     if (!isolated.length) return '';
