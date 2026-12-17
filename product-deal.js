@@ -363,6 +363,31 @@ function renderDealAccountList() {
   $('account-note').hidden = !_dealSelectedChannels.length;
 }
 
+// Nơi đăng trong khung "+ Thêm nơi đăng" gom theo nền tảng (Facebook / Zalo /
+// Instagram), mỗi nhóm có nhãn nền tảng ở đầu và bấm để thu gọn/mở rộng.
+// Trạng thái thu gọn nhớ theo trình duyệt; đang tìm kiếm thì luôn mở hết.
+const DEAL_PLATFORMS = [
+  { id: 'fb', label: 'Facebook', badge: 'FB' },
+  { id: 'zalo', label: 'Zalo', badge: 'Zalo' },
+  { id: 'ig', label: 'Instagram', badge: 'IG' },
+];
+const DEAL_COLLAPSED_KEY = 'xeko-deal-collapsed-platforms';
+let _dealCollapsedPlatforms;
+try { _dealCollapsedPlatforms = new Set(JSON.parse(localStorage.getItem(DEAL_COLLAPSED_KEY) || '[]')); } catch { _dealCollapsedPlatforms = new Set(); }
+function dealChannelPlatform(o) {
+  return o.type === 'zalo' ? 'zalo' : o.type === 'instagram' ? 'ig' : 'fb';
+}
+function dealPlatformBadge(id, full) {
+  const p = DEAL_PLATFORMS.find(x => x.id === id);
+  return `<span class="deal-plat deal-plat-${id}">${p ? (full ? p.label : p.badge) : id}</span>`;
+}
+function toggleDealPlatform(id) {
+  if (_dealCollapsedPlatforms.has(id)) _dealCollapsedPlatforms.delete(id); else _dealCollapsedPlatforms.add(id);
+  try { localStorage.setItem(DEAL_COLLAPSED_KEY, JSON.stringify([..._dealCollapsedPlatforms])); } catch {}
+  renderDealAddList();
+  $('add-list').querySelector('[data-platform-toggle="' + id + '"]')?.focus();
+}
+
 function renderDealAddList() {
   const profileKey = $('post-profile').value;
   const container = $('add-list');
@@ -370,14 +395,23 @@ function renderDealAddList() {
   const q = dealFold($('add-search').value.trim());
   const match = o => !q || dealFold(o.label + ' ' + dealChannelSub(o)).includes(q);
   const selectedKeys = new Set(_dealSelectedChannels.map(dealChannelKey));
-  const item = (o, on) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
-    + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span>${dealEsc(o.label)}</span>`
-    + (on ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : `<span class="deal-pop-sub">${dealEsc(dealChannelSub(o))}</span>`) + '</button>';
+  const item = (o, on, withBadge) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
+    + (withBadge ? dealPlatformBadge(dealChannelPlatform(o)) : '')
+    + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span class="deal-pop-label">${dealEsc(o.label)}</span>`
+    + (on ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : `<span class="deal-pop-sub">${dealEsc(o.type === 'group' ? dealChannelSub(o) : '')}</span>`) + '</button>';
   const chosen = opts.filter(o => selectedKeys.has(dealChannelKey(o)) && match(o));
   const rest = opts.filter(o => !selectedKeys.has(dealChannelKey(o)) && match(o));
   let html = '';
-  if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true)).join('');
-  if (rest.length) html += '<div class="deal-pop-head">Thêm nơi đăng</div>' + rest.map(o => item(o, false)).join('');
+  if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true, true)).join('');
+  for (const p of DEAL_PLATFORMS) {
+    const list = rest.filter(o => dealChannelPlatform(o) === p.id);
+    if (!list.length) continue;
+    const open = !!q || !_dealCollapsedPlatforms.has(p.id);
+    html += `<button type="button" class="deal-pop-group${open ? ' is-open' : ''}" data-platform-toggle="${p.id}" aria-expanded="${open}">`
+      + dealPlatformBadge(p.id, true) + `<span class="deal-pop-group-count">${list.length}</span>`
+      + '<svg class="deal-pop-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
+    if (open) html += list.map(o => item(o, false, false)).join('');
+  }
   if (!html) html = `<div class="deal-pop-empty">${q ? 'Không tìm thấy nơi đăng phù hợp' : 'Tài khoản này chưa có nơi đăng nào'}</div>`;
   container.innerHTML = html;
 }
@@ -434,6 +468,8 @@ $('account-list').addEventListener('click', e => {
   if (!_dealSelectedChannels.length) openDealAddPop(); else $('account-chip').focus();
 });
 $('add-list').addEventListener('click', e => {
+  const grp = e.target.closest('[data-platform-toggle]');
+  if (grp) { toggleDealPlatform(grp.dataset.platformToggle); return; }
   const btn = e.target.closest('[data-channel]');
   if (!btn) return;
   toggleDealChannel(btn.dataset.channel);

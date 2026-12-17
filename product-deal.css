@@ -528,6 +528,18 @@
 .deal-workspace .deal-pop-icon { display:flex; color:var(--deal-muted); }
 .deal-workspace .deal-pop-sub { margin-left:auto; font-size:12px; color:#94a3b8; white-space:nowrap; }
 .deal-workspace .deal-pop-check { margin-left:auto; color:#2563eb; font-weight:700; }
+.deal-workspace button.deal-pop-group { display:flex; align-items:center; gap:8px; width:100%; margin:6px 0 2px; padding:7px 10px; border:0; border-radius:8px; background:var(--deal-soft); color:var(--deal-text); font:inherit; font-size:12.5px; font-weight:700; text-align:left; cursor:pointer; }
+.deal-workspace button.deal-pop-group:first-child { margin-top:0; }
+.deal-workspace button.deal-pop-group:hover, .deal-workspace button.deal-pop-group:focus-visible { background:var(--deal-line); outline:none; }
+.deal-workspace .deal-pop-group-count { font-size:11.5px; font-weight:600; color:#94a3b8; }
+.deal-workspace .deal-pop-group .deal-plat { font-size:11.5px; padding:2px 9px; }
+.deal-workspace .deal-pop-caret { margin-left:auto; color:#94a3b8; transform:rotate(-90deg); transition:transform .15s; }
+.deal-workspace .deal-pop-group.is-open .deal-pop-caret { transform:none; }
+.deal-workspace .deal-pop-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.deal-workspace .deal-plat { flex-shrink:0; display:inline-flex; align-items:center; padding:1px 7px; border-radius:99px; font-size:10.5px; font-weight:700; line-height:16px; }
+.deal-workspace .deal-plat-fb { background:#e8f1ff; color:#1877f2; }
+.deal-workspace .deal-plat-zalo { background:#e0f2fe; color:#0369a1; }
+.deal-workspace .deal-plat-ig { background:#fce7f3; color:#be185d; }
 .deal-workspace .deal-pop-empty { padding:14px 10px; font-size:13px; color:var(--deal-muted); text-align:center; }
 .deal-workspace .deal-pop-note { margin-top:6px; padding:8px 10px 2px; border-top:1px solid var(--deal-line); font-size:12px; color:var(--deal-muted); }
 .deal-workspace .deal-pop-search { display:flex; align-items:center; gap:8px; height:36px; margin:0 0 6px; padding:0 10px; border:1px solid var(--deal-line); border-radius:8px; color:#94a3b8; font-weight:400; }
