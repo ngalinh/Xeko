@@ -20,6 +20,10 @@ function quickPostTargets(profile, selected) {
         : (_dealChannelsData.fbPages || []).filter(g => (cfg.fbPages || []).includes(g.key) && g.key === ch.key);
       if (!groups.length || groups.some(g => !g.id)) throw new Error('Nơi đăng Facebook không còn hợp lệ. Hãy tải lại danh sách kênh.');
       for (const g of groups) targets.push({ label: g.name || g.id, path: '/api/post', fields: { target: ch.type, groupId: g.id, profile } });
+    } else if (ch.type === 'fbgroup') {
+      const g = (_dealChannelsData.fbGroups || []).find(g => g.key === ch.key && (cfg.fbGroups || []).includes(g.key));
+      if (!g || !g.id) throw new Error('Nơi đăng Facebook không còn hợp lệ. Hãy tải lại danh sách kênh.');
+      targets.push({ label: g.name || g.id, path: '/api/post', fields: { target: 'group', groupId: g.id, profile } });
     } else if (ch.type === 'zalo') {
       const g = (_dealChannelsData.zaloGroups || []).find(g => g.key === ch.key && (cfg.zaloGroups || []).includes(g.key));
       if (!g || !cfg.zaloAccount) throw new Error('Chưa cấu hình tài khoản/nhóm Zalo cho profile này.');
@@ -256,10 +260,10 @@ function saveDealQuickDest() {
   } catch {}
 }
 
-// Danh sách kênh có thể tick cho profile đang chọn — cùng độ chi tiết mà
-// khung chat "Đăng bài" hỗ trợ: cả nhóm FB chỉ chọn được theo category (bó
-// chung), không chọn được 1 nhóm lẻ trong category.
-let _dealSelectedChannels = []; // [{ type: 'personal'|'group'|'page'|'zalo'|'instagram', key?, category?, label, sub, icon }]
+// Danh sách kênh có thể tick cho profile đang chọn. Nhóm FB chọn được cả
+// phân loại ('group', bó chung) hoặc từng nhóm lẻ ('fbgroup'). Chọn đủ mọi
+// nhóm lẻ của 1 phân loại thì tự gộp lại thành cả phân loại.
+let _dealSelectedChannels = []; // [{ type: 'personal'|'group'|'fbgroup'|'page'|'zalo'|'instagram', key?, category?, label, sub, icon }]
 
 function dealChannelKey(o) {
   return o.type === 'personal' ? 'personal' : o.type + ':' + (o.key || o.category);
@@ -268,6 +272,10 @@ function dealChannelKey(o) {
 function dealChannelToTargetVal(o) {
   if (o.type === 'personal') return 'fb:personal';
   if (o.type === 'group') return 'fb:cat:' + o.category;
+  if (o.type === 'fbgroup') {
+    const g = (_dealChannelsData.fbGroups || []).find(x => x.key === o.key);
+    return g && g.id ? 'fb:group:' + g.id : null;
+  }
   if (o.type === 'page') return 'fb:page:' + o.key;
   if (o.type === 'zalo') return 'zalo:' + o.key;
   if (o.type === 'instagram') return 'instagram:' + o.key;
@@ -286,6 +294,10 @@ function buildDealChannelOptions(profileKey) {
   }
   for (const [cat, count] of [...catCount.entries()].sort((a, b) => a[0].localeCompare(b[0], 'vi'))) {
     opts.push({ type: 'group', category: cat, icon: 'users', label: cat, sub: String(count) });
+  }
+  for (const g of (_dealChannelsData.fbGroups || [])) {
+    if (!fbGroupKeys.has(g.key)) continue;
+    opts.push({ type: 'fbgroup', key: g.key, category: (g.category || '').trim() || 'Chưa phân loại', icon: 'users', label: g.name || g.key, sub: '' });
   }
   const fbPageKeys = new Set(cfg.fbPages || []);
   for (const p of (_dealChannelsData.fbPages || [])) {
@@ -388,6 +400,8 @@ function toggleDealPlatform(id) {
   $('add-list').querySelector('[data-platform-toggle="' + id + '"]')?.focus();
 }
 
+const _dealExpandedCats = new Set(); // phân loại FB đang mở rộng để chọn nhóm lẻ
+
 function renderDealAddList() {
   const profileKey = $('post-profile').value;
   const container = $('add-list');
@@ -395,38 +409,97 @@ function renderDealAddList() {
   const q = dealFold($('add-search').value.trim());
   const match = o => !q || dealFold(o.label + ' ' + dealChannelSub(o)).includes(q);
   const selectedKeys = new Set(_dealSelectedChannels.map(dealChannelKey));
+  const isOn = o => selectedKeys.has(dealChannelKey(o));
+  const check = '<span class="deal-pop-check" aria-hidden="true">✓</span>';
   const item = (o, on, withBadge) => `<button type="button" class="deal-pop-item${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(o))}" role="option" aria-selected="${on}">`
     + (withBadge ? dealPlatformBadge(dealChannelPlatform(o)) : '')
     + `<span class="deal-pop-icon">${dealIcon(o.icon)}</span><span class="deal-pop-label">${dealEsc(o.label)}</span>`
-    + (on ? '<span class="deal-pop-check" aria-hidden="true">✓</span>' : `<span class="deal-pop-sub">${dealEsc(o.type === 'group' ? dealChannelSub(o) : '')}</span>`) + '</button>';
-  const chosen = opts.filter(o => selectedKeys.has(dealChannelKey(o)) && match(o));
-  const rest = opts.filter(o => !selectedKeys.has(dealChannelKey(o)) && match(o));
+    + (on && o.type === 'fbgroup' ? `<span class="deal-pop-sub">${dealEsc(o.category)}</span>` : '')
+    + (on ? check : `<span class="deal-pop-sub">${dealEsc(o.type === 'group' ? dealChannelSub(o) : '')}</span>`) + '</button>';
+
+  // Phân loại FB: luôn nằm trong mục Facebook (kể cả khi đã chọn) để mở rộng
+  // chọn nhóm lẻ. Tìm theo tên nhóm lẻ cũng hiện phân loại chứa nó (mở sẵn).
+  const groupsOf = cat => opts.filter(o => o.type === 'fbgroup' && o.category === cat);
+  const catBlock = c => {
+    const groups = groupsOf(c.category);
+    const catOn = isOn(c);
+    const picked = catOn ? groups.length : groups.filter(isOn).length;
+    const hitGroups = q ? groups.filter(match) : groups;
+    const open = (q && !match(c)) || _dealExpandedCats.has(c.category);
+    const state = catOn ? check : `<span class="deal-pop-sub">${picked ? picked + '/' + groups.length + ' nhóm' : dealEsc(dealChannelSub(c))}</span>`;
+    let h = `<div class="deal-pop-row"><button type="button" class="deal-pop-item${catOn ? ' is-on' : ''}${picked && !catOn ? ' is-part' : ''}" data-channel="${dealEsc(dealChannelKey(c))}" role="option" aria-selected="${catOn}">`
+      + `<span class="deal-pop-icon">${dealIcon('users')}</span><span class="deal-pop-label">${dealEsc(c.label)}</span>${state}</button>`
+      + `<button type="button" class="deal-pop-expand${open ? ' is-open' : ''}" data-cat-expand="${dealEsc(c.category)}" aria-expanded="${open}" aria-label="${open ? 'Thu gọn' : 'Chọn từng nhóm trong'} ${dealEsc(c.label)}">`
+      + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>';
+    if (open) h += '<div class="deal-pop-sublist">' + (q && !match(c) ? hitGroups : groups).map(g => {
+      const on = catOn || isOn(g);
+      return `<button type="button" class="deal-pop-item deal-pop-subitem${on ? ' is-on' : ''}" data-channel="${dealEsc(dealChannelKey(g))}" role="option" aria-selected="${on}">`
+        + `<span class="deal-pop-box${on ? ' is-on' : ''}" aria-hidden="true">${on ? '✓' : ''}</span><span class="deal-pop-label">${dealEsc(g.label)}</span></button>`;
+    }).join('') + '</div>';
+    return h;
+  };
+  const catVisible = c => match(c) || groupsOf(c.category).some(match);
+
+  const chosen = opts.filter(o => isOn(o) && match(o));
+  const rest = opts.filter(o => o.type !== 'group' && o.type !== 'fbgroup' && !isOn(o) && match(o));
+  const cats = opts.filter(o => o.type === 'group' && catVisible(o));
   let html = '';
   if (chosen.length) html += '<div class="deal-pop-head">Đã chọn</div>' + chosen.map(o => item(o, true, true)).join('');
   for (const p of DEAL_PLATFORMS) {
     const list = rest.filter(o => dealChannelPlatform(o) === p.id);
-    if (!list.length) continue;
+    const pCats = p.id === 'fb' ? cats : [];
+    const count = list.length + pCats.length;
+    if (!count) continue;
     const open = !!q || !_dealCollapsedPlatforms.has(p.id);
     html += `<button type="button" class="deal-pop-group${open ? ' is-open' : ''}" data-platform-toggle="${p.id}" aria-expanded="${open}">`
-      + dealPlatformBadge(p.id, true) + `<span class="deal-pop-group-count">${list.length}</span>`
+      + dealPlatformBadge(p.id, true) + `<span class="deal-pop-group-count">${count}</span>`
       + '<svg class="deal-pop-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
-    if (open) html += list.map(o => item(o, false, false)).join('');
+    if (!open) continue;
+    // Thứ tự Facebook: Profile → các phân loại nhóm → Page.
+    html += list.filter(o => o.type === 'personal').map(o => item(o, false, false)).join('');
+    html += pCats.map(catBlock).join('');
+    html += list.filter(o => o.type !== 'personal').map(o => item(o, false, false)).join('');
   }
   if (!html) html = `<div class="deal-pop-empty">${q ? 'Không tìm thấy nơi đăng phù hợp' : 'Tài khoản này chưa có nơi đăng nào'}</div>`;
   container.innerHTML = html;
 }
 
+// Giữ lựa chọn nhóm FB gọn: đã chọn cả phân loại thì bỏ các nhóm lẻ trong đó;
+// chọn đủ mọi nhóm lẻ của 1 phân loại thì gộp thành cả phân loại.
+function normalizeDealGroups(opts) {
+  const keyOf = dealChannelKey;
+  for (const cat of opts.filter(o => o.type === 'group')) {
+    const groups = opts.filter(o => o.type === 'fbgroup' && o.category === cat.category);
+    const sel = new Set(_dealSelectedChannels.map(keyOf));
+    if (sel.has(keyOf(cat))) {
+      _dealSelectedChannels = _dealSelectedChannels.filter(c => !(c.type === 'fbgroup' && c.category === cat.category));
+    } else if (groups.length && groups.every(g => sel.has(keyOf(g)))) {
+      const idx = _dealSelectedChannels.findIndex(c => c.type === 'fbgroup' && c.category === cat.category);
+      _dealSelectedChannels = _dealSelectedChannels.filter(c => !(c.type === 'fbgroup' && c.category === cat.category));
+      _dealSelectedChannels.splice(Math.max(0, Math.min(idx, _dealSelectedChannels.length)), 0, cat);
+    }
+  }
+}
+
 function toggleDealChannel(key) {
   const profileKey = $('post-profile').value;
   if (!profileKey) return;
-  if (_dealSelectedChannels.some(c => dealChannelKey(c) === key)) {
+  const opts = buildDealChannelOptions(profileKey);
+  const o = opts.find(c => dealChannelKey(c) === key);
+  const wasOn = _dealSelectedChannels.some(c => dealChannelKey(c) === key);
+  if (wasOn) {
     _dealSelectedChannels = _dealSelectedChannels.filter(c => dealChannelKey(c) !== key);
+  } else if (o && o.type === 'fbgroup' && _dealSelectedChannels.some(c => c.type === 'group' && c.category === o.category)) {
+    // Bỏ 1 nhóm khỏi phân loại đang chọn cả → tách thành các nhóm lẻ còn lại.
+    const idx = _dealSelectedChannels.findIndex(c => c.type === 'group' && c.category === o.category);
+    const others = opts.filter(c => c.type === 'fbgroup' && c.category === o.category && c.key !== o.key);
+    _dealSelectedChannels.splice(idx, 1, ...others);
   } else {
-    const o = buildDealChannelOptions(profileKey).find(c => dealChannelKey(c) === key);
     if (!o) return;
     _dealSelectedChannels.push(o);
     _dealJustAddedKey = key;
   }
+  normalizeDealGroups(opts);
   renderDealDest();
 }
 
@@ -470,6 +543,14 @@ $('account-list').addEventListener('click', e => {
 $('add-list').addEventListener('click', e => {
   const grp = e.target.closest('[data-platform-toggle]');
   if (grp) { toggleDealPlatform(grp.dataset.platformToggle); return; }
+  const exp = e.target.closest('[data-cat-expand]');
+  if (exp) {
+    const cat = exp.dataset.catExpand;
+    if (_dealExpandedCats.has(cat)) _dealExpandedCats.delete(cat); else _dealExpandedCats.add(cat);
+    renderDealAddList();
+    $('add-list').querySelector('[data-cat-expand="' + CSS.escape(cat) + '"]')?.focus();
+    return;
+  }
   const btn = e.target.closest('[data-channel]');
   if (!btn) return;
   toggleDealChannel(btn.dataset.channel);
@@ -568,9 +649,23 @@ async function preselectDealChannels(targetVals) {
   if (!panel) return;
   const pid = channelPanelId;
   let checkedAny = false;
+  // Nhóm FB lẻ (fb:group:<id>) → khung chat chỉ nhận theo phân loại, nên dùng
+  // mục "Group khác..." có sẵn: tick nó và điền danh sách Group ID.
+  const groupIds = targetVals.filter(v => v.startsWith('fb:group:')).map(v => v.slice(9));
   for (const val of targetVals) {
+    if (val.startsWith('fb:group:')) continue;
     const checkbox = findDealChannelCheckbox(panel, val);
     if (checkbox) { checkbox.checked = true; checkedAny = true; }
+  }
+  if (groupIds.length) {
+    const customCb = panel.querySelector('.channel-item[data-chid="custom"] input');
+    const customInput = document.getElementById('customGroupId_' + pid);
+    if (customCb && customInput) {
+      customCb.checked = true;
+      customInput.value = groupIds.join(', ');
+      if (typeof toggleCustomGroupInput === 'function') toggleCustomGroupInput(pid, true);
+      checkedAny = true;
+    }
   }
   if (!checkedAny) return;
   if (typeof onChannelChange === 'function') onChannelChange(pid);
