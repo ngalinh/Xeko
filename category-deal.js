@@ -458,6 +458,7 @@
     $('ai-result-images-label').textContent = editorContext.label;
     $('ai-result-save-status').textContent = '';
     $('editor-panel').hidden = true;
+    $('ai-result').classList.remove('is-editing');
     $('ai-result-text').focus();
   });
   $('ai-content').addEventListener('click', () => {
@@ -480,6 +481,8 @@
     };
     $('ai-result').hidden = false;
     $('editor-panel').hidden = false;
+    // Chưa có nội dung → chỉ hiện khung AI cho gọn.
+    $('ai-result').classList.toggle('is-editing', !$('ai-result-text').value.trim());
     showView('content');
     generateCategoryContent();
   });

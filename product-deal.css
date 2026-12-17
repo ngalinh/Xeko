@@ -771,6 +771,41 @@
 [data-theme=dark] .deal-workspace .deal-ai-style.active { background:rgba(37,99,235,.25); }
 @media (max-width:600px) { .deal-workspace .deal-ai-panel { padding:14px; } .deal-workspace .deal-ai-actions button { flex:1; } }
 
+/* AI viết nội dung — bản gọn: chip nhỏ một hàng, khung kết quả thấp, nút nhỏ. */
+.deal-workspace .deal-ai-panel { padding:12px 14px; border-radius:12px; box-shadow:none; }
+.deal-workspace .deal-ai-title { font-size:14px; }
+.deal-workspace .deal-ai-sub { font-size:12px; }
+.deal-workspace .deal-ai-close { top:-6px; right:-8px; width:28px; height:28px; font-size:20px; }
+.deal-workspace .deal-ai-styles { flex-wrap:wrap; gap:6px; margin-top:10px; overflow:visible; }
+.deal-workspace .deal-ai-styles::-webkit-scrollbar { display:none; }
+.deal-workspace .deal-ai-styles:first-child { margin-top:0; }
+.deal-workspace .deal-ai-style { flex:0 0 auto; gap:4px; height:30px; padding:0 11px; }
+.deal-workspace .deal-ai-panel .deal-ai-style .chip-icon { display:none; }
+.deal-workspace .deal-ai-panel .deal-ai-style .chip-label { font-size:12.5px; }
+.deal-workspace .deal-ai-result { margin-top:10px; min-height:64px; max-height:320px; overflow-y:auto; padding:10px 12px; border-radius:10px; font-size:14px; line-height:1.55; }
+.deal-workspace .deal-ai-actions { gap:8px; margin-top:10px; }
+.deal-workspace .deal-ai-actions button { height:34px; padding:0 14px; border-radius:8px; font-size:13px; }
+.deal-workspace .deal-ai-skeleton { gap:8px; margin-top:10px; }
+@media (max-width:600px) { .deal-workspace .deal-ai-panel { padding:10px 12px; } .deal-workspace .deal-ai-actions button { flex:0 0 auto; } .deal-workspace .deal-ai-apply { flex:1 1 auto !important; } }
+@media (min-width:601px) {
+  /* Desktop: nút Viết lại / Dùng nội dung nằm cùng hàng với chip phong cách. */
+  .deal-workspace .deal-ai-panel:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; align-items:center; }
+  .deal-workspace .deal-ai-panel > .deal-ai-head { grid-column:1 / -1; grid-row:1; }
+  .deal-workspace .deal-ai-panel > .deal-ai-styles { grid-column:1; grid-row:2; flex-wrap:wrap; overflow:visible; }
+  /* "Viết lại" chỉ còn icon (vẫn có title) để chip đủ chỗ. */
+  .deal-workspace .deal-ai-panel .deal-ai-retry { width:34px; padding:0; font-size:0; gap:0; }
+  .deal-workspace .deal-ai-panel > .deal-ai-actions { grid-column:2; grid-row:2; margin-top:10px; }
+  .deal-workspace .deal-ai-panel > .deal-ai-result { grid-column:1 / -1; grid-row:3; }
+}
+/* Bài danh mục: khi AI đang viết thì ẩn ô nội dung trống + nút Sao chép/Lưu,
+   chỉ còn khung AI; bấm "Dùng nội dung này" thì hiện lại. */
+.deal-workspace .category-ai-result.is-editing > .hint,
+.deal-workspace .category-ai-result.is-editing > .category-content-images,
+.deal-workspace .category-ai-result.is-editing > .field-label,
+.deal-workspace .category-ai-result.is-editing > .category-ai-result-actions { display:none; }
+.deal-workspace .category-ai-result.is-editing { padding:0; border:0; background:transparent; }
+.deal-workspace .category-ai-result.is-editing > .deal-ai-panel { margin-top:0; }
+
 /* Cỡ chữ khớp phần còn lại của trang (chữ thường 14–15px, tiêu đề 15–16px). */
 .deal-workspace .deal-product-info > .field-label input { height:42px; font-size:15px; font-weight:500; }
 .deal-workspace .deal-price-card .price,
