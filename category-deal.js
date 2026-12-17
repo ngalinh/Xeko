@@ -107,6 +107,51 @@
     $('more').hidden = !nextUrl;
     $('toolbar').hidden = !products.length;
     $('create-toolbar').hidden = !products.length;
+    if ($('tab-count')) { $('tab-count').textContent = products.length; $('tab-count').hidden = !products.length; }
+  }
+  // Tên chung chung ("Sản phẩm", "Product"…) khi site không cho đọc tên thật
+  // → lấy tạm từ slug của link sản phẩm cho dễ phân biệt các thẻ.
+  const GENERIC_TITLES = /^(sản phẩm|san pham|product|item|untitled)?$/i;
+  function productDisplayTitle(product) {
+    const raw = String(product.title || '').trim();
+    if (!GENERIC_TITLES.test(raw)) return raw;
+    try {
+      const slug = new URL(product.url).pathname.split('/').map(seg => { try { return decodeURIComponent(seg); } catch { return seg; } })
+        .filter(seg => /[a-z]{2,}.*-.*[a-z]/i.test(seg)).sort((x, y) => y.length - x.length)[0];
+      if (slug) {
+        const words = slug.replace(/\.(html?|aspx?|php)$/i, '').split(/[-_+]+/).filter(w => w && !/^\d{4,}$/.test(w));
+        if (words.length) { const text = words.join(' '); return text.charAt(0).toUpperCase() + text.slice(1); }
+      }
+    } catch {}
+    return raw || 'Sản phẩm';
+  }
+  // Chuỗi giá thô kiểu "$179.00 $69.99 60% off" → giá bán (thấp nhất), giá
+  // gốc (cao nhất) và % giảm để hiển thị gọn gàng như trang 1 sản phẩm.
+  function parseCategoryPrice(text) {
+    const str = String(text || '');
+    // Khoảng giá "$20 – $40" không phải giá gốc/giá sale → giữ nguyên chuỗi.
+    if (/\d\s*[-–—]\s*(?:[$€£¥]|US\$)?\s?\d/.test(str)) return { sale: '', original: '', off: '' };
+    const amounts = [];
+    const re = /(?:([$€£¥₫]|US\$|USD|VND|EUR)\s?)?(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?:\s?(₫|đ|VND|USD))?/gi;
+    let m;
+    while ((m = re.exec(str))) {
+      const cur = m[1] || m[3];
+      if (!cur) continue;
+      const after = str.slice(re.lastIndex, re.lastIndex + 2);
+      if (/^\s?%/.test(after)) continue;
+      let num = m[2];
+      if (/[.,]\d{3}$/.test(num) && !/[.,]\d{1,2}$/.test(num.replace(/[.,]\d{3}$/, ''))) num = num.replace(/[.,]/g, '');
+      else num = num.replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
+      const value = parseFloat(num);
+      if (Number.isFinite(value) && value > 0) amounts.push({ value, label: m[0].trim() });
+    }
+    const offMatch = str.match(/(\d{1,2})\s?%/);
+    if (!amounts.length) return { sale: '', original: '', off: offMatch ? offMatch[1] : '' };
+    const sorted = [...amounts].sort((a, b) => a.value - b.value);
+    const sale = sorted[0], original = sorted[sorted.length - 1];
+    let off = offMatch ? offMatch[1] : '';
+    if (!off && original.value > sale.value) off = String(Math.round((1 - sale.value / original.value) * 100));
+    return { sale: sale.label, original: original.value > sale.value ? original.label : '', off: off && off !== '0' ? off : '' };
   }
   function render() {
     // Nhớ để tab "Lấy deal" quay lại đúng kết quả category thay vì xoá
@@ -116,27 +161,52 @@
     for (const product of products) {
       const card = document.createElement('article');
       card.className = 'category-product';
-      const choice = document.createElement('label');
+      card.classList.toggle('is-selected', selected.has(product.id));
+      const displayTitle = productDisplayTitle(product);
+      const media = document.createElement('div'); media.className = 'category-media';
+      const choice = document.createElement('label'); choice.className = 'category-check';
+      choice.title = 'Chọn ảnh sản phẩm này';
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox'; checkbox.checked = selected.has(product.id);
-      checkbox.setAttribute('aria-label', 'Chọn ' + product.title);
+      checkbox.setAttribute('aria-label', 'Chọn ' + displayTitle);
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) selected.add(product.id); else selected.delete(product.id);
+        card.classList.toggle('is-selected', checkbox.checked);
         update();
       });
-      choice.append(checkbox, ' Chọn ảnh');
-      const link = document.createElement('a');
+      choice.append(checkbox);
+      const link = document.createElement('a'); link.className = 'category-thumb';
       link.href = product.thumbnail; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.title = 'Mở ảnh gốc';
       const img = document.createElement('img');
-      img.src = product.thumbnail; img.alt = product.title; img.loading = 'lazy';
+      img.src = product.thumbnail; img.alt = displayTitle; img.loading = 'lazy';
       img.addEventListener('error', () => { link.textContent = 'Không tải được thumbnail — mở ảnh'; });
       link.append(img);
+      const parsed = parseCategoryPrice(product.price);
+      media.append(link, choice);
+      if (parsed.off) {
+        const badge = document.createElement('span'); badge.className = 'category-off';
+        badge.textContent = '-' + parsed.off + '%'; media.append(badge);
+      }
       const title = document.createElement('a');
-      title.className = 'category-title'; title.textContent = product.title;
+      title.className = 'category-title'; title.textContent = displayTitle; title.title = displayTitle;
       title.href = product.url; title.target = '_blank'; title.rel = 'noopener noreferrer';
       const price = document.createElement('div'); price.className = 'category-price';
-      price.textContent = product.price || 'Chưa đọc được giá';
-      const go = document.createElement('button'); go.type = 'button'; go.textContent = 'Lấy deal';
+      price.title = product.price || '';
+      if (parsed.sale) {
+        const sale = document.createElement('span'); sale.className = 'category-sale'; sale.textContent = parsed.sale;
+        price.append(sale);
+        if (parsed.original) {
+          const orig = document.createElement('s'); orig.className = 'category-original'; orig.textContent = parsed.original;
+          price.append(orig);
+        }
+      } else {
+        price.textContent = product.price || 'Chưa đọc được giá';
+      }
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'category-go';
+      go.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+      go.prepend('Lấy deal');
+      go.setAttribute('aria-label', 'Lấy deal ' + displayTitle);
       go.addEventListener('click', () => {
         const button = root.querySelector('[data-deal-id="go"]');
         if (button.disabled) { $('error').textContent = 'Đang lấy một sản phẩm khác. Vui lòng đợi hoàn tất.'; return; }
@@ -144,7 +214,7 @@
         document.querySelector('[data-deal-tab="product"]').click();
         button.click();
       });
-      card.append(choice, link, title, price, go); $('grid').append(card);
+      card.append(media, title, price, go); $('grid').append(card);
     }
     update();
   }
@@ -231,7 +301,7 @@
         }
         throw err;
       }
-      if (!append) { products = []; selected.clear(); visited.clear(); categoryContext = describeCategoryUrl(url); }
+      if (!append) { products = []; selected.clear(); visited.clear(); categoryContext = describeCategoryUrl(url); showView('catalog'); }
       const ids = new Set(products.map(p => p.id));
       for (const p of incoming) if (!ids.has(p.id)) { products.push(p); ids.add(p.id); selected.add(p.id); }
       visited.add(url);
@@ -309,6 +379,31 @@
     }
     autoGoBtn.disabled = false;
   });
+  // Hai tab "Sản phẩm" / "Nội dung" thay cho bố cục chia đôi: mỗi lúc chỉ
+  // hiện một phần, rộng toàn trang. Bấm viết bài thì tự chuyển sang Nội dung.
+  const viewTabs = [...root.querySelectorAll('[data-category-tab]')];
+  function showView(view) {
+    if (!$('workbench')) return;
+    $('workbench').dataset.view = view;
+    root.querySelector('.category-catalog').hidden = view !== 'catalog';
+    root.querySelector('.category-content').hidden = view !== 'content';
+    for (const tab of viewTabs) {
+      const on = tab.dataset.categoryTab === view;
+      tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
+    }
+    if (view === 'content' && $('tab-dot')) $('tab-dot').hidden = true;
+  }
+  function markContentReady() {
+    if ($('tab-dot') && $('workbench')?.dataset.view !== 'content') $('tab-dot').hidden = false;
+  }
+  viewTabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => showView(tab.dataset.categoryTab));
+    tab.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const next = viewTabs[(i + (e.key === 'ArrowRight' ? 1 : viewTabs.length - 1)) % viewTabs.length];
+      next.focus(); showView(next.dataset.categoryTab);
+    });
+  });
   $('more').addEventListener('click', () => load(true));
   $('cancel-load').addEventListener('click', () => loadAbort?.abort());
   $('all').addEventListener('change', () => {
@@ -339,6 +434,7 @@
       $('editor-result').classList.remove('loading');
       $('editor-result').setAttribute('aria-busy', 'false');
       $('editor-retry').disabled = false;
+      markContentReady();
       editorChips.forEach(chip => { chip.disabled = false; });
       update();
     }
@@ -384,6 +480,7 @@
     };
     $('ai-result').hidden = false;
     $('editor-panel').hidden = false;
+    showView('content');
     generateCategoryContent();
   });
   $('ai-result-copy').addEventListener('click', async () => {
@@ -398,6 +495,7 @@
   });
   $('ai-each').addEventListener('click', () => {
     if (batchRunning) { batchCancelled = true; update(); return; }
+    if (products.some(p => selected.has(p.id))) showView('content');
     runAiEachBatch();
   });
   function validDealImages(list) {
@@ -468,7 +566,7 @@
       actions.hidden = false;
     }
     $('ai-each-status').textContent = batchCancelled ? 'Đã dừng.' : 'Đã xử lý xong ' + items.length + ' sản phẩm.';
-    batchRunning = false; update();
+    batchRunning = false; update(); markContentReady();
   }
   $('download').addEventListener('click', async () => {
     if (downloading || busy) return;
