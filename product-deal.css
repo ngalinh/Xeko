@@ -805,3 +805,40 @@
   .deal-workspace .category-sale { font-size:14px; }
   .deal-workspace .category-count { flex-basis:auto; }
 }
+
+/* ===== Danh mục: bố cục 2 tab Sản phẩm / Nội dung (thay cho chia đôi) ===== */
+.deal-workspace .category-workbench { display:block; margin-top:24px; }
+.deal-workspace .category-tabs { display:flex; gap:4px; padding:6px; background:var(--deal-soft); border:1px solid var(--deal-line); border-bottom:0; border-radius:12px 12px 0 0; }
+.deal-workspace .category-tab { display:inline-flex; align-items:center; gap:8px; height:38px; margin:0; padding:0 18px; border:0; border-radius:8px; background:transparent; color:var(--deal-muted); font-size:14px; font-weight:600; box-shadow:none; cursor:pointer; transition:background .15s, color .15s; }
+.deal-workspace .category-tab:hover { color:var(--deal-text); background:rgba(255,255,255,.6); }
+.deal-workspace .category-tab[aria-selected=true] { background:var(--deal-bg); color:var(--xk-primary, #2563EB); box-shadow:0 1px 3px rgba(15,23,42,.12); }
+.deal-workspace .category-tab:focus-visible { outline:2px solid var(--xk-primary, #2563EB); outline-offset:1px; }
+.deal-workspace .category-tab-count { min-width:20px; padding:1px 8px; border-radius:999px; background:var(--xk-primary-soft-2, #eff6ff); color:var(--xk-primary, #2563EB); font-size:12px; font-weight:700; line-height:18px; text-align:center; box-sizing:border-box; }
+.deal-workspace .category-tab-dot { width:8px; height:8px; border-radius:50%; background:#16a34a; box-shadow:0 0 0 3px rgba(22,163,74,.18); }
+.deal-workspace .category-catalog, .deal-workspace .category-content { height:auto; min-height:360px; overflow:visible; background:var(--deal-bg); border-radius:0 0 12px 12px; }
+.deal-workspace .category-catalog[hidden], .deal-workspace .category-content[hidden] { display:none; }
+.deal-workspace .category-panel-scroll { overflow:visible; padding:2px 0 4px; }
+.deal-workspace .category-grid { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); }
+.deal-workspace .category-catalog .category-section-heading h3 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.deal-workspace .category-catalog .category-section-heading:not(:has(.category-toolbar:not([hidden]))) { display:none; }
+.deal-workspace .category-catalog .category-section-heading [data-category=toolbar] { margin:0; }
+.deal-workspace .category-catalog .category-section-heading [data-category=create-toolbar] { margin:0 0 0 auto; }
+.deal-workspace .category-catalog .category-create > span { display:none; }
+.deal-workspace .category-catalog .category-create-options { display:flex; gap:8px; }
+.deal-workspace .category-catalog .category-create-options > div { display:block; }
+.deal-workspace .category-catalog .category-create-options button { height:36px; min-height:0; padding:0 14px; border-radius:10px; }
+.deal-workspace .category-catalog .category-create-options .category-write { color:var(--xk-primary, #2563EB); }
+.deal-workspace .category-catalog .category-create-options .category-write[data-category=ai-content] { background:var(--xk-primary, #2563EB); border:1px solid var(--xk-primary, #2563EB); color:#fff; }
+.deal-workspace .category-catalog .category-create-options .category-write[data-category=ai-content]:hover:not(:disabled) { background:var(--xk-primary-d, #1d4ed8); }
+.deal-workspace .category-catalog .category-create-options .category-write:disabled { opacity:.5; cursor:not-allowed; }
+.deal-workspace .category-catalog .category-create-options .category-write span { color:inherit; font-size:inherit; }
+.deal-workspace .category-catalog .category-download { margin:0 !important; }
+.deal-workspace .category-content-empty strong { color:var(--deal-text); }
+@media (max-width:600px) {
+  .deal-workspace .category-tabs { padding:4px; }
+  .deal-workspace .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .deal-workspace .category-tab { flex:1; justify-content:center; padding:0 10px; }
+  .deal-workspace .category-catalog .category-section-heading [data-category=create-toolbar] { margin-left:0; width:100%; }
+  .deal-workspace .category-catalog .category-create-options { display:grid; grid-template-columns:1fr 1fr; }
+  .deal-workspace .category-catalog .category-create-options button { width:100%; height:auto; min-height:40px; padding:8px; }
+}
