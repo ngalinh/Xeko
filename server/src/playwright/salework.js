@@ -417,7 +417,17 @@ async function searchAndClickGroup(page, groupName, accountName) {
     await page.locator('textarea.msg-textarea, textarea[placeholder*="Nhập tin nhắn"]')
       .first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
     await screenshot(page, '03c-after-click');
-    await page.waitForFunction(readConversationTarget, { groupName, accountName }, { timeout: 15000 });
+    // KHÔNG để timeout ở đây ném lỗi thô: Basso đôi khi render chậm hơn 15s (đã gặp
+    // thật — "page.waitForFunction: Timeout 15000ms exceeded" 2 lần liên tiếp rồi lần
+    // 3 xác minh xong trong <1s). Trả false (giống case "không tìm thấy") để caller
+    // dùng chung cơ chế reload + thử lại đã có sẵn, thay vì bắt người dùng tự đăng lại
+    // bằng tay. Điều kiện xác minh trong readConversationTarget GIỮ NGUYÊN, không nới.
+    const verified = await page.waitForFunction(readConversationTarget, { groupName, accountName }, { timeout: 15000 })
+      .then(() => true).catch(() => false);
+    if (!verified) {
+      logger.warn(`[salework] Chưa xác minh được hội thoại "${groupName}" sau 15s (Basso render chậm)`);
+      return false;
+    }
     await assertConversationTarget(page, { groupName, accountName });
     logger.info(`[basso][target] Đã xác minh hội thoại: account="${accountName}", group="${groupName}"`);
     return true;
@@ -1156,26 +1166,32 @@ async function _postToZaloGroupImpl({ zaloAccountName, accountKey, groupName, me
       throw new Error(`Không chọn được tài khoản "${zaloAccountName}" trên ZaloCRM (ô vẫn ở "Tất cả tài khoản" hoặc chọn nhầm) sau khi đã thử lại. Đã huỷ đăng để tránh đăng nhầm tài khoản — mở lại ZaloCRM kiểm tra danh sách tài khoản đã kết nối.`);
     }
 
-    if (!(await searchAndClickGroup(page, groupName, zaloAccountName))) {
-      throw new Error(`Không tìm thấy nhóm "${groupName}" trên ZaloCRM — kiểm tra lại tên nhóm có đúng không, hoặc tài khoản "${zaloAccountName}" có nằm trong nhóm này không.`);
-    }
+    // groupOk=false ở đây gồm CẢ "không tìm thấy nhóm" LẪN "bấm vào nhóm rồi nhưng
+    // chưa xác minh được hội thoại trong 15s" (searchAndClickGroup trả false ở cả 2
+    // case — xem comment trong hàm đó). Gộp chung 1 khối reload-retry bên dưới với
+    // ensureComposerReady thay vì throw ngay: đã gặp thật ngoài thực tế lỗi
+    // "page.waitForFunction timeout" do Basso render chậm, tự hết sau vài phút —
+    // trước đây phải tự bấm đăng lại bằng tay, giờ tự thử lại 1 lần trước khi báo lỗi.
+    let groupOk = await searchAndClickGroup(page, groupName, zaloAccountName);
     await screenshot(page, '04-group-selected');
 
     // XÁC MINH ô soạn tin đã hiện (= hội thoại group đã mở & trang đã render thật).
     // Trang basso load chậm/treo qua proxy yếu → textarea CHƯA render; trước đây
     // code vẫn lao vào đính ảnh rồi báo nhầm "đính ảnh thất bại" (diag composer="",
-    // httpImgs thấp) — thực chất là TRANG CHƯA LOAD. Ở đây nếu ô soạn chưa hiện thì
-    // RELOAD + chọn lại tài khoản + mở lại group MỘT lần để vượt qua lần load chậm
-    // tạm thời; vẫn không có thì báo lỗi ĐÚNG nguyên nhân (proxy/mạng) để đăng lại.
-    if (!(await ensureComposerReady(page, 15000))) {
-      logger.warn(`[salework] Ô soạn tin chưa hiện sau khi mở "${groupName}" — reload trang & mở lại group`);
+    // httpImgs thấp) — thực chất là TRANG CHƯA LOAD. Ở đây nếu chưa mở được hội thoại
+    // HOẶC ô soạn chưa hiện thì RELOAD + chọn lại tài khoản + mở lại group MỘT lần để
+    // vượt qua lần load chậm tạm thời; vẫn không có thì báo lỗi ĐÚNG nguyên nhân
+    // (proxy/mạng) để đăng lại.
+    if (!groupOk || !(await ensureComposerReady(page, 15000))) {
+      logger.warn(`[salework] ${groupOk ? `Ô soạn tin chưa hiện sau khi mở "${groupName}"` : `Chưa mở được hội thoại "${groupName}"`} — reload trang & mở lại group`);
       await page.goto(ZALO_CHAT_URL, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
       await sleep(3000);
       if (!(await selectZaloAccount(page, zaloAccountName))) {
         throw new Error(`Không chọn được tài khoản "${zaloAccountName}" sau khi reload — đã huỷ đăng.`);
       }
-      if (!(await searchAndClickGroup(page, groupName, zaloAccountName))) {
-        throw new Error(`Không tìm thấy nhóm "${groupName}" sau khi reload — đã huỷ đăng.`);
+      groupOk = await searchAndClickGroup(page, groupName, zaloAccountName);
+      if (!groupOk) {
+        throw new Error(`Không tìm thấy nhóm "${groupName}" trên ZaloCRM sau khi đã thử lại — kiểm tra lại tên nhóm có đúng không, hoặc tài khoản "${zaloAccountName}" có nằm trong nhóm này không.`);
       }
       if (!(await ensureComposerReady(page, 20000))) {
         throw new Error(`Mở hội thoại nhóm "${groupName}" thất bại — trang chat chưa load (proxy/mạng chậm). Đã huỷ để tránh đăng thiếu hình. Kiểm tra proxy/kết nối rồi đăng lại.`);
