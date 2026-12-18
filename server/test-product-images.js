@@ -127,7 +127,7 @@ global.document = {
 };
 const belkImages = collectProductImages();
 assert.equal(belkImages.length, 1, 'Only the SKU-matching Scene7 asset is kept; the unrelated one (recommendation + mismatched SKU) is excluded');
-assert.equal(belkImages[0], belkMatchingAssetLarge, 'Picks the LARGEST declared srcset width, not the smallest');
+assert.equal(belkImages[0], belkMatchingAssetLarge.replace('wid=2300', 'wid=1920'), 'Normalizes the selected Belk srcset image to 1920px');
 delete global.document;
 
 // Regression: Belk only mounts the currently-ACTIVE gallery slide as a real
@@ -152,9 +152,22 @@ global.document = {
 };
 const belkStaticImages = collectProductImages();
 assert.equal(belkStaticImages.length, 2, 'Reads the dormant second angle straight out of the static HTML, alongside the one rendered <img>');
-assert.ok(belkStaticImages.includes(belkMatchingAssetLarge));
-assert.ok(belkStaticImages.includes(belkOtherAngle));
+assert.ok(belkStaticImages.includes(belkMatchingAssetLarge.replace('wid=2300', 'wid=1920')));
+assert.ok(belkStaticImages.includes(belkOtherAngle.replace('wid=2300', 'wid=1920')));
 assert.ok(!belkStaticImages.includes(belkCrossSellAngle), 'A different product\'s SKU embedded elsewhere in the same HTML must not leak in');
+delete global.document;
+
+for (const preset of ['DESKTOP', 'MOBILE']) {
+  const input = belkMatchingAssetLarge + '&%24=&$PDP_REDESIGN_V2_' + preset + '$';
+  global.document = {
+    baseURI: 'https://www.belk.com/p/test/' + belkSku + '.html',
+    documentElement: { outerHTML: '' },
+    querySelectorAll: selector => selector === 'meta[property="og:image"], meta[property="og:image:secure_url"]'
+      ? [{ content: input }] : [],
+  };
+  assert.deepEqual(collectProductImages(), [input.replace('wid=2300', 'wid=1920')],
+    'Belk metadata fallback uses 1920px and preserves the ' + preset + ' preset');
+}
 delete global.document;
 
 (async () => {

@@ -97,6 +97,13 @@ function collectProductImages({ markThumbnails = false } = {}) {
       const url = new URL(value, document.baseURI);
       if (!['http:', 'https:'].includes(url.protocol)) return;
       url.hash = '';
+      // Belk PDP images need a fixed 1920px width. Preserve Scene7 presets
+      // and all other query bytes (including bare $PDP_...$ parameters).
+      if (url.hostname === 'belk.scene7.com' && url.pathname.startsWith('/is/image/')) {
+        url.search = /([?&])wid=[^&]*/i.test(url.search)
+          ? url.search.replace(/([?&])wid=[^&]*/gi, '$1wid=1920')
+          : url.search + (url.search ? '&' : '?') + 'wid=1920';
+      }
       // Macy's Scene7 image service: replace thumbnail sizing, preserve crop/color.
       // Do not rewrite other hosts or signed URLs.
       if (/^(slimages\.macysassets\.com|slimages\.macys\.com)$/.test(url.hostname) &&
@@ -236,7 +243,7 @@ function collectProductImages({ markThumbnails = false } = {}) {
       const assetRe = new RegExp(escapeRe(skuParts[1]) + '_' + escapeRe(skuParts[2]) + '_[A-Za-z]_\\d+', 'g');
       const codes = new Set(document.documentElement.outerHTML.match(assetRe) || []);
       for (const code of codes) {
-        add('https://belk.scene7.com/is/image/Belk?layer=0&src=' + code + '&wid=2300&fit=wrap');
+        add('https://belk.scene7.com/is/image/Belk?layer=0&src=' + code + '&wid=1920&fit=wrap');
       }
     }
   }
