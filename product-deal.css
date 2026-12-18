@@ -53,6 +53,12 @@
 .deal-workspace .deal-target-done { width:100%; margin-top:14px; }
 /* Thông báo và khung trống bên dưới. */
 .deal-workspace .deal-url-bar > .status { margin-top:12px; }
+/* Trạng thái kiểm tra link hiện trên nút "Lấy deal"; dòng chữ chỉ còn cho trình đọc màn hình. */
+.deal-workspace [data-auto-status] { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0; }
+.deal-workspace [data-auto-go].is-checking { opacity:1; cursor:progress; }
+.deal-workspace [data-auto-go].is-checking .xi { display:none; }
+.deal-workspace [data-auto-go].is-checking::before { content:""; width:14px; height:14px; margin-right:8px; flex-shrink:0; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
+@media (prefers-reduced-motion:reduce) { .deal-workspace [data-auto-go].is-checking::before { animation:none; } }
 .deal-workspace .deal-messages { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
 .deal-workspace .deal-messages:not(:has(> :not(:empty))) { display:none; }
 .deal-workspace .deal-messages > .status, .deal-workspace .deal-messages > .error { margin:0; }
