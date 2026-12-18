@@ -119,7 +119,7 @@ function extractCategoryProducts() {
   // ("font-bold text-utilities-red-700"), không có class ngữ nghĩa nào để
   // khoá theo tên như .price/.prices — đoán tên class sẽ không ổn định. Thay
   // vào đó tìm 1 element LÁ (không có element con) mà TOÀN BỘ text CHỈ là số
-  // tiền dạng "$12.34", khác hẳn mô tả quảng cáo nhúng dấu $ trong 1 câu dài
+  // tiền dạng "$12.34" hoặc "$36.00 - $54.00", khác hẳn mô tả quảng cáo nhúng dấu $ trong 1 câu dài
   // (vd "$69 with any Clinique purchase") — giá thật không bao giờ đứng
   // riêng 1 mình trong 1 câu mô tả như vậy.
   // Card giảm giá nhiều mức (clearance + sale + giá gốc, kiểu Macy's) có thể có
@@ -159,8 +159,11 @@ function extractCategoryProducts() {
     const isolated = [];
     for (const el of container.querySelectorAll('*')) {
       const text = bareMoneyText(el);
-      if (text == null || !/^\$[\d,]+(?:\.\d{2})?$/.test(text)) continue;
-      isolated.push({ text, value: parseFloat(text.replace(/[^\d.]/g, '')), original: looksLikeOriginalPrice(el) });
+      const match = text?.match(/^\$([\d,]+(?:\.\d{2})?)(?:\s*[-–—]\s*\$([\d,]+(?:\.\d{2})?))?$/);
+      if (!match) continue;
+      const value = Number(match[1].replace(/,/g, ''));
+      const upper = match[2] ? Number(match[2].replace(/,/g, '')) : value;
+      isolated.push({ text, value, upper, original: looksLikeOriginalPrice(el) });
     }
     if (!isolated.length) return '';
     const pool = isolated.filter(p => !p.original);
@@ -172,7 +175,7 @@ function extractCategoryProducts() {
     // chỉ dùng để LOẠI nó khỏi `pool` rồi bỏ luôn — không ghép vào kết quả nên
     // card chỉ còn hiện mỗi giá sale, mất hẳn giá gốc dù đã tìm thấy.
     const original = isolated.filter(p => p.original).sort((a, b) => b.value - a.value)[0];
-    return sale.text + (original && original.value !== sale.value ? ' · Giá gốc ' + original.text : '');
+    return sale.text + (original && (original.value !== sale.value || original.upper !== sale.upper) ? ' · Giá gốc ' + original.text : '');
   }
 
   for (const a of document.querySelectorAll('a[href]')) {

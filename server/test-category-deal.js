@@ -498,3 +498,22 @@ test('auto tab: Tommy PDP URL (/<slug>/<SKU>.html) skips category scan even if t
   assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
   dom.window.close();
 });
+
+for (const [sale, original, expected] of [
+  ['$36.00 - $54.00', '', '$36.00 - $54.00'],
+  ['$36.00 - $54.00', '$74.50', '$36.00 - $54.00 · Giá gốc $74.50'],
+  ['$36.00 - $54.00', '$36.00 - $74.50', '$36.00 - $54.00 · Giá gốc $36.00 - $74.50'],
+  ['$1,036.00 – $1,054.00', '', '$1,036.00 – $1,054.00'],
+  ['$36.00 - $54.00 with purchase', '', ''],
+]) {
+  test('extractCategoryProducts: Belk price range ' + sale + ' / ' + original, () => {
+    const dom = new JSDOM(`<ul><li><a href="/p/1"><img src="${image}"></a><span class="font-bold text-utilities-red-700">${sale}</span>${original ? `<span style="text-decoration-line:line-through"><span class="sr-only">Original price </span>${original}</span>` : ''}</li></ul>`, { url: 'https://www.belk.com/beauty', runScripts: 'outside-only' });
+    try {
+      const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+      assert.equal(data.products.length, 1);
+      assert.equal(data.products[0].price, expected);
+    } finally {
+      dom.window.close();
+    }
+  });
+}
