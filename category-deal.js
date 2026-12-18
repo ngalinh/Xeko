@@ -391,6 +391,15 @@
   // nhầm bên category chỉ ra danh sách rỗng, dễ nhận biết hơn chiều ngược lại).
   const autoGoBtn = root.querySelector('[data-auto-go]');
   const autoStatus = root.querySelector('[data-auto-status]');
+  // Trạng thái "đang kiểm tra" hiện thành thanh chạy mảnh ở mép dưới ô link,
+  // thay cho dòng chữ riêng bên dưới thanh link.
+  const autoChecking = root.querySelector('[data-auto-checking]');
+  function setAutoChecking(on) {
+    autoGoBtn.disabled = on;
+    autoGoBtn.setAttribute('aria-busy', String(on));
+    if (autoChecking) autoChecking.hidden = !on;
+    if (autoStatus) autoStatus.textContent = on ? 'Đang kiểm tra link…' : '';
+  }
   autoGoBtn?.addEventListener('click', async () => {
     if (busy || downloading) return;
     const autoUrl = $('url').value.trim();
@@ -399,17 +408,14 @@
       root.querySelector('[data-deal-id="go"]')?.click();
       return;
     }
-    autoGoBtn.disabled = true;
-    if (autoStatus) autoStatus.textContent = 'Đang kiểm tra link…';
-    await load(false);
-    if (autoStatus) autoStatus.textContent = '';
+    setAutoChecking(true);
+    try { await load(false); } finally { setAutoChecking(false); }
     if (products.length >= 2) {
       document.querySelector('[data-deal-tab="category"]')?.click();
     } else {
       document.querySelector('[data-deal-tab="product"]')?.click();
       root.querySelector('[data-deal-id="go"]')?.click();
     }
-    autoGoBtn.disabled = false;
   });
   // Hai tab "Sản phẩm" / "Nội dung" thay cho bố cục chia đôi: mỗi lúc chỉ
   // hiện một phần, rộng toàn trang. Bấm viết bài thì tự chuyển sang Nội dung.

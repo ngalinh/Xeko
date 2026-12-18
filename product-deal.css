@@ -53,6 +53,15 @@
 .deal-workspace .deal-target-done { width:100%; margin-top:14px; }
 /* Thông báo và khung trống bên dưới. */
 .deal-workspace .deal-url-bar > .status { margin-top:12px; }
+/* Trạng thái kiểm tra link hiện thành thanh chạy dưới ô link; dòng chữ chỉ còn cho trình đọc màn hình. */
+.deal-workspace [data-auto-status] { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0; }
+.deal-workspace .deal-url-progress { position:absolute; left:6px; right:6px; bottom:0; height:3px; border-radius:3px; overflow:hidden; background:rgba(37,99,235,.12); pointer-events:none; }
+.deal-workspace .deal-url-progress[hidden] { display:none; }
+.deal-workspace .deal-url-progress i { position:absolute; top:0; bottom:0; left:0; width:35%; border-radius:3px; background:#2563eb; animation:dealUrlProgress 1.2s ease-in-out infinite; }
+@keyframes dealUrlProgress { 0% { transform:translateX(-100%); } 100% { transform:translateX(290%); } }
+[data-theme=dark] .deal-workspace .deal-url-progress { background:rgba(59,130,246,.2); }
+[data-theme=dark] .deal-workspace .deal-url-progress i { background:#60a5fa; }
+@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-url-progress i { animation:none; left:0; width:100%; opacity:.6; } }
 .deal-workspace .deal-messages { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
 .deal-workspace .deal-messages:not(:has(> :not(:empty))) { display:none; }
 .deal-workspace .deal-messages > .status, .deal-workspace .deal-messages > .error { margin:0; }
