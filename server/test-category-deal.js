@@ -49,6 +49,28 @@ test('leaves signed/token Scene7 image URLs untouched', () => {
   dom.window.close();
 });
 
+test('keeps the pre-upsize Scene7 URL as thumbnailFallback (thực tế gặp trên calvinklein.scene7.com: CDN trả "illegal image size" khi ép wid=2000 vượt giới hạn riêng của site, trong khi URL gốc nhỏ hơn vẫn tải được) — category-deal.js tự thử lại bằng fallback khi ảnh lỗi', () => {
+  const small = 'https://calvinklein.scene7.com/is/image/CalvinKlein/4RG776G_VXZ_main?wid=428&hei=564&qlt=80';
+  const dom = new JSDOM(`<ul><li><a href="/en/p/jacket-123"><img src="${small}" alt="Jacket"></a></li></ul>`, { url: 'https://www.calvinklein.us/en/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products[0].thumbnail, small.replace('wid=428&hei=564', 'wid=2000'));
+  assert.equal(data.products[0].thumbnailFallback, small);
+  dom.window.close();
+});
+
+test('thumbnailFallback stays empty when the thumbnail was not upsized (signed URL, or a non-Scene7 image)', () => {
+  const signed = 'https://shoptommy.scene7.com/is/image/ShopTommy/XM06111_RBL_main?wid=428&hei=564&token=abc123';
+  const plain = 'https://images.tommy.test/jacket.jpg';
+  const dom = new JSDOM(`<ul>
+    <li><a href="/en/p/jacket-123"><img src="${signed}" alt="Coat"></a></li>
+    <li><a href="/en/p/shirt-456"><img src="${plain}" alt="Shirt"></a></li>
+  </ul>`, { url: 'https://usa.tommy.com/en/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products[0].thumbnailFallback, '');
+  assert.equal(data.products[1].thumbnailFallback, '');
+  dom.window.close();
+});
+
 test('extracts products from a generic (non-Macy\u2019s) site with no special markup', () => {
   const tommyImage = 'https://images.tommy.test/jacket.jpg';
   const dom = new JSDOM(`<ul>
@@ -411,6 +433,24 @@ test('failed pagination preserves results, shows error and permits retry', async
   assert.match(get('error').textContent, /Access Denied/);
   assert.equal(get('go').disabled, false);
   assert.equal(get('more').disabled, false);
+  dom.window.close();
+});
+
+test('category thumbnail retries with thumbnailFallback once on load error, then updates the "mở ảnh" link too (thực tế gặp trên calvinklein.scene7.com: ảnh ép to bị CDN từ chối, ảnh gốc vẫn tải được)', async () => {
+  const upsized = 'https://calvinklein.scene7.com/is/image/CalvinKlein/4RG776G_VXZ_main?wid=2000&qlt=80';
+  const fallback = 'https://calvinklein.scene7.com/is/image/CalvinKlein/4RG776G_VXZ_main?wid=428&hei=564&qlt=80';
+  const { dom, w, get } = setup([{ products: [{ ...product('1'), thumbnail: upsized, thumbnailFallback: fallback }] }]);
+  get('url').value = 'https://www.calvinklein.us/en/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  const img = get('grid').querySelector('img');
+  const link = get('grid').querySelector('.category-thumb');
+  assert.equal(img.src, upsized);
+  img.dispatchEvent(new w.Event('error'));
+  assert.equal(img.src, fallback);
+  assert.equal(link.href, fallback);
+  assert.equal(link.textContent, '', 'chưa báo lỗi ở lần thử đầu, còn fallback để thử');
+  img.dispatchEvent(new w.Event('error'));
+  assert.equal(link.textContent, 'Không tải được thumbnail — mở ảnh');
   dom.window.close();
 });
 

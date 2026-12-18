@@ -180,7 +180,18 @@
       link.title = 'Mở ảnh gốc';
       const img = document.createElement('img');
       img.src = product.thumbnail; img.alt = displayTitle; img.loading = 'lazy';
-      img.addEventListener('error', () => { link.textContent = 'Không tải được thumbnail — mở ảnh'; });
+      img.addEventListener('error', () => {
+        // CDN đôi khi chặn thẳng kích thước đã ép to (thực tế gặp trên
+        // calvinklein.scene7.com: lỗi "illegal image size" cho wid=2000) dù
+        // URL gốc (nhỏ hơn, trước khi upsize) vẫn tải được bình thường — thử
+        // lại 1 lần bằng URL gốc trước khi báo lỗi hẳn.
+        if (product.thumbnailFallback && img.src !== product.thumbnailFallback) {
+          img.src = product.thumbnailFallback;
+          link.href = product.thumbnailFallback;
+          return;
+        }
+        link.textContent = 'Không tải được thumbnail — mở ảnh';
+      });
       link.append(img);
       const parsed = parseCategoryPrice(product.price);
       media.append(link, choice);

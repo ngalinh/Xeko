@@ -32,7 +32,9 @@ function extractCategoryProducts() {
   }
   const imageUrl = value => {
     // "" (src rỗng/thiếu) resolve thành chính URL trang qua new URL(), không
-    // phải lỗi cú pháp — phải chặn tay trước khi coi là ảnh hợp lệ.
+    // phải lỗi cú pháp — phải chặn tay trước khi coi là ảnh hợp lệ. Dùng cả
+    // làm predicate cho .find() bên dưới nên PHẢI trả về string ('' là falsy),
+    // không được đổi sang trả object.
     if (!value) return '';
     try {
       const u = new URL(value, location.href);
@@ -81,6 +83,17 @@ function extractCategoryProducts() {
     const link = productUrl(url);
     const thumbnail = imageUrl(image);
     if (!link || !thumbnail) return;
+    // URL gốc trước khi ép to (upsizeScene7Image) — một số site (thực tế gặp
+    // trên calvinklein.scene7.com) giới hạn kích thước tối đa THẤP HƠN mức đã
+    // ép và từ chối thẳng request (lỗi "illegal image size"), trong khi site
+    // khác (Macy's, Tommy) chấp nhận bình thường. Không biết trước giới hạn
+    // riêng của từng site nên không đoán 1 con số an toàn chung — giữ URL gốc
+    // làm fallback để category-deal.js tự thử lại khi ảnh lỗi tải.
+    let fallback = '';
+    try {
+      const raw = new URL(image, location.href).href;
+      if (raw !== thumbnail) fallback = raw;
+    } catch {}
     const old = products.get(link.id);
     const { title: titlePart, blob } = splitTitlePriceBlob(title);
     const badgePrice = extractBadgePrice(card);
@@ -93,7 +106,7 @@ function extractCategoryProducts() {
     const parsedPrice = parsePriceBlob(blob);
     const cleanedPrice = parsedPrice ? '' : clean(price);
     const finalPrice = badgePrice || parsedPrice || cleanedPrice || old?.price || '';
-    const entry = { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, price: finalPrice };
+    const entry = { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, thumbnailFallback: fallback || old?.thumbnailFallback || '', price: finalPrice };
     // Không đọc được giá — kèm theo RAW html của khối card để biết giá thật
     // (nếu có) đang nằm ở đâu/dùng class gì, thay vì đoán lại selector mù.
     // Giữ nguyên field cũ của bản ghi trước nếu bản ghi mới này không có card
