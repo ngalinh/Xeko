@@ -391,7 +391,7 @@
   // nhầm bên category chỉ ra danh sách rỗng, dễ nhận biết hơn chiều ngược lại).
   const autoGoBtn = root.querySelector('[data-auto-go]');
   const autoStatus = root.querySelector('[data-auto-status]');
-  // Trạng thái "đang kiểm tra" hiện thành nhãn nhỏ bên phải, trong ô link,
+  // Trạng thái "đang kiểm tra" hiện thành thanh chạy mảnh ở mép dưới ô link,
   // thay cho dòng chữ riêng bên dưới thanh link.
   const autoChecking = root.querySelector('[data-auto-checking]');
   function setAutoChecking(on) {
