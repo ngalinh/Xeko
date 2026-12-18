@@ -18,9 +18,9 @@ test('Draft without profile has Đăng action opening review, without Dùng/dire
   assert.doesNotMatch(row, /useContent\(|postContentNow\(/);
   w.fetch = () => { throw Error('must not send'); };
   await w.openContentModal(1, true);
-  assert.equal(w.document.getElementById('contentSaveBtn').textContent, 'Đăng');
-  await w.saveContent();
-  assert.match(w.document.getElementById('contentModalError').textContent, /chọn profile/);
+  assert.equal(w.document.getElementById('contentPostBtn').textContent, 'Đăng');
+  await w.saveContent(true);
+  assert.match(w.document.getElementById('contentModalError').textContent, /chọn tài khoản và nơi đăng/);
   await w.openContentModal(1);
   assert.equal(w.document.getElementById('contentSaveBtn').textContent, 'Lưu');
   w.close();
@@ -39,7 +39,7 @@ test('Review saves edited text before posting and uses selected account for grou
   w.loadContents = async () => w.eval(`_contentItems = [{id:1,body:'Đã chỉnh sửa',images:[],profiles:['group']}];`);
   w.confirm = () => true;
   w.alert = () => {};
-  await w.saveContent();
+  await w.saveContent(true);
   assert.equal(requests[0].opts.method, 'PUT');
   assert.equal(requests[0].opts.body.get('body'), 'Đã chỉnh sửa');
   assert.equal(requests.length, 2);

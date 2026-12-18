@@ -5218,7 +5218,8 @@
 
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeContentModal()" style="padding:9px 20px; border:1px solid #ddd; border-radius:8px; background:#fff; font-size:13px; cursor:pointer; color:#666;">Huỷ</button>
-        <button onclick="saveContent()" id="contentSaveBtn" style="padding:9px 20px; border:none; border-radius:8px; background:#3B82F6; color:#fff; font-size:13px; cursor:pointer; font-weight:600;">Lưu</button>
+        <button onclick="saveContent(false)" id="contentSaveBtn" style="padding:9px 20px; border:none; border-radius:8px; background:#3B82F6; color:#fff; font-size:13px; cursor:pointer; font-weight:600;">Lưu</button>
+        <button onclick="saveContent(true)" id="contentPostBtn" style="padding:9px 20px; border:none; border-radius:8px; background:#F59E0B; color:#fff; font-size:13px; cursor:pointer; font-weight:600;">Đăng</button>
       </div>
     </div>
   </div>
@@ -9867,9 +9868,6 @@
         renderContentImgPreview();
       }
 
-      const saveBtn = document.getElementById('contentSaveBtn');
-      saveBtn.dataset.forPosting = forPosting ? 'true' : 'false';
-      saveBtn.textContent = forPosting ? 'Đăng' : 'Lưu';
       if (forPosting) titleEl.textContent = 'Chỉnh sửa nội dung và chọn nơi đăng';
       modal.style.display = 'flex';
       document.addEventListener('paste', _contentPasteHandler);
@@ -9964,14 +9962,14 @@
       document.removeEventListener('paste', _contentPasteHandler);
     }
 
-    async function saveContent() {
+    async function saveContent(forPosting) {
       const id = document.getElementById('contentEditId').value;
       const body = document.getElementById('contentBodyInput').value.trim();
       const tagsRaw = document.getElementById('contentTagsInput').value;
       const errEl = document.getElementById('contentModalError');
       const saveBtn = document.getElementById('contentSaveBtn');
-      if (saveBtn.disabled) return;
-      const forPosting = saveBtn.dataset.forPosting === 'true';
+      const postBtn = document.getElementById('contentPostBtn');
+      if (saveBtn.disabled || postBtn.disabled) return;
       const accountKey = document.getElementById('contentAccountSelect').value;
       const selectedProfiles = Array.from(
         document.querySelectorAll('#contentDestCheckboxes input[name="contentDest"]:checked')
@@ -9979,13 +9977,22 @@
 
       if (!body)  { errEl.textContent = 'Vui lòng nhập nội dung bài viết.'; errEl.style.display = 'block'; return; }
       if (forPosting && (!accountKey || !selectedProfiles.length)) {
-        errEl.textContent = 'Vui lòng chọn profile và nơi đăng.';
+        errEl.textContent = 'Vui lòng chọn tài khoản và nơi đăng.';
         errEl.style.display = 'block';
+        if (!accountKey) {
+          document.getElementById('contentAccountSelect').focus();
+        } else {
+          const panel = document.getElementById('contentDestDropPanel');
+          const destBtn = document.getElementById('contentDestDropBtn');
+          if (panel && destBtn && !destBtn.disabled) { panel.style.display = 'block'; destBtn.style.borderColor = '#3B82F6'; }
+        }
         return;
       }
       errEl.style.display = 'none';
+      const activeBtn = forPosting ? postBtn : saveBtn;
       saveBtn.disabled = true;
-      saveBtn.textContent = 'Đang lưu...';
+      postBtn.disabled = true;
+      activeBtn.textContent = forPosting ? 'Đang đăng...' : 'Đang lưu...';
 
       try {
         const fd = new FormData();
@@ -10020,7 +10027,9 @@
         errEl.style.display = 'block';
       } finally {
         saveBtn.disabled = false;
-        saveBtn.textContent = forPosting ? 'Đăng' : 'Lưu';
+        postBtn.disabled = false;
+        saveBtn.textContent = 'Lưu';
+        postBtn.textContent = 'Đăng';
       }
     }
 
