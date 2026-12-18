@@ -409,57 +409,78 @@
   $('all').addEventListener('change', () => {
     selected.clear(); if ($('all').checked) products.forEach(p => selected.add(p.id)); render();
   });
-  let editorBusy = false, editorResult = '', editorContext = null;
+  // AI viết thẳng vào ô nội dung: thanh công cụ (phong cách + Viết lại) nằm
+  // trên đầu ô, không còn khung kết quả riêng / nút "Dùng nội dung này".
+  let editorBusy = false, editorContext = null, lastAiText = '';
   let editorStyle = 'short';
   const editorChips = $('editor-styles').querySelectorAll('[data-style]');
+  const setEditorStatus = (text, isError) => {
+    $('editor-status').textContent = text;
+    $('editor-status').classList.toggle('is-error', !!isError);
+  };
   async function generateCategoryContent() {
-    if (editorBusy || !editorContext) return;
+    if (editorBusy || !editorContext) return false;
+    const box = $('ai-result-text');
+    const previous = box.value;
+    // Người dùng đã sửa tay nội dung → hỏi trước khi AI ghi đè.
+    if (previous.trim() && previous !== lastAiText && !confirm('Nội dung trong ô đã được sửa. AI viết lại sẽ ghi đè, tiếp tục?')) return false;
     editorBusy = true;
-    editorResult = '';
-    $('editor-apply').disabled = true;
     $('editor-retry').disabled = true;
     $('ai-content').disabled = true;
     editorChips.forEach(chip => { chip.disabled = true; });
-    $('editor-result').classList.add('loading');
-    $('editor-result').textContent = 'AI đang viết nội dung danh mục…';
-    $('editor-result').setAttribute('aria-busy', 'true');
+    $('ai-result-copy').disabled = $('ai-result-save').disabled = true;
+    box.readOnly = true;
+    box.value = '';
+    box.placeholder = 'AI đang viết nội dung danh mục…';
+    box.classList.add('is-loading');
+    box.setAttribute('aria-busy', 'true');
+    setEditorStatus('AI đang viết…');
+    let ok = false;
     try {
-      editorResult = await window.aiSuggestFromUrls(editorContext.images, editorStyle, '', editorContext.productName, editorContext.captionContext);
-      $('editor-result').textContent = editorResult || '(Không có kết quả)';
-      $('editor-apply').disabled = !editorResult;
+      const text = await window.aiSuggestFromUrls(editorContext.images, editorStyle, '', editorContext.productName, editorContext.captionContext);
+      if (!text) throw new Error('AI không trả về nội dung');
+      box.value = lastAiText = text;
+      lastCategoryAiImages = editorContext.allImages;
+      lastCategoryAiTitle = editorContext.title;
+      renderImages($('ai-result-images'), editorContext.items.map(p => ({ src: p.thumbnail, title: p.title })));
+      $('ai-result-images-label').textContent = editorContext.label;
+      $('ai-result-save-status').textContent = '';
+      const styleLabel = [...editorChips].find(chip => chip.dataset.style === editorStyle)?.textContent.trim() || '';
+      setEditorStatus('AI vừa viết · ' + styleLabel);
+      ok = true;
     } catch (error) {
-      $('editor-result').textContent = 'Không tạo được nội dung: ' + error.message;
+      box.value = previous;
+      setEditorStatus('Không tạo được nội dung: ' + error.message, true);
     } finally {
       editorBusy = false;
-      $('editor-result').classList.remove('loading');
-      $('editor-result').setAttribute('aria-busy', 'false');
+      box.readOnly = false;
+      $('ai-result-copy').disabled = $('ai-result-save').disabled = false;
+      box.placeholder = '';
+      box.classList.remove('is-loading');
+      box.setAttribute('aria-busy', 'false');
       $('editor-retry').disabled = false;
       markContentReady();
       editorChips.forEach(chip => { chip.disabled = false; });
       update();
     }
+    return ok;
   }
   editorChips.forEach(chip => chip.addEventListener('click', () => {
-    if (editorBusy) return;
+    if (editorBusy || chip.dataset.style === editorStyle && lastAiText) {
+      if (!editorBusy) generateCategoryContent();
+      return;
+    }
+    const prevStyle = editorStyle;
     editorStyle = chip.dataset.style;
-    editorChips.forEach(button => {
-      button.classList.toggle('active', button === chip);
-      button.setAttribute('aria-pressed', String(button === chip));
+    const mark = style => editorChips.forEach(button => {
+      button.classList.toggle('active', button.dataset.style === style);
+      button.setAttribute('aria-pressed', String(button.dataset.style === style));
     });
-    generateCategoryContent();
+    mark(editorStyle);
+    // Không viết được (huỷ ghi đè / lỗi) → trả chip về phong cách cũ.
+    generateCategoryContent().then(ok => { if (!ok && lastAiText) { editorStyle = prevStyle; mark(prevStyle); } });
   }));
   $('editor-retry').addEventListener('click', generateCategoryContent);
-  $('editor-apply').addEventListener('click', () => {
-    if (editorBusy || !editorResult) return;
-    $('ai-result-text').value = editorResult;
-    lastCategoryAiImages = editorContext.allImages;
-    lastCategoryAiTitle = editorContext.title;
-    renderImages($('ai-result-images'), editorContext.items.map(p => ({ src: p.thumbnail, title: p.title })));
-    $('ai-result-images-label').textContent = editorContext.label;
-    $('ai-result-save-status').textContent = '';
-    $('editor-panel').hidden = true;
-    $('ai-result-text').focus();
-  });
   $('ai-content').addEventListener('click', () => {
     if (editorBusy) return;
     const items = products.filter(p => selected.has(p.id));
