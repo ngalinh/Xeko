@@ -86,6 +86,13 @@
       link.append(img, caption); container.append(link);
     }
   }
+  let statusTimer = null;
+  // Thông báo ngắn cạnh "Đã chọn…" — tự xoá sau vài giây để không đọng lại.
+  function flashStatus(text) {
+    clearTimeout(statusTimer);
+    $('status').textContent = text;
+    statusTimer = setTimeout(() => { $('status').textContent = ''; }, 4000);
+  }
   function update() {
     $('count').textContent = 'Đã chọn ' + selected.size + '/' + products.length + ' ảnh';
     $('all').checked = products.length > 0 && selected.size === products.length;
@@ -105,6 +112,14 @@
     $('cancel-load').hidden = !busy;
     $('more').disabled = busy || downloading || batchRunning;
     $('more').hidden = !nextUrl;
+    $('more').textContent = busy && nextUrl ? 'Đang tải trang tiếp…' : 'Tải trang tiếp';
+    $('end').hidden = busy || !!nextUrl || !products.length;
+    const emptyState = busy ? 'loading' : 'idle';
+    if (!products.length && $('empty').dataset.state !== emptyState) {
+      $('empty').dataset.state = emptyState;
+      if (busy) $('empty').innerHTML = '<span class="ai-spinner"></span>Đang tải danh sách và thumbnail…';
+      else $('empty').textContent = 'Dán link danh mục ở trên và bấm “Lấy danh sách” để bắt đầu.';
+    }
     $('toolbar').hidden = !products.length;
     $('create-toolbar').hidden = !products.length;
     if ($('tab-count')) { $('tab-count').textContent = products.length; $('tab-count').hidden = !products.length; }
@@ -291,7 +306,7 @@
     if (busy || downloading) return;
     const url = append ? nextUrl : $('url').value.trim();
     if (!url) { if (!append) $('error').textContent = 'Chưa nhập link'; return; }
-    busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = 'Đang tải danh sách và thumbnail…'; update();
+    busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = ''; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -325,9 +340,8 @@
       visited.add(url);
       nextUrl = data.nextUrl && !visited.has(data.nextUrl) ? data.nextUrl : null;
       render();
-      $('status').textContent = 'Đã lấy ' + products.length + ' sản phẩm.' + (nextUrl ? '' : ' Không tìm thấy link trang tiếp; bạn có thể dán link trang khác để lấy tiếp.');
     } catch (e) {
-      if (e.name === 'AbortError') { $('status').textContent = 'Đã dừng.'; $('error').textContent = ''; return; }
+      if (e.name === 'AbortError') { $('error').textContent = ''; return; }
       $('status').textContent = ''; $('error').textContent = e.message;
       // Không tìm thấy sản phẩm nào trên site mới — in luôn lý do từng link bị
       // loại (quá nhỏ, khác origin, hay không đọc được URL ảnh lazy-load) để
@@ -423,6 +437,7 @@
     });
   });
   $('more').addEventListener('click', () => load(true));
+  $('alert-close').addEventListener('click', () => { $('error').textContent = ''; $('diag').hidden = true; $('diag').textContent = ''; });
   $('cancel-load').addEventListener('click', () => loadAbort?.abort());
   $('all').addEventListener('change', () => {
     selected.clear(); if ($('all').checked) products.forEach(p => selected.add(p.id)); render();
@@ -525,7 +540,7 @@
   $('ai-result-copy').addEventListener('click', async () => {
     const text = $('ai-result-text').value;
     if (!text) return;
-    try { await navigator.clipboard.writeText(text); $('status').textContent = 'Đã sao chép nội dung.'; }
+    try { await navigator.clipboard.writeText(text); flashStatus('Đã sao chép nội dung.'); }
     catch { $('error').textContent = 'Không sao chép được. Hãy chọn và copy thủ công.'; }
   });
   $('ai-result-save').addEventListener('click', () => {
@@ -628,7 +643,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000); saved++;
       } catch {} finally { clearTimeout(timer); }
     }
-    $('status').textContent = 'Đã gửi ' + saved + '/' + items.length + ' ảnh tới trình duyệt để lưu.';
+    flashStatus('Đã gửi ' + saved + '/' + items.length + ' ảnh tới trình duyệt để lưu.');
     if (saved < items.length) $('error').textContent = 'Một số ảnh không tải trực tiếp được. Bấm thumbnail để mở ảnh rồi lưu thủ công.';
     downloading = false; update();
   });
