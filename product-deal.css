@@ -852,3 +852,36 @@
 @media (max-width:600px) {
   .deal-workspace .deal-view-tabs .category-tab { flex:1; justify-content:center; padding:0 10px; }
 }
+
+/* ===== Thanh lấy deal gọn hơn (mọi màn hình) ===== */
+#pageDeals .deal-url-bar { padding:18px 20px; }
+#pageDeals .deal-cmd { gap:10px; }
+#pageDeals .deal-url-row { padding:4px; gap:6px; border-radius:12px; }
+#pageDeals .deal-url-row .deal-url-input input[type=text],
+#pageDeals .deal-url-row .deal-url-input input[type=text]:hover,
+#pageDeals .deal-url-row .deal-url-input input[type=text]:focus { height:38px; padding-left:38px; font-size:14px; }
+#pageDeals .deal-url-icon { left:12px; width:16px; height:16px; }
+#pageDeals .deal-url-actions button { height:36px; padding:0 16px; border-radius:9px; font-size:13.5px; font-weight:600; }
+#pageDeals .deal-url-actions button svg { width:15px !important; height:15px !important; }
+
+/* ===== Mobile: thanh lấy deal gọn hơn (nút, chữ, khoảng cách nhỏ lại) ===== */
+@media (max-width:600px) {
+  #pageDeals .deal-workspace { padding:12px; }
+  #pageDeals .deal-url-bar { padding:14px; margin-bottom:14px; }
+  #pageDeals .deal-cmd { gap:10px; }
+  #pageDeals .deal-url-row { padding:4px; gap:6px; border-radius:12px; }
+  #pageDeals .deal-url-row .deal-url-input input[type=text],
+  #pageDeals .deal-url-row .deal-url-input input[type=text]:hover,
+  #pageDeals .deal-url-row .deal-url-input input[type=text]:focus { height:40px; padding-left:36px; }
+  #pageDeals .deal-url-row .deal-url-input input[type=text]::placeholder { font-size:14px; }
+  #pageDeals .deal-url-icon { left:11px; width:16px; height:16px; }
+  #pageDeals .deal-url-actions button { height:38px; padding:0 10px; border-radius:9px; font-size:13.5px; font-weight:600; }
+  #pageDeals .deal-url-actions button svg { width:15px !important; height:15px !important; }
+  #pageDeals .deal-dest { gap:6px; }
+  #pageDeals .deal-dest-label, #pageDeals .deal-dest-hint { font-size:12.5px; }
+  #pageDeals .deal-chip, #pageDeals button.deal-chip { height:30px; font-size:12.5px; }
+  #pageDeals .deal-empty { padding:22px 14px; font-size:12.5px; line-height:1.6; border-width:1.5px; border-radius:14px; }
+  #pageDeals .deal-empty .deal-empty-title { font-size:15px; margin-bottom:4px; }
+  #pageDeals > .content-library-tabs { margin:4px 12px 0; gap:18px; }
+  #pageDeals > .content-library-tabs button { min-height:40px; padding:9px 0; }
+}
