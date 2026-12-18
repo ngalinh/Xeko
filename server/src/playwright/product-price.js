@@ -10,7 +10,12 @@ module.exports = function collectProductPrice() {
     return true;
   };
   const scope = document.querySelector('#product-details, .product-details, [data-testid="product-details"]') || document.querySelector('main') || document.body;
-  const candidates = [...scope.querySelectorAll('[data-testid="product-price"], [data-auto="price-sales"], [class*="price"], [class*="Price"], [data-auto="price-original"], del, s, strike')]
+  // Belk's redesigned PDP has NO "price" substring in its price class at all
+  // (vd class="tracking-[-0.24px] text-xl font-semibold leading-none
+  // text-utilities-red-700 sale") — chỉ dùng Tailwind utility class + từ
+  // "sale" trần. Logic bên dưới đã sẵn kiểm tra từ "sale" trong className
+  // nhưng không bao giờ chạy tới vì phần tử bị loại ngay từ câu truy vấn này.
+  const candidates = [...scope.querySelectorAll('[data-testid="product-price"], [data-auto="price-sales"], [class*="price"], [class*="Price"], [class*="sale" i], [data-auto="price-original"], del, s, strike')]
     .filter(el => visible(el) && !el.closest('nav, footer, [class*="recommend"], [class*="similar"], [class*="carousel"]'));
   const texts = candidates.map(el => ({ el, text: (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim() }));
   const originalLabel = /(?:orig(?:inal)?\.?|regular|was)\s*:?\s*((?:US\s*)?\$\s*\d[\d,]*(?:\.\d{2})?)/i;

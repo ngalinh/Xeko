@@ -34,3 +34,10 @@ test('ignores unrelated trailing dollar figures in unlabelled promo copy (Tommy 
     'Sale $94.50 Orig. $189.00 50% off'
   );
 });
+
+test('reads the price when the class has no "price" substring at all, only "sale" (thực tế gặp trên belk.com PDP mới: class="tracking-[-0.24px] text-xl font-semibold leading-none text-utilities-red-700 sale")', () => {
+  assert.equal(price('<main><span class="tracking-[-0.24px] text-xl font-semibold leading-none text-utilities-red-700 sale">$19.99</span></main>'), '$19.99');
+});
+test('a "sale"-only class is still rejected as an original when struck through or explicitly labelled original/regular', () => {
+  assert.equal(price('<main><span class="price-sale sale">Now $19.99</span><s class="sale-strike">$29.99</s></main>'), 'Sale $19.99 Orig. $29.99');
+});
