@@ -318,7 +318,7 @@
       visited.add(url);
       nextUrl = data.nextUrl && !visited.has(data.nextUrl) ? data.nextUrl : null;
       render();
-      $('status').textContent = 'Đã lấy ' + products.length + ' sản phẩm.' + (nextUrl ? '' : ' Không tìm thấy link trang tiếp; bạn có thể dán link trang khác để lấy tiếp.');
+      $('status').textContent = 'Đã lấy ' + products.length + ' sản phẩm.' + (nextUrl ? '' : ' Không có trang tiếp — dán link trang khác để lấy thêm.');
     } catch (e) {
       if (e.name === 'AbortError') { $('status').textContent = 'Đã dừng.'; $('error').textContent = ''; return; }
       $('status').textContent = ''; $('error').textContent = e.message;

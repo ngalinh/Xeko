@@ -313,8 +313,12 @@
 
 /* Category workspace: keep selection beside writing results. */
 .deal-workspace .category-heading .hint { margin:0 0 18px; }
-.deal-workspace .category-source { padding:18px 20px; }
-.deal-workspace .category-help { margin:8px 0 0; font-size:12px; color:var(--deal-muted); }
+.deal-workspace .category-source { padding:8px 14px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.deal-workspace .category-source > p { margin:0; font-size:13px; }
+.deal-workspace .category-source > p:empty { display:none; }
+.deal-workspace .category-source > pre { flex-basis:100%; }
+.deal-workspace .category-source:not(:has(> p:not(:empty), > pre:not([hidden]))) { display:none; }
+.deal-workspace .category-help { color:var(--deal-muted); }
 .deal-workspace .category-toolbar { flex:none; display:block; margin:0 0 16px; padding:0 0 16px; border-bottom:1px solid var(--deal-line); }
 .deal-workspace .category-selection { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .deal-workspace .category-selection label { display:flex; align-items:center; gap:6px; cursor:pointer; }
@@ -362,7 +366,7 @@
   .deal-workspace .category-create-options { display:grid; grid-template-columns:1fr 1fr; margin-top:10px; }
   .deal-workspace .category-create-options button { min-height:56px; padding:10px; }
   .deal-workspace .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .deal-workspace .category-source, .deal-workspace .category-catalog, .deal-workspace .category-content { padding:14px; }
+  .deal-workspace .category-catalog, .deal-workspace .category-content { padding:14px; }
   .deal-workspace .category-product { padding:9px; }
 }
 @media(prefers-reduced-motion:reduce) {
