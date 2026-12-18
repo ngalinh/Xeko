@@ -4858,10 +4858,12 @@
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp. <span class="category-help">Dùng trình duyệt và proxy trong Cài đặt.</span></p></header>
-    <div class="card category-source">
-      <p class="status" data-category="status" role="status" aria-live="polite"></p>
-      <p class="error" data-category="error" role="alert"></p>
-      <pre data-category="diag" hidden style="white-space:pre-wrap; font-size:11px; color:#6b7280; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:8px 10px; margin-top:6px; max-height:200px; overflow:auto;"></pre>
+    <div class="category-alert" data-category="alert">
+      <div class="category-alert-body">
+        <p class="error" data-category="error" role="alert"></p>
+        <pre data-category="diag" hidden></pre>
+      </div>
+      <button type="button" class="category-alert-close" data-category="alert-close" aria-label="Đóng thông báo lỗi" title="Đóng">×</button>
     </div>
     <div class="category-workbench" data-category="workbench" data-view="catalog">
       <div class="category-tabs" role="tablist" aria-label="Kết quả danh mục">
@@ -4871,16 +4873,17 @@
       <section class="category-catalog" id="category-catalog-panel" role="tabpanel" aria-labelledby="category-tab-catalog">
         <div class="category-section-heading"><h3 id="category-catalog-title">Sản phẩm</h3>
         <div class="category-toolbar" data-category="toolbar" hidden>
-          <div class="category-selection"><label class="category-select-pill"><input type="checkbox" data-category="all"> Chọn tất cả</label><span class="category-count" data-category="count" aria-live="polite"></span><button type="button" class="category-secondary category-download" data-category="download" title="Tải ảnh đã chọn" aria-label="Tải ảnh đã chọn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg></button></div>
+          <div class="category-selection"><label class="category-select-pill"><input type="checkbox" data-category="all"> Chọn tất cả</label><span class="category-count" data-category="count" aria-live="polite"></span><button type="button" class="category-secondary category-download" data-category="download" title="Tải ảnh đã chọn" aria-label="Tải ảnh đã chọn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg></button><span class="category-inline-status" data-category="status" role="status" aria-live="polite"></span></div>
         </div>
         <div class="category-toolbar" data-category="create-toolbar" hidden>
           <div class="category-create"><span>Tạo nội dung</span><div class="category-create-options"><div><button type="button" class="category-write" data-category="ai-content" title="Viết một bài sale chung từ các sản phẩm đã chọn" aria-label="Viết bài danh mục"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h9M3 8h6M3 12h3"/><path d="m14 5 5 5M10 19l-4 1 1-4L18 5a2.1 2.1 0 0 1 3 3Z"/></svg><span>Viết bài danh mục</span></button></div><div><button type="button" class="category-write" data-category="ai-each" title="Lấy deal và viết bài riêng cho từng sản phẩm đã chọn" aria-label="Viết từng sản phẩm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h13"/><path d="m14 5 5 5M10 19l-4 1 1-4L18 5a2.1 2.1 0 0 1 3 3Z"/></svg><span data-category="ai-each-label">Viết từng sản phẩm</span></button></div></div></div>
         </div>
         </div>
         <div class="category-panel-scroll" tabindex="0" role="region" aria-labelledby="category-catalog-title">
-        <p class="category-empty category-catalog-empty">Dán link danh mục ở trên và bấm “Lấy danh sách” để bắt đầu.</p>
+        <p class="category-empty category-catalog-empty" data-category="empty" aria-live="polite">Dán link danh mục ở trên và bấm “Lấy danh sách” để bắt đầu.</p>
         <div class="category-grid" data-category="grid"></div>
         <button type="button" class="category-secondary" data-category="more" hidden>Tải trang tiếp</button>
+        <p class="category-end" data-category="end" hidden>Đã hết trang — dán link khác để lấy thêm.</p>
         </div>
       </section>
       <section class="category-content" id="category-content-panel" role="tabpanel" aria-labelledby="category-tab-content" hidden>
