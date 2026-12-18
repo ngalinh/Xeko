@@ -53,12 +53,14 @@
 .deal-workspace .deal-target-done { width:100%; margin-top:14px; }
 /* Thông báo và khung trống bên dưới. */
 .deal-workspace .deal-url-bar > .status { margin-top:12px; }
-/* Trạng thái kiểm tra link hiện trên nút "Lấy deal"; dòng chữ chỉ còn cho trình đọc màn hình. */
+/* Trạng thái kiểm tra link hiện thành nhãn trong ô link; dòng chữ chỉ còn cho trình đọc màn hình. */
 .deal-workspace [data-auto-status] { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0; }
-.deal-workspace [data-auto-go].is-checking { opacity:1; cursor:progress; }
-.deal-workspace [data-auto-go].is-checking .xi { display:none; }
-.deal-workspace [data-auto-go].is-checking::before { content:""; width:14px; height:14px; margin-right:8px; flex-shrink:0; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
-@media (prefers-reduced-motion:reduce) { .deal-workspace [data-auto-go].is-checking::before { animation:none; } }
+.deal-workspace .deal-url-checking { position:absolute; right:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; gap:7px; padding:4px 10px; border-radius:999px; background:#eff4ff; color:#2563eb; font-size:12.5px; font-weight:600; white-space:nowrap; pointer-events:none; }
+.deal-workspace .deal-url-checking[hidden] { display:none; }
+.deal-workspace .deal-url-checking-spin { width:11px; height:11px; flex:none; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
+.deal-workspace .deal-url-input:has(.deal-url-checking:not([hidden])) input[type=text] { padding-right:180px; }
+[data-theme=dark] .deal-workspace .deal-url-checking { background:rgba(59,130,246,.18); color:#93c5fd; }
+@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-url-checking-spin { animation:none; } }
 .deal-workspace .deal-messages { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
 .deal-workspace .deal-messages:not(:has(> :not(:empty))) { display:none; }
 .deal-workspace .deal-messages > .status, .deal-workspace .deal-messages > .error { margin:0; }
