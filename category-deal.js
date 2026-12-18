@@ -252,6 +252,13 @@
       // có carousel "Complete the Look" đủ 2+ sản phẩm kèm giá, khiến bước tự
       // nhận diện bên dưới hiểu nhầm cả trang sản phẩm là 1 category.
       if (/(^|\.)tommy\.com$/.test(u.hostname) && /\/[a-z0-9]+-[a-z0-9]+\.html$/i.test(u.pathname)) return true;
+      // Belk PDP URLs always look like /p/<slug>/<SKU-CODE>.html (vd
+      // /p/belk-beauty-must-have-scent-discovery-for-her/5900516BLKFL26WMUSTHAVS.html)
+      // — trang này có khối "Frequently bought together"/gợi ý kèm giá đủ 2+
+      // sản phẩm, khiến bước tự nhận diện bên dưới hiểu nhầm cả trang sản
+      // phẩm là 1 category (thực tế gặp: link discovery set bị lấy nhầm
+      // thành danh mục 2 "sản phẩm").
+      if (/(^|\.)belk\.com$/.test(u.hostname) && /^\/p\/[^/]+\/[a-z0-9]+\.html$/i.test(u.pathname)) return true;
       return false;
     } catch { return false; }
   }

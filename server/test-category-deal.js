@@ -539,6 +539,20 @@ test('auto tab: Tommy PDP URL (/<slug>/<SKU>.html) skips category scan even if t
   dom.window.close();
 });
 
+test('auto tab: Belk PDP URL (/p/<slug>/<SKU>.html) skips category scan even if the page has a "Frequently bought together" carousel that looks like a category (>=2 items) (thực tế gặp: link discovery set bị lấy nhầm thành danh mục 2 "sản phẩm")', async () => {
+  const productUrl = 'https://www.belk.com/p/belk-beauty-must-have-scent-discovery-for-her/5900516BLKFL26WMUSTHAVS.html?dwvar_5900516BLK_color=DISCOVERY';
+  const { dom, w, calls } = setup([{ price: '$59', images: [image], debug: { pageTitle: 'Belk Beauty Must Have Scent Discovery For Her' } }]);
+  w.document.querySelector('[data-deal-id="url"]').value = productUrl;
+  w.document.querySelector('[data-auto-go]').click();
+  await tick(); await tick();
+  assert.equal(calls.length, 1, 'does not call /api/get-category at all, so the "Frequently bought together" carousel can never be mistaken for a category');
+  assert.equal(calls[0].url, '/b/member/api/get-deal');
+  assert.equal(calls[0].body.url, productUrl);
+  assert.equal(w.document.querySelector('[data-deal-panel="category"]').hidden, true);
+  assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
+  dom.window.close();
+});
+
 for (const [sale, original, expected] of [
   ['$36.00 - $54.00', '', '$36.00 - $54.00'],
   ['$36.00 - $54.00', '$74.50', '$36.00 - $54.00 · Giá gốc $74.50'],
