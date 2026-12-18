@@ -674,6 +674,19 @@ async function preselectDealChannels(targetVals) {
 
 function setStatus(msg) { $('status').textContent = msg || ''; }
 function setError(msg) { $('error').textContent = msg || ''; }
+// Đang lấy deal: thanh chạy mảnh dưới ô link (dùng chung với bước kiểm tra
+// link ở category-deal.js) thay cho dòng chữ trạng thái; câu mô tả vẫn có cho
+// trình đọc màn hình và khi rê chuột lên ô link.
+function setUrlProgress(on, text) {
+  const bar = root.querySelector('[data-auto-checking]');
+  const sr = root.querySelector('[data-auto-status]');
+  const autoGo = root.querySelector('[data-auto-go]');
+  const input = root.querySelector('[data-deal-url-bar] input[type=text]');
+  if (bar) bar.hidden = !on;
+  if (sr) sr.textContent = on ? (text || '') : '';
+  if (autoGo) { autoGo.disabled = on; autoGo.setAttribute('aria-busy', String(on)); }
+  if (input) input.title = on ? (text || '') : '';
+}
 
 // In đệ quy cây breakdown con của diagnoseGalleryRoots (product-images.js) —
 // mỗi lớp thụt lề thêm để nhìn ra khối con lồng khối con, không chỉ 1 lớp cố định.
@@ -1279,7 +1292,8 @@ async function fetchDeal() {
   $('gallery-diag').textContent = '';
   $('debug').textContent = '';
   const allColors = $('all-colors')?.checked === true;
-  setStatus('Đang mở trang bằng ' + engineLabel + (allColors
+  setStatus('');
+  setUrlProgress(true, 'Đang mở trang bằng ' + engineLabel + (allColors
     ? ' và lấy ảnh lần lượt từng màu (có thể mất vài phút)...'
     : ' và tự bấm ảnh thu nhỏ để gom ảnh sản phẩm...'));
 
@@ -1500,6 +1514,7 @@ async function fetchDeal() {
     setStatus('');
     setError('❌ ' + e.message);
   } finally {
+    setUrlProgress(false);
     loadDealHistory();
     btn.disabled = false;
     $('engines').disabled = false;
