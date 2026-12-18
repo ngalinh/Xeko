@@ -24,6 +24,9 @@ function collectProductImages({ markThumbnails = false } = {}) {
   const images = new Set();
   const isMacys = /(^|\.)macys\.com$/.test(new URL(document.baseURI).hostname);
   const isTommy = /(^|\.)tommy\.com$/.test(new URL(document.baseURI).hostname);
+  const isBelk = /(^|\.)belk\.com$/.test(new URL(document.baseURI).hostname);
+  // Belk PDP path luôn kết thúc bằng /<SKU>.html (vd .../5900516BLKFL26WMUSTHAVS.html).
+  const belkSku = isBelk ? (new URL(document.baseURI).pathname.match(/\/([A-Za-z0-9]+)\.html$/)?.[1] || '') : '';
   const normalizeName = value => String(value || '').toLowerCase()
     .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // Macy's may split brand/name across heading children or use a different
@@ -185,6 +188,37 @@ function collectProductImages({ markThumbnails = false } = {}) {
     const largest = (widths.length ? widths : candidates).sort((a, b) => b.size - a.size)[0];
     add(zoom || (largest && largest.url) || img.getAttribute('content') ||
       img.getAttribute('data-src') || img.currentSrc || img.getAttribute('src') || img.getAttribute('href'));
+  }
+  // Bản PDP mới của Belk (Next.js) bọc ảnh bằng TOÀN utility class Tailwind
+  // (vd "object-contain m-auto hidden lg:block" trong 1 div "absolute
+  // -inset-px") — không còn 1 lớp cha nào mang tên ngữ nghĩa như
+  // product-gallery/image-grid để khớp selectors ở trên, nên vòng lặp selectors
+  // phía trên luôn ra rỗng trên site này. Nhưng ảnh phục vụ qua Scene7
+  // (belk.scene7.com/is/image/Belk) có mã sản phẩm NGAY TRONG tham số "src"
+  // (vd PDP .../5900516BLKFL26WMUSTHAVS.html -> ảnh src=5900516_BLKFL26WMUSTHAVS_A_100)
+  // — khớp mã này đáng tin hơn hẳn đoán tên class, và không phụ thuộc Belk
+  // đổi giao diện/class trong tương lai.
+  if (isBelk && belkSku) {
+    const normalizedSku = belkSku.replace(/_/g, '').toUpperCase();
+    const isBelkProductImage = url => {
+      try {
+        const u = new URL(url, document.baseURI);
+        if (u.hostname !== 'belk.scene7.com' || !u.pathname.startsWith('/is/image/Belk')) return false;
+        return (u.searchParams.get('src') || '').replace(/_/g, '').toUpperCase().startsWith(normalizedSku);
+      } catch { return false; }
+    };
+    for (const el of document.querySelectorAll('img, source')) {
+      if (el.closest(excluded)) continue;
+      // srcset khai báo nhiều kích thước (640..2300px) — lấy bản to nhất thay
+      // vì currentSrc/src (trình duyệt có thể chọn bản nhỏ hơn theo viewport).
+      const widthCandidates = (el.getAttribute('srcset') || '').split(',').map(part => {
+        const match = part.trim().match(/^(\S+)\s+(\d+(?:\.\d+)?)w$/);
+        return match ? { url: match[1], size: Number(match[2]) } : null;
+      }).filter(Boolean);
+      const largest = widthCandidates.sort((a, b) => b.size - a.size)[0];
+      const candidate = (largest && largest.url) || el.getAttribute('src');
+      if (candidate && isBelkProductImage(candidate)) add(candidate);
+    }
   }
   // Only trust JSON-LD once the real DOM gallery/picture scan found nothing —
   // see the note above jsonLdImages for why.

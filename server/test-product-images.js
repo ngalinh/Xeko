@@ -98,6 +98,37 @@ assert.ok(!galleryImages.includes(recommendedAsset), 'Exclude recommendations ev
 assert.ok(!galleryImages.includes(other), 'Reject unlabelled standalone images');
 headingText = '';
 assert.equal(collectProductImages().length, 2, 'Gallery still works without a heading; standalone images require identity');
+// Regression: Belk's redesigned PDP (Next.js) wraps gallery images in pure
+// Tailwind utility classes only — no semantic product-gallery/image-grid
+// class/id at any ancestor level (confirmed from the real page's outerHTML).
+// Must identify this product's own images via the SKU encoded in the Scene7
+// "src" query param instead of guessing container class names.
+const belkSku = '5900516BLKFL26WMUSTHAVS';
+const belkMatchingAsset = 'https://belk.scene7.com/is/image/Belk?layer=0&src=5900516_BLKFL26WMUSTHAVS_A_100&wid=640&fit=wrap';
+const belkMatchingAssetLarge = 'https://belk.scene7.com/is/image/Belk?layer=0&src=5900516_BLKFL26WMUSTHAVS_A_100&wid=2300&fit=wrap';
+const belkUnrelatedAsset = 'https://belk.scene7.com/is/image/Belk?layer=0&src=1234567_OTHERSKU_A_100&wid=2300&fit=wrap';
+global.document = {
+  baseURI: 'https://www.belk.com/p/belk-beauty-must-have-scent-discovery-for-her/' + belkSku + '.html',
+  querySelectorAll(selector) {
+    if (selector === 'h1') return [{ textContent: 'Must Have Scent Discovery For Her' }];
+    if (selector !== 'img, source') return [];
+    return [
+      // Mobile/tablet variant — same product, smaller declared sizes.
+      { closest: () => null, getAttribute: name => name === 'srcset'
+        ? (belkMatchingAsset + ' 640w, ' + belkMatchingAssetLarge + ' 2300w') : null },
+      // A recommendation widget serving a DIFFERENT product's Scene7 asset must not match.
+      { closest: selector => selector.includes('recommend') ? {} : null,
+        getAttribute: name => name === 'srcset' ? belkUnrelatedAsset + ' 2300w' : null },
+      // No srcset at all — falls back to the plain src attribute.
+      { closest: () => null, getAttribute: name => name === 'src' ? belkUnrelatedAsset : null },
+    ];
+  },
+};
+const belkImages = collectProductImages();
+assert.equal(belkImages.length, 1, 'Only the SKU-matching Scene7 asset is kept; the unrelated one (recommendation + mismatched SKU) is excluded');
+assert.equal(belkImages[0], belkMatchingAssetLarge, 'Picks the LARGEST declared srcset width, not the smallest');
+delete global.document;
+
 delete global.document;
 
 (async () => {
