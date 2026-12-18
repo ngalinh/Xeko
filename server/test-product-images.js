@@ -109,6 +109,7 @@ const belkMatchingAssetLarge = 'https://belk.scene7.com/is/image/Belk?layer=0&sr
 const belkUnrelatedAsset = 'https://belk.scene7.com/is/image/Belk?layer=0&src=1234567_OTHERSKU_A_100&wid=2300&fit=wrap';
 global.document = {
   baseURI: 'https://www.belk.com/p/belk-beauty-must-have-scent-discovery-for-her/' + belkSku + '.html',
+  documentElement: { outerHTML: '' },
   querySelectorAll(selector) {
     if (selector === 'h1') return [{ textContent: 'Must Have Scent Discovery For Her' }];
     if (selector !== 'img, source') return [];
@@ -129,6 +130,31 @@ assert.equal(belkImages.length, 1, 'Only the SKU-matching Scene7 asset is kept; 
 assert.equal(belkImages[0], belkMatchingAssetLarge, 'Picks the LARGEST declared srcset width, not the smallest');
 delete global.document;
 
+// Regression: Belk only mounts the currently-ACTIVE gallery slide as a real
+// <img> — the other angle photos stay dormant inside the page's embedded
+// JSON (Next.js payload) until their thumbnail is clicked, confirmed on the
+// real page (searching "BLKFL26WMUSTHAVS" in View Source returned 65 hits,
+// far more than the 1 rendered <img>). Must read every angle code straight
+// out of the static HTML instead of only scanning rendered <img>/<source>.
+const belkOtherAngle = 'https://belk.scene7.com/is/image/Belk?layer=0&src=5900516_BLKFL26WMUSTHAVS_B_100&wid=2300&fit=wrap';
+const belkCrossSellAngle = 'https://belk.scene7.com/is/image/Belk?layer=0&src=1234567_OTHERSKU_A_100&wid=2300&fit=wrap';
+global.document = {
+  baseURI: 'https://www.belk.com/p/belk-beauty-must-have-scent-discovery-for-her/' + belkSku + '.html',
+  documentElement: { outerHTML: '<script id="__NEXT_DATA__">' +
+    JSON.stringify({ images: ['5900516_BLKFL26WMUSTHAVS_A_100', '5900516_BLKFL26WMUSTHAVS_B_100'], crossSell: ['1234567_OTHERSKU_A_100'] }) +
+    '</script>' },
+  querySelectorAll(selector) {
+    if (selector === 'h1') return [{ textContent: 'Must Have Scent Discovery For Her' }];
+    if (selector !== 'img, source') return [];
+    // Only the FIRST angle is rendered as a real <img> — matches the live page.
+    return [{ closest: () => null, getAttribute: name => name === 'srcset' ? belkMatchingAssetLarge + ' 2300w' : null }];
+  },
+};
+const belkStaticImages = collectProductImages();
+assert.equal(belkStaticImages.length, 2, 'Reads the dormant second angle straight out of the static HTML, alongside the one rendered <img>');
+assert.ok(belkStaticImages.includes(belkMatchingAssetLarge));
+assert.ok(belkStaticImages.includes(belkOtherAngle));
+assert.ok(!belkStaticImages.includes(belkCrossSellAngle), 'A different product\'s SKU embedded elsewhere in the same HTML must not leak in');
 delete global.document;
 
 (async () => {

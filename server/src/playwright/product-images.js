@@ -10,7 +10,12 @@ function dedupeByPath(urls) {
     let key = url;
     try {
       const u = new URL(url);
-      key = u.hostname + u.pathname;
+      // Scene7 kiểu "layered image" (vd belk.scene7.com/is/image/Belk?layer=0&src=<mã ảnh>)
+      // dùng CHUNG 1 pathname cho MỌI ảnh của mọi sản phẩm — mã ảnh thật nằm
+      // trong query "src", khác hẳn kiểu Scene7 cũ của Macy's/Tommy (mã ảnh
+      // nằm ngay trong pathname). Nếu chỉ khoá theo pathname như trước, 10
+      // ảnh khác nhau của 1 sản phẩm Belk sẽ bị gộp nhầm còn lại 1 ảnh.
+      key = u.hostname + u.pathname + (u.searchParams.get('src') || '');
     } catch { /* keep raw url as key */ }
     if (seen.has(key)) continue;
     seen.add(key);
@@ -218,6 +223,21 @@ function collectProductImages({ markThumbnails = false } = {}) {
       const largest = widthCandidates.sort((a, b) => b.size - a.size)[0];
       const candidate = (largest && largest.url) || el.getAttribute('src');
       if (candidate && isBelkProductImage(candidate)) add(candidate);
+    }
+    // Chỉ quét <img>/<source> ĐANG render trong DOM chỉ thấy 1 ảnh (ảnh đang
+    // active) — thực tế xác nhận: 8/9 ảnh gallery còn lại vẫn nằm sẵn trong
+    // HTML tĩnh (xác nhận bằng cách tìm "BLKFL26WMUSTHAVS" trong View Source:
+    // ra 65 kết quả, không phải 1-2), chỉ là chưa được mount thành <img> thật
+    // cho tới khi bấm thumbnail. Quét thẳng chuỗi HTML để lấy đủ MỌI mã góc
+    // ảnh (vd ..._A_100, ..._B_100...) của đúng sản phẩm này, không cần bấm.
+    const skuParts = belkSku.match(/^(\d+)([A-Za-z0-9]+)$/);
+    if (skuParts) {
+      const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const assetRe = new RegExp(escapeRe(skuParts[1]) + '_' + escapeRe(skuParts[2]) + '_[A-Za-z]_\\d+', 'g');
+      const codes = new Set(document.documentElement.outerHTML.match(assetRe) || []);
+      for (const code of codes) {
+        add('https://belk.scene7.com/is/image/Belk?layer=0&src=' + code + '&wid=2300&fit=wrap');
+      }
     }
   }
   // Only trust JSON-LD once the real DOM gallery/picture scan found nothing —
