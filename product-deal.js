@@ -1382,6 +1382,7 @@ async function fetchDeal() {
     if (contentTab) { contentTab.disabled = !images.length; contentTab.title = images.length ? '' : 'Chưa có ảnh sản phẩm để viết nội dung'; }
     if ($('view-count')) { $('view-count').textContent = images.length ? images.length + ' ảnh' : ''; $('view-count').hidden = !images.length; }
     $('create-draft').disabled = false;
+    $('post-now').disabled = false;
     currentDownloads = [];
     const groups = [];
     const assigned = new Set();
@@ -1532,15 +1533,20 @@ $('images-download-all').addEventListener('click', async () => {
 });
 
 $('draft-library').href = BASE_URL + '/?page=drafts';
-$('create-draft').addEventListener('click', async () => {
+// Dùng chung cho cả 2 nút: "Lưu bản nháp" (chỉ lưu) và "Đăng bài" (lưu rồi mở
+// luôn popup chọn kênh) — tránh lặp lại y nguyên phần validate/fetch/cập nhật
+// trạng thái. Trả về item vừa lưu, hoặc null nếu validate/lưu thất bại (đã tự
+// hiện lỗi vào draft-status).
+async function saveDealDraft() {
   const images = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value);
   const title = $('draft-title').value.trim();
   const description = $('draft-description').value.trim();
   if (!title || !description || !images.length || images.length > 30) {
     $('draft-status').textContent = 'Nhập tên sản phẩm, nội dung bài đăng và chọn từ 1 đến 30 ảnh.';
-    return;
+    return null;
   }
   $('create-draft').disabled = true;
+  $('post-now').disabled = true;
   btn.disabled = true;
   $('draft-status').textContent = 'Đang tải ảnh và lưu bản nháp…';
   try {
@@ -1557,14 +1563,15 @@ $('create-draft').addEventListener('click', async () => {
     $('draft-library').href = BASE_URL + '/?page=drafts&draft=' + encodeURIComponent(data.item.id);
     $('draft-library').hidden = false;
     $('use-for-post').hidden = false;
+    // openContentModal() (Bản nháp) và useContent() đều đọc từ cache
+    // _contentItems (chỉ được nạp khi mở trang Kho content) — nạp thẳng bản
+    // nháp vừa tạo vào cache để 2 nút "Đăng bài"/"Dùng để đăng bài" dùng ngay
+    // được dù chưa từng mở trang đó trong phiên này.
+    if (typeof _contentItems !== 'undefined') {
+      _contentItems = _contentItems.filter(c => c.id !== data.item.id);
+      _contentItems.push(data.item);
+    }
     $('use-for-post').onclick = async () => {
-      // useContent() đọc từ cache _contentItems (chỉ được nạp khi mở trang Kho
-      // content) — nạp thẳng bản nháp vừa tạo vào cache để dùng ngay được dù
-      // chưa từng mở trang đó trong phiên này.
-      if (typeof _contentItems !== 'undefined') {
-        _contentItems = _contentItems.filter(c => c.id !== data.item.id);
-        _contentItems.push(data.item);
-      }
       // Đã chọn sẵn profile/nơi đăng ở 2 ô trên → chuyển luôn trước khi mở
       // bản nháp để đăng, giống hệt như tự bấm chọn trong khung chat.
       const chosenProfile = $('post-profile').value;
@@ -1583,10 +1590,20 @@ $('create-draft').addEventListener('click', async () => {
       }
       if (typeof useContent === 'function') useContent(data.item.id);
     };
+    return data.item;
   } catch (error) {
     $('draft-status').textContent = error.message + ' Nếu mất kết nối, kiểm tra Kho content trước khi tạo lại để tránh trùng bài.';
     $('create-draft').disabled = false;
+    $('post-now').disabled = false;
+    return null;
   } finally { btn.disabled = false; }
+}
+$('create-draft').addEventListener('click', () => saveDealDraft());
+$('post-now').addEventListener('click', async () => {
+  const item = await saveDealDraft();
+  // Mở đúng popup chọn kênh/nơi đăng như ở trang Bản nháp (contentModal),
+  // thay vì chuyển tab Đăng bài như nút "Dùng để đăng bài".
+  if (item && typeof openContentModal === 'function') await openContentModal(item.id, true);
 });
 
 $('draft-library').addEventListener('click', async (event) => {

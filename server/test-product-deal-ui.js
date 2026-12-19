@@ -90,6 +90,39 @@ for (const file of ['index.html', 'get-deal-test.html']) {
     dom.window.close();
   });
 }
+test('"Đăng bài" lưu bản nháp rồi mở ngay popup chọn kênh (contentModal) như ở Bản nháp, không cần qua nút "Dùng để đăng bài"', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/index.html', runScripts: 'outside-only' });
+  const w = dom.window;
+  const root = w.document.querySelector('[data-deal-app]');
+  const get = id => root.querySelector('[data-deal-id="' + id + '"]');
+  const images = ['https://example.com/1.jpg'];
+  const calls = [];
+  w.fetch = async (url, opts) => {
+    if (url.includes('/api/deal-history')) return { ok: true, json: async () => [] };
+    if (url.includes('/api/deal-job/')) {
+      return { ok: true, json: async () => ({ status: 'done', ok: true, result: { price: '$99', images, debug: { pageTitle: 'Product' } } }) };
+    }
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => url.endsWith('/api/get-deal')
+      ? { jobId: 'job1' }
+      : { item: { id: 7, body: 'Nội dung nháp', images } } };
+  };
+  const opened = [];
+  w.openContentModal = async (id, forPosting) => opened.push([id, forPosting]);
+  w.eval(read('product-deal.js'));
+  get('url').value = 'https://www.macys.com/shop/product/test';
+  get('go').click();
+  await new Promise(resolve => setImmediate(resolve));
+  get('draft-description').value = 'Nội dung nháp';
+  get('post-now').click();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(calls[1].url, /\/api\/product-drafts$/);
+  assert.equal(get('draft-library').hidden, false, 'vẫn lưu bản nháp như nút "Lưu bản nháp"');
+  assert.deepEqual(opened, [[7, true]], 'mở đúng contentModal cho item vừa lưu, forPosting=true');
+  dom.window.close();
+});
+
 test('failed extraction shows feedback and re-enables retry', async () => {
   const dom = new JSDOM(read('get-deal-test.html'), { url:'https://example.com/get-deal-test.html', runScripts:'outside-only' });
   const w = dom.window;
