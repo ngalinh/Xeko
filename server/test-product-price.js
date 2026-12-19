@@ -41,3 +41,10 @@ test('reads the price when the class has no "price" substring at all, only "sale
 test('a "sale"-only class is still rejected as an original when struck through or explicitly labelled original/regular', () => {
   assert.equal(price('<main><span class="price-sale sale">Now $19.99</span><s class="sale-strike">$29.99</s></main>'), 'Sale $19.99 Orig. $29.99');
 });
+
+test('reads the original price when its class has no "price" substring either, only "original" (thực tế gặp trên belk.com PDP mới: class="inline-block original text-black tracking-[-0.24px] font-normal text-base line-through")', () => {
+  assert.equal(
+    price('<main><span class="tracking-[-0.24px] text-xl font-semibold leading-none text-utilities-red-700 sale">$22.35</span><span class="inline-block original text-black tracking-[-0.24px] font-normal text-base line-through">$74.50</span></main>'),
+    'Sale $22.35 Orig. $74.50'
+  );
+});
