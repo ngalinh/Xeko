@@ -906,3 +906,18 @@
   #pageDeals > .content-library-tabs { margin:4px 12px 0; gap:18px; }
   #pageDeals > .content-library-tabs button { min-height:40px; padding:9px 0; }
 }
+
+/* Gọn header ảnh: tiêu đề + chọn tất cả + ghi chú AI trên 1 dòng, nút hành động bên phải. */
+.deal-workspace .images-header { flex-wrap:nowrap; gap:16px; }
+.deal-workspace .images-heading { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; min-width:0; }
+.deal-workspace .images-heading .images-title { margin:0; white-space:nowrap; }
+.deal-workspace .images-heading .images-select-pill { height:auto; padding:0; background:none; border-radius:0; gap:6px; }
+.deal-workspace .images-heading .images-selected-count { font-size:13px; font-weight:600; color:var(--deal-text); }
+.deal-workspace .images-header:has(.images-toolbar[hidden]) .images-select-pill { display:none; }
+.deal-workspace .images-heading [data-deal-id=images-status] { margin:0; font-size:12.5px; }
+.deal-workspace .images-heading [data-deal-id=images-status]:not(:empty)::before { content:"·"; margin-right:10px; color:var(--deal-muted); font-weight:700; }
+.deal-workspace .images-toolbar { flex-wrap:nowrap; gap:8px; flex-shrink:0; }
+.deal-workspace .images-toolbar [data-deal-id=images-download-all] { height:34px; padding:0 12px; border-radius:10px; }
+.deal-workspace .images-toolbar .deal-view-write { height:34px; }
+.deal-workspace .images-section > [data-deal-id=images] { margin-top:12px; }
+@media(max-width:700px) { .deal-workspace .images-header { flex-wrap:wrap; } .deal-workspace .images-heading [data-deal-id=images-status] { flex-basis:100%; } .deal-workspace .images-heading [data-deal-id=images-status]::before { display:none; } }
