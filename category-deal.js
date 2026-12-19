@@ -144,6 +144,16 @@
   // gốc (cao nhất) và % giảm để hiển thị gọn gàng như trang 1 sản phẩm.
   function parseCategoryPrice(text) {
     const str = String(text || '');
+    // category-products.js luôn nối "<sale> · Giá gốc <gốc>" khi có giá gốc —
+    // tách thẳng theo dấu này trước, vì sale có thể TỰ LÀ một khoảng giá (vd
+    // "$31.50 - $41.99 · Giá gốc $70.00") mà nhánh bailout khoảng giá bên
+    // dưới sẽ vô tình nuốt mất, hiện nguyên chuỗi thô thay vì sale/gốc có màu.
+    const gocMatch = str.match(/^(.*?)\s*·\s*Giá gốc\s*(.+)$/);
+    if (gocMatch) {
+      const offMatch = str.match(/(\d{1,2})\s?%/);
+      const sale = gocMatch[1].replace(/\s*\(-?\d{1,2}\s?%[^)]*\)\s*/i, ' ').trim();
+      return { sale, original: gocMatch[2].trim(), off: offMatch ? offMatch[1] : '' };
+    }
     // Khoảng giá "$20 – $40" không phải giá gốc/giá sale → giữ nguyên chuỗi.
     if (/\d\s*[-–—]\s*(?:[$€£¥]|US\$)?\s?\d/.test(str)) return { sale: '', original: '', off: '' };
     const amounts = [];

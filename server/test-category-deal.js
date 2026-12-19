@@ -263,6 +263,18 @@ test('drops lookbook/banner entries that have no price (not real products)', asy
   dom.window.close();
 });
 
+test('giá sale dạng khoảng kèm giá gốc (vd "$31.50 - $41.99 · Giá gốc $70.00") vẫn hiện tách màu sale/gốc như giá đơn, không rơi về text thô', async () => {
+  const rangeSale = { ...product('1'), price: '$31.50 - $41.99 · Giá gốc $70.00' };
+  const { dom, w, get } = setup([{ products: [rangeSale] }]);
+  const category = w.document.querySelector('[data-deal-tab="category"]'); category.click();
+  get('url').value = 'https://www.columbia.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  const card = get('grid').children[0];
+  assert.equal(card.querySelector('.category-sale')?.textContent, '$31.50 - $41.99');
+  assert.equal(card.querySelector('.category-original')?.textContent, '$70.00');
+  dom.window.close();
+});
+
 test('category selects, appends without duplicates, preserves tab state and opens product flow', async () => {
   const next = 'https://www.macys.com/shop/sale/Pageindex/2';
   const { dom, w, calls, get } = setup([{ products: [product('1')], nextUrl: next }, { products: [product('1'), product('2')], nextUrl: next }, { price: '$20', images: [image], debug: { pageTitle: 'Dress' } }]);
