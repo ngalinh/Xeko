@@ -104,6 +104,17 @@ function collectProductImages({ markThumbnails = false } = {}) {
           ? url.search.replace(/([?&])wid=[^&]*/gi, '$1wid=1920')
           : url.search + (url.search ? '&' : '?') + 'wid=1920';
       }
+      // calvinklein.scene7.com phục vụ ảnh PDP ở size nhỏ mặc định (vd
+      // wid=352&hei=464) — ép to như Belk/Macy's, nhưng site này từ chối
+      // thẳng wid vượt giới hạn riêng (lỗi "illegal image size", đã gặp ở
+      // category-products.js khi ép wid=2000) nên chỉ nâng lên 1728 (mức
+      // lớn nhất đã xác nhận tải được) và giữ nguyên mọi tham số xử lý ảnh
+      // khác (qlt, resMode, op_usm, iccEmbed, fmt) thay vì ghi đè như Macy's.
+      if (url.hostname === 'calvinklein.scene7.com' && url.pathname.startsWith('/is/image/') &&
+          ![...url.searchParams.keys()].some(key => /sign|token|auth/i.test(key))) {
+        url.searchParams.set('wid', '1728');
+        url.searchParams.delete('hei');
+      }
       // Macy's Scene7 image service: replace thumbnail sizing, preserve crop/color.
       // Do not rewrite other hosts or signed URLs.
       if (/^(slimages\.macysassets\.com|slimages\.macys\.com)$/.test(url.hostname) &&

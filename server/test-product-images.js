@@ -168,6 +168,30 @@ for (const preset of ['DESKTOP', 'MOBILE']) {
   assert.deepEqual(collectProductImages(), [input.replace('wid=2300', 'wid=1920')],
     'Belk metadata fallback uses 1920px and preserves the ' + preset + ' preset');
 }
+// Regression: calvinklein.scene7.com phục vụ ảnh PDP ở size nhỏ mặc định
+// (wid=352&hei=464&qlt=80,0&resMode=sharp2&op_usm=0.9,1.0,8,0&iccEmbed=0&fmt=webp)
+// — phải ép lên 1728 (mức lớn nhất đã xác nhận tải được, site từ chối wid
+// quá cao) và bỏ hei, nhưng KHÔNG được đụng các tham số xử lý ảnh khác.
+const ckSmall = 'https://calvinklein.scene7.com/is/image/CalvinKlein/47J392G_UB1_main' +
+  '?wid=352&hei=464&qlt=80%2C0&resMode=sharp2&op_usm=0.9%2C1.0%2C8%2C0&iccEmbed=0&fmt=webp';
+global.document = {
+  baseURI: 'https://www.calvinklein.us/en/sweater/47J392G.html',
+  documentElement: { outerHTML: '' },
+  querySelectorAll: selector => selector === 'meta[property="og:image"], meta[property="og:image:secure_url"]'
+    ? [{ content: ckSmall }] : [],
+};
+const ckImages = collectProductImages();
+assert.equal(ckImages.length, 1);
+const ckUrl = new URL(ckImages[0]);
+assert.equal(ckUrl.searchParams.get('wid'), '1728', 'Upsizes past the default thumbnail width');
+assert.equal(ckUrl.searchParams.has('hei'), false, 'Drops the fixed height so the larger image is not cropped');
+assert.equal(ckUrl.searchParams.get('qlt'), '80,0', 'Keeps every other Scene7 processing param untouched');
+assert.equal(ckUrl.searchParams.get('resMode'), 'sharp2');
+assert.equal(ckUrl.searchParams.get('op_usm'), '0.9,1.0,8,0');
+assert.equal(ckUrl.searchParams.get('iccEmbed'), '0');
+assert.equal(ckUrl.searchParams.get('fmt'), 'webp');
+delete global.document;
+
 delete global.document;
 
 (async () => {
