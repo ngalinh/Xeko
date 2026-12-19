@@ -1405,7 +1405,7 @@ async function fetchDeal() {
     // Chỉ 1 nhóm không theo màu: tiêu đề + "Chọn màu này/Bỏ chọn" trùng với
     // thanh chọn tất cả phía trên nên ẩn đi.
     $('images').classList.toggle('single-group', groups.length === 1 && groups[0].label === 'Ảnh sản phẩm');
-    if ($('images-title')) $('images-title').textContent = 'Hình ảnh sản phẩm' + (images.length ? ' · ' + images.length + ' ảnh' : '');
+    if ($('images-title')) $('images-title').textContent = 'Hình ảnh sản phẩm';
     groups.forEach(group => {
       const section = document.createElement('section');
       section.className = 'deal-color-group';
