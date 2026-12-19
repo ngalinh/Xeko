@@ -81,6 +81,9 @@ function collectProductImages({ markThumbnails = false } = {}) {
     '[class*="image-grid"]', '[class*="imageGrid"]', '[class*="alt-img"]',
     // Amazon's real thumbnail strip container — stable id across templates.
     '[id="altImages"]',
+    // Sephora's generated CSS-in-JS classes (vd "css-1l0261m") đổi mỗi lần
+    // build nên không khoá được — id "product-media" mới là phần ổn định.
+    '[id*="product-media"]',
   ].join(',');
   // JSON-LD "Product.image" can legitimately list ONE representative photo per
   // COLOR VARIANT under a single entry (confirmed: one Macy's product page had
@@ -163,12 +166,14 @@ function collectProductImages({ markThumbnails = false } = {}) {
     '[class*="imageGrid"] img',
     '[class*="alt-img"] img',
     '[id="altImages"] img',
+    '[id*="product-media"] img',
     '[data-testid*="product-gallery"] img',
     '[class*="product-gallery"] source',
     '[class*="product-images"] source',
     '[id*="productImages"] source',
     '[class*="image-grid"] source',
     '[class*="imageGrid"] source',
+    '[id*="product-media"] source',
   ];
   // Macy's picture component can sit outside the named gallery containers.
   // Scope this fallback to Macy's; the class is generic on other storefronts.

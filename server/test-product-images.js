@@ -192,6 +192,30 @@ assert.equal(ckUrl.searchParams.get('iccEmbed'), '0');
 assert.equal(ckUrl.searchParams.get('fmt'), 'webp');
 delete global.document;
 
+// Regression: Sephora bọc gallery sản phẩm bằng class CSS-in-JS tự sinh (vd
+// "css-1l0261m", "css-4hdhdr") đổi mỗi lần build nên không khớp pattern class
+// nào đang có — thực tế quét ra "Chỉ thấy 1 ảnh". Chỉ có id "product-media"
+// trên khối ảnh chính là ổn định qua các lần build, phải khớp theo id đó.
+global.document = {
+  baseURI: 'https://www.sephora.com/product/test-serum-P12345',
+  documentElement: { outerHTML: '' },
+  querySelectorAll(selector) {
+    if (selector === 'h1') return [{ textContent: 'Test Serum' }];
+    if (selector.includes('product-media')) {
+      return [
+        { closest: () => null, getAttribute: name => name === 'src' ? 'https://www.sephora.com/productimages/sku/s12345_main.jpg' : null },
+        { closest: () => null, getAttribute: name => name === 'src' ? 'https://www.sephora.com/productimages/sku/s12345_alt.jpg' : null },
+      ];
+    }
+    return [];
+  },
+};
+assert.deepEqual(collectProductImages(), [
+  'https://www.sephora.com/productimages/sku/s12345_main.jpg',
+  'https://www.sephora.com/productimages/sku/s12345_alt.jpg',
+], 'Finds the real gallery via the stable "product-media" id, ignoring the auto-generated css-* classes around it');
+delete global.document;
+
 delete global.document;
 
 (async () => {
