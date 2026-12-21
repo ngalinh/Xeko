@@ -5193,17 +5193,30 @@
     #contentModal .cm-drop { display:flex; flex-direction:column; align-items:center; gap:8px; min-height:72px; padding:12px; border:1.5px dashed #CBD5E1; border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; }
     #contentModal .cm-drop:hover { border-color:#93C5FD; background:#F8FAFF; }
     #contentModal #contentImgPreview img, #contentModal #contentImgPreview > div > span { width:76px !important; height:76px !important; border-radius:10px !important; }
-    #contentModal .cm-dest { margin-bottom:12px; padding:14px 16px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; }
-    #contentModal .cm-dest-title { display:none; margin-bottom:10px; font-size:13px; font-weight:700; color:#0f172a; }
-    #contentModal.is-posting .cm-dest { background:#EFF6FF; border-color:#BFDBFE; }
-    #contentModal.is-posting .cm-dest-title { display:block; }
-    #contentModal .cm-dest-row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
-    #contentModal .cm-dest-row select, #contentModal .cm-dest-row #contentDestDropBtn { height:42px; border-radius:10px !important; padding:0 14px !important; }
-    #contentModal .cm-dest-row select { border-color:#E2E8F0 !important; }
-    #contentModal #contentDestDropBtn:disabled { cursor:not-allowed; background:#f8fafc !important; }
-    /* Danh sách nơi đăng nằm trong luồng (không absolute) để không bị vùng cuộn của popup cắt mất. */
-    #contentModal #contentDestDropPanel { position:static !important; margin-top:6px; max-height:240px !important; border-color:#E2E8F0 !important; border-radius:10px !important; box-shadow:0 4px 14px rgba(15,23,42,.08) !important; }
-    #contentModal #contentDestCheckboxes label { margin:0; font-weight:400; color:#0f172a; }
+    #contentModal .cm-dest { margin-bottom:12px; }
+    #contentModal .cm-field-sm { margin-bottom:14px; }
+    #contentModal #contentAccountSelect { width:100%; height:42px; padding:0 14px; border:1px solid #E2E8F0; border-radius:10px; background:#fff; font:inherit; font-size:14px; color:#0f172a; cursor:pointer; outline:none; box-sizing:border-box; }
+    #contentModal #contentAccountSelect:focus { border-color:#3B82F6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    #contentModal .cm-dest-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+    #contentModal .cm-dest-summary { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#64748b !important; }
+    #contentModal .cm-dest-summary.has-sel { color:#2563EB !important; font-weight:600; }
+    #contentModal #contentDestDropPanel { display:block !important; position:static !important; max-height:260px; overflow-y:auto; border:1px solid #E2E8F0; border-radius:10px; background:#fff; }
+    #contentModal .cm-dest-empty { padding:12px 14px; font-size:13px; color:#94a3b8; }
+    #contentModal .cm-drow { display:flex; align-items:center; gap:10px; margin:0; padding:9px 14px; border-bottom:1px solid #F1F5F9; font-size:13px; font-weight:400; color:#1f2937; cursor:pointer; user-select:none; transition:background .1s; }
+    #contentModal .cm-drow:hover { background:#FAFAFA; }
+    #contentModal .cm-drow.is-sub { padding-left:40px; }
+    #contentModal .cm-drow:has(input:checked) { background:#EFF6FF; color:#2563EB; font-weight:600; }
+    #contentModal .cm-drow input, #contentModal .cm-dsec-head input { width:16px; height:16px; margin:0; flex-shrink:0; cursor:pointer; accent-color:#2563EB; }
+    #contentModal .cm-drow .cm-dname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+    #contentModal .cm-drow .cm-dsub { flex-shrink:0; font-size:11px; font-weight:400; color:#9CA3AF; }
+    #contentModal .cm-dsec-head { display:flex; align-items:center; gap:10px; padding:9px 14px; background:#F9FAFB; border-bottom:1px solid #EEF0F3; font-size:13px; cursor:pointer; user-select:none; }
+    #contentModal .cm-dsec-head .cm-dname { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-weight:600; color:#374151; overflow:hidden; white-space:nowrap; }
+    #contentModal .cm-dsec-head .cm-dcount { font-size:11px; font-weight:500; color:#9CA3AF; }
+    #contentModal .cm-dsec-head .cm-chev { flex-shrink:0; color:#9CA3AF; transition:transform .15s; }
+    #contentModal .cm-dsec.open .cm-chev { transform:rotate(90deg); }
+    #contentModal .cm-dsec:not(.open) .cm-dsec-body { display:none; }
+    #contentModal #contentDestCheckboxes > :last-child, #contentModal .cm-dsec:last-child .cm-dsec-body > :last-child { border-bottom:0; }
+    #contentModal .xi-dest { width:15px; height:15px; flex-shrink:0; }
     #contentModal .cm-foot { display:flex; justify-content:flex-end; gap:8px; padding:14px 24px; border-top:1px solid #EEF2F7; background:#fff; }
     #contentModal .cm-btn { height:40px; padding:0 20px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s, border-color .15s; }
     #contentModal .cm-btn:disabled { opacity:.55; cursor:wait; }
@@ -5254,28 +5267,25 @@
       </div>
 
       <div class="cm-dest">
-        <div class="cm-dest-title">Đăng ở đâu</div>
-        <div class="cm-dest-row">
-        <div style="flex:1; min-width:150px;">
+        <div class="cm-field-sm">
           <label class="cm-label" for="contentAccountSelect">Tài khoản <span class="cm-opt">(tuỳ chọn)</span></label>
           <select id="contentAccountSelect" onchange="_onContentAccountChange()"
             style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none; background:#fff; cursor:pointer;">
             <option value="">-- Chọn tài khoản --</option>
           </select>
         </div>
-        <div style="flex:1.5; min-width:150px; position:relative;" id="contentDestDropWrap">
-          <label class="cm-label">Nơi đăng <span class="cm-opt">(tuỳ chọn)</span></label>
-          <button type="button" id="contentDestDropBtn" onclick="toggleContentDestDrop()"
-            style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none; background:#fff; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; color:#555;">
-            <span id="contentDestDropLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; color:#aaa;">Chọn tài khoản trước</span>
-            <span style="opacity:0.5; font-size:10px; flex-shrink:0; margin-left:4px;">▾</span>
-          </button>
-          <div id="contentDestDropPanel" style="display:none; position:absolute; top:calc(100% + 2px); left:0; right:0; background:#fff; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.12); z-index:200; max-height:200px; overflow-y:auto; padding:4px 0;">
-            <div id="contentDestCheckboxes" style="display:flex; flex-direction:column; padding:4px 6px; gap:1px;">
-              <span style="font-size:12px; color:#aaa; padding:4px 6px;">Chọn tài khoản trước</span>
+        <div id="contentDestDropWrap">
+          <div class="cm-dest-head">
+            <span class="cm-label" style="margin:0">Nơi đăng <span class="cm-opt">(tuỳ chọn)</span></span>
+            <span id="contentDestDropLabel" class="cm-dest-summary">Chọn tài khoản trước</span>
+          </div>
+          <!-- Giữ nút cũ (ẩn) để code mở/đóng dropdown cũ vẫn chạy; danh sách giờ luôn hiện như popup Repost. -->
+          <button type="button" id="contentDestDropBtn" hidden tabindex="-1"></button>
+          <div id="contentDestDropPanel" class="cm-dest-list">
+            <div id="contentDestCheckboxes">
+              <div class="cm-dest-empty">Chọn tài khoản trước</div>
             </div>
           </div>
-        </div>
         </div>
       </div>
 
@@ -9843,55 +9853,86 @@
       _renderDestinationCheckboxes(sel.value, []);
     }
 
+    // Danh sách Nơi đăng hiển thị giống popup Repost: "Profile" trên cùng, các nhóm FB
+    // gom theo phân loại (category) — header có checkbox chọn/bỏ cả phân loại, số đã
+    // chọn/tổng và mũi tên xổ ra. Mỗi nơi đăng vẫn là <input name="contentDest"> như cũ
+    // nên phần lưu/đăng (saveContent) không đổi.
     function _renderDestinationCheckboxes(accountKey, selectedKeys) {
       const wrap = document.getElementById('contentDestCheckboxes');
-      const label = document.getElementById('contentDestDropLabel');
       const btn = document.getElementById('contentDestDropBtn');
       if (!accountKey) {
-        wrap.innerHTML = '<span style="font-size:12px;color:#aaa;padding:4px 6px;">Chọn tài khoản trước</span>';
-        if (label) { label.textContent = 'Chọn tài khoản trước'; label.style.color = '#aaa'; }
+        wrap.innerHTML = '<div class="cm-dest-empty">Chọn tài khoản trước</div>';
         if (btn) btn.disabled = true;
+        _updateContentDestLabel();
         return;
       }
       if (btn) btn.disabled = false;
       const account = _contentAccounts().find(a => a.key === accountKey);
+      const isZalo = account?.type === 'zalo';
       const assignedGroupKeys = ((_contentChannelsCache.profileChannels || {})[accountKey] || {}).fbGroups || [];
       const groups = (_contentChannelsCache.fbGroups || []).filter(g => assignedGroupKeys.includes(g.key));
-      const items = [
-        { key: accountKey, name: 'Trang cá nhân' + (account ? ' — ' + (account.name || account.key) : ''), isGroup: false },
-        ...groups.map(g => ({ key: g.key, name: g.name || g.key, isGroup: true })),
-      ];
-      wrap.innerHTML = items.map(it => {
-        const checked = selectedKeys.includes(it.key) ? 'checked' : '';
-        const badgeColor = (!it.isGroup && account?.type === 'zalo') ? '#0068FF' : '#1877F2';
-        const badgeIcon = !it.isGroup && account?.type === 'zalo'
-          ? `<svg class="xi" style="width:13px;height:13px;color:${badgeColor};flex-shrink:0;"><use href="#ic-zalo"/></svg>`
-          : it.isGroup
-          ? `<svg class="xi" style="width:13px;height:13px;color:${badgeColor};flex-shrink:0;"><use href="#ic-users"/></svg>`
-          : `<svg class="xi" style="width:13px;height:13px;color:${badgeColor};flex-shrink:0;"><use href="#ic-fb"/></svg>`;
-        return `<label style="display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13px;user-select:none;${checked ? 'background:#EFF6FF;' : ''}"
-            onmouseover="if(!this.querySelector('input').checked)this.style.background='#f9fafb'"
-            onmouseout="if(!this.querySelector('input').checked)this.style.background=''">
-          <input type="checkbox" name="contentDest" value="${escapeHtml(it.key)}" data-name="${escapeHtml(it.name)}" ${checked}
-            style="margin:0;width:14px;height:14px;cursor:pointer;flex-shrink:0;"
-            onchange="_updateContentDestLabel();this.closest('label').style.background=this.checked?'#EFF6FF':''">
-          ${badgeIcon} ${escapeHtml(it.name)}${it.isGroup ? ' <span style="color:#9ca3af;font-size:11px;">· Nhóm</span>' : ''}
+      const icon = name => `<svg class="xi xi-dest"><use href="#ic-${name}"/></svg>`;
+      const row = (key, name, iconName, sub, isSub) => `<label class="cm-drow${isSub ? ' is-sub' : ''}">
+          <input type="checkbox" name="contentDest" value="${escapeHtml(key)}" data-name="${escapeHtml(name)}" ${selectedKeys.includes(key) ? 'checked' : ''} onchange="_onContentDestChange()">
+          <span class="cm-dname">${icon(iconName)}${escapeHtml(name)}</span>${sub ? `<span class="cm-dsub">${escapeHtml(sub)}</span>` : ''}
         </label>`;
-      }).join('');
+      let html = row(accountKey, isZalo ? 'Trang cá nhân Zalo' : 'Profile', isZalo ? 'zalo' : 'home', account ? (account.name || account.key) : '', false);
+      const byCat = new Map();
+      for (const g of groups) {
+        const cat = (g.category || '').trim() || 'Chưa phân loại';
+        if (!byCat.has(cat)) byCat.set(cat, []);
+        byCat.get(cat).push(g);
+      }
+      const cats = [...byCat.entries()].sort((x, y) => x[0].localeCompare(y[0], 'vi'));
+      for (const [cat, list] of cats) {
+        // Mở sẵn phân loại đang có nhóm được chọn, hoặc khi chỉ có 1 phân loại.
+        const open = cats.length === 1 || list.some(g => selectedKeys.includes(g.key));
+        html += `<div class="cm-dsec${open ? ' open' : ''}">
+          <div class="cm-dsec-head" onclick="_toggleContentDestSection(this)">
+            <input type="checkbox" class="cm-dsec-all" title="Chọn / bỏ tất cả trong nhóm" onclick="event.stopPropagation()" onchange="_toggleContentDestSectionAll(this)">
+            <span class="cm-dname">${icon('users')}${escapeHtml(cat)} <span class="cm-dcount"></span></span>
+            <svg class="cm-chev" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="cm-dsec-body">${list.map(g => row(g.key, g.name || g.key, 'users', 'Nhóm', true)).join('')}</div>
+        </div>`;
+      }
+      wrap.innerHTML = html;
+      _updateContentDestLabel();
+    }
+
+    function _toggleContentDestSection(head) {
+      head.parentElement.classList.toggle('open');
+    }
+
+    function _toggleContentDestSectionAll(cb) {
+      const sec = cb.closest('.cm-dsec');
+      sec.querySelectorAll('input[name="contentDest"]').forEach(i => { i.checked = cb.checked; });
+      if (cb.checked) sec.classList.add('open');
+      _updateContentDestLabel();
+    }
+
+    function _onContentDestChange() {
       _updateContentDestLabel();
     }
 
     function _updateContentDestLabel() {
+      // Cập nhật checkbox + đếm "(đã chọn/tổng)" ở header từng phân loại.
+      document.querySelectorAll('#contentDestCheckboxes .cm-dsec').forEach(sec => {
+        const items = [...sec.querySelectorAll('input[name="contentDest"]')];
+        const n = items.filter(i => i.checked).length;
+        const all = sec.querySelector('.cm-dsec-all');
+        if (all) { all.checked = n > 0 && n === items.length; all.indeterminate = n > 0 && n < items.length; }
+        const countEl = sec.querySelector('.cm-dcount');
+        if (countEl) countEl.textContent = '(' + (n ? n + '/' : '') + items.length + ')';
+      });
       const checked = document.querySelectorAll('#contentDestCheckboxes input[name="contentDest"]:checked');
       const label = document.getElementById('contentDestDropLabel');
       if (!label) return;
-      if (checked.length === 0) {
-        label.textContent = 'Chưa chọn';
-        label.style.color = '#aaa';
-      } else {
-        label.textContent = Array.from(checked).map(cb => cb.dataset.name || cb.value).join(', ');
-        label.style.color = '#1e1e2e';
-      }
+      const hasAccount = !!document.getElementById('contentAccountSelect')?.value;
+      label.classList.toggle('has-sel', checked.length > 0);
+      if (checked.length === 0) label.textContent = hasAccount ? 'Chưa chọn' : 'Chọn tài khoản trước';
+      else if (checked.length === 1) label.textContent = checked[0].dataset.name || checked[0].value;
+      else label.textContent = 'Đã chọn ' + checked.length + ' nơi đăng';
     }
 
     function toggleContentDestDrop() {
