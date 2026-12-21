@@ -4982,11 +4982,10 @@
         </div>
         <div class="ai-inline-input"><textarea id="deal-draft-description" data-deal-id="draft-description" rows="7" placeholder="Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn"></textarea><button type="button" id="dealAiSuggest" data-deal-id="ai-suggest" class="ai-badge-btn" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button></div>
       </div>
-      <button id="deal-create-draft" data-deal-id="create-draft" type="button">Lưu bản nháp</button>
-      <button type="button" id="deal-post-now" data-deal-id="post-now" title="Chọn nơi đăng bài"
-        style="padding:9px 18px; background:#2563EB; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; margin-left:10px;">
-        Đăng bài
-      </button>
+      <div class="deal-draft-actions">
+        <button id="deal-create-draft" data-deal-id="create-draft" type="button" class="deal-btn-secondary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Lưu bản nháp</button>
+        <button type="button" id="deal-post-now" data-deal-id="post-now" class="deal-btn-primary" title="Lưu nội dung rồi chọn tài khoản, nơi đăng"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Đăng bài</button>
+      </div>
       <div id="deal-draft-status" data-deal-id="draft-status" class="status" role="status"></div>
       <a id="deal-draft-library" data-deal-id="draft-library" hidden>Mở bản nháp</a>
       <button type="button" id="deal-use-for-post" data-deal-id="use-for-post" hidden title="Chuyển nội dung + ảnh sang tab Đăng bài để chọn kênh và gửi"
@@ -5004,7 +5003,7 @@
     <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><div class="deal-setting-block deal-proxy-block">
       <div class="deal-setting-head">
         <div>
-          <div class="deal-setting-title">Proxy &amp; trình duyệt</div>
+          <div class="deal-setting-title">Proxy</div>
           <div class="deal-setting-desc">Cách mở trang khi lấy deal. Proxy là tuỳ chọn, dùng khi trang chặn IP hiện tại.</div>
         </div>
         <span class="deal-proxy-badge" data-deal-id="proxy-badge">Không dùng proxy</span>
@@ -5030,7 +5029,8 @@
         </div>
         <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span><span>Danh sách dùng chung với Tài khoản → IP Proxy.</span></div>
       </div>
-    <fieldset class="engines deal-engine-group" id="deal-engines" data-deal-id="engines">
+    <!-- Ẩn lựa chọn trình duyệt: vẫn giữ radio để gửi engine đã lưu (mặc định Firefox); server tự đổi engine khi bị chặn. -->
+    <fieldset class="engines deal-engine-group" id="deal-engines" data-deal-id="engines" hidden>
       <legend class="deal-setting-label">Trình duyệt</legend>
       <div class="engine-options">
         <label><input type="radio" name="engine" value="chromium"> Chromium</label>
@@ -5059,8 +5059,9 @@
         <span class="deal-ai-voice-status" data-deal-id="ai-voice-status" role="status"></span>
       </div>
     </div>
-    <div class="shot" id="deal-shot" data-deal-id="shot" style="margin-top:10px;"></div>
-    <pre class="status" id="deal-debug" data-deal-id="debug" style="white-space:pre-wrap;padding:8px;border-radius:6px;margin-top:10px;"></pre></div>
+    <!-- Ẩn ảnh chụp trang + JSON debug sau khi quét deal (bỏ hidden nếu cần xem để gỡ lỗi). -->
+    <div class="shot" id="deal-shot" data-deal-id="shot" style="margin-top:10px;" hidden></div>
+    <pre class="status" id="deal-debug" data-deal-id="debug" style="white-space:pre-wrap;padding:8px;border-radius:6px;margin-top:10px;" hidden></pre></div>
   </section>
   <section id="deal-history-panel" data-deal-panel="history" class="card deal-history-card" style="margin-top:0" hidden>
     <h2 style="font-size:16px;">Hoạt động lấy deal</h2>
@@ -5173,28 +5174,84 @@
   </div><!-- end pageContent -->
 
   <!-- Modal thêm/sửa content -->
-  <div id="contentModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1000; align-items:center; justify-content:center;">
-    <div style="background:#fff; border-radius:16px; padding:24px; width:860px; max-width:96%; box-shadow:0 8px 32px rgba(0,0,0,0.2); max-height:92vh; overflow-y:auto; box-sizing:border-box;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
-        <h3 id="contentModalTitle" style="font-size:16px; color:#1e1e2e; margin:0; display:flex; align-items:center; gap:8px;">
+  <style>
+    /* Popup nội dung (Kho content / Đăng bài từ Lấy deal) */
+    #contentModal .cm-dialog { display:flex; flex-direction:column; background:#fff; border-radius:16px; width:820px; max-width:96%; max-height:92vh; box-shadow:0 20px 50px rgba(15,23,42,.25); box-sizing:border-box; overflow:hidden; }
+    #contentModal .cm-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 24px 14px; border-bottom:1px solid #EEF2F7; }
+    #contentModal .cm-title { margin:0; display:flex; align-items:center; gap:8px; font-size:17px; font-weight:700; color:#0f172a; }
+    #contentModal .cm-sub { margin:4px 0 0; font-size:13px; color:#64748b; }
+    #contentModal .cm-close { flex-shrink:0; width:32px; height:32px; display:flex; align-items:center; justify-content:center; border:0; border-radius:8px; background:transparent; color:#94a3b8; font-size:22px; line-height:1; cursor:pointer; }
+    #contentModal .cm-close:hover { background:#f1f5f9; color:#334155; }
+    #contentModal .cm-body { flex:1; min-height:0; overflow-y:auto; padding:18px 24px 8px; }
+    #contentModal .cm-field { margin-bottom:16px; }
+    #contentModal .cm-label { display:block; margin-bottom:6px; font-size:13px; font-weight:600; color:#334155; }
+    #contentModal .cm-req { color:#EF4444; }
+    #contentModal .cm-opt { font-weight:400; color:#94a3b8; }
+    #contentModal.is-posting .cm-opt { display:none; }
+    #contentModal .cm-textarea { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #E2E8F0; border-radius:10px; font:inherit; font-size:14px; line-height:1.6; resize:vertical; outline:none; transition:border-color .15s, box-shadow .15s; }
+    #contentModal .cm-textarea:focus { border-color:#3B82F6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    #contentModal .cm-drop { display:flex; flex-direction:column; align-items:center; gap:8px; min-height:72px; padding:12px; border:1.5px dashed #CBD5E1; border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; }
+    #contentModal .cm-drop:hover { border-color:#93C5FD; background:#F8FAFF; }
+    #contentModal #contentImgPreview img, #contentModal #contentImgPreview > div > span { width:76px !important; height:76px !important; border-radius:10px !important; }
+    #contentModal .cm-dest { margin-bottom:12px; }
+    #contentModal .cm-field-sm { margin-bottom:14px; }
+    #contentModal #contentAccountSelect { width:100%; height:42px; padding:0 14px; border:1px solid #E2E8F0; border-radius:10px; background:#fff; font:inherit; font-size:14px; color:#0f172a; cursor:pointer; outline:none; box-sizing:border-box; }
+    #contentModal #contentAccountSelect:focus { border-color:#3B82F6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    #contentModal .cm-dest-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+    #contentModal .cm-dest-summary { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#64748b !important; }
+    #contentModal .cm-dest-summary.has-sel { color:#2563EB !important; font-weight:600; }
+    #contentModal #contentDestDropPanel { display:block !important; position:static !important; max-height:260px; overflow-y:auto; border:1px solid #E2E8F0; border-radius:10px; background:#fff; }
+    #contentModal .cm-dest-empty { padding:12px 14px; font-size:13px; color:#94a3b8; }
+    #contentModal .cm-drow { display:flex; align-items:center; gap:10px; margin:0; padding:9px 14px; border-bottom:1px solid #F1F5F9; font-size:13px; font-weight:400; color:#1f2937; cursor:pointer; user-select:none; transition:background .1s; }
+    #contentModal .cm-drow:hover { background:#FAFAFA; }
+    #contentModal .cm-drow.is-sub { padding-left:40px; }
+    #contentModal .cm-drow:has(input:checked) { background:#EFF6FF; color:#2563EB; font-weight:600; }
+    #contentModal .cm-drow input, #contentModal .cm-dsec-head input { width:16px; height:16px; margin:0; flex-shrink:0; cursor:pointer; accent-color:#2563EB; }
+    #contentModal .cm-drow .cm-dname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+    #contentModal .cm-drow .cm-dsub { flex-shrink:0; font-size:11px; font-weight:400; color:#9CA3AF; }
+    #contentModal .cm-dsec-head { display:flex; align-items:center; gap:10px; padding:9px 14px; background:#F9FAFB; border-bottom:1px solid #EEF0F3; font-size:13px; cursor:pointer; user-select:none; }
+    #contentModal .cm-dsec-head .cm-dname { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-weight:600; color:#374151; overflow:hidden; white-space:nowrap; }
+    #contentModal .cm-dsec-head .cm-dcount { font-size:11px; font-weight:500; color:#9CA3AF; }
+    #contentModal .cm-dsec-head .cm-chev { flex-shrink:0; color:#9CA3AF; transition:transform .15s; }
+    #contentModal .cm-dsec.open .cm-chev { transform:rotate(90deg); }
+    #contentModal .cm-dsec:not(.open) .cm-dsec-body { display:none; }
+    #contentModal #contentDestCheckboxes > :last-child, #contentModal .cm-dsec:last-child .cm-dsec-body > :last-child { border-bottom:0; }
+    #contentModal .xi-dest { width:15px; height:15px; flex-shrink:0; }
+    #contentModal .cm-foot { display:flex; justify-content:flex-end; gap:8px; padding:14px 24px; border-top:1px solid #EEF2F7; background:#fff; }
+    #contentModal .cm-btn { height:40px; padding:0 20px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s, border-color .15s; }
+    #contentModal .cm-btn:disabled { opacity:.55; cursor:wait; }
+    #contentModal .cm-btn-ghost { border:0; background:transparent; color:#64748b; }
+    #contentModal .cm-btn-ghost:hover { background:#f1f5f9; color:#334155; }
+    #contentModal .cm-btn-secondary { border:1px solid #E2E8F0; background:#fff; color:#0f172a; }
+    #contentModal .cm-btn-secondary:hover:not(:disabled) { background:#f8fafc; border-color:#cbd5e1; }
+    #contentModal .cm-btn-primary { min-width:96px; border:1px solid #2563EB; background:#2563EB; color:#fff; box-shadow:0 1px 2px rgba(37,99,235,.25); }
+    #contentModal .cm-btn-primary:hover:not(:disabled) { background:#1d4ed8; border-color:#1d4ed8; }
+    @media (max-width:600px) { #contentModal .cm-head, #contentModal .cm-body, #contentModal .cm-foot { padding-left:16px; padding-right:16px; } #contentModal .cm-foot .cm-btn { flex:1; padding:0 10px; } }
+  </style>
+  <div id="contentModal" class="cm-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1000; align-items:center; justify-content:center;">
+    <div class="cm-dialog">
+      <div class="cm-head">
+        <div class="cm-head-text">
+        <h3 id="contentModalTitle" class="cm-title">
           <svg class="xi xi-md" style="color:#3B82F6;"><use href="#ic-book"/></svg> Thêm content
         </h3>
-        <button onclick="closeContentModal()" style="background:none; border:none; font-size:22px; cursor:pointer; color:#999; line-height:1; padding:0 4px;">×</button>
+        <p id="contentModalSub" class="cm-sub" hidden>Kiểm tra nội dung và ảnh, chọn tài khoản và nơi đăng rồi bấm Đăng.</p>
+        </div>
+        <button type="button" class="cm-close" onclick="closeContentModal()" aria-label="Đóng">×</button>
       </div>
+      <div class="cm-body">
       <input type="hidden" id="contentEditId">
 
-      <div style="margin-bottom:14px;">
-        <label style="font-size:13px; font-weight:600; color:#555; display:block; margin-bottom:5px;">Nội dung bài viết <span style="color:#EF4444;">*</span></label>
-        <textarea id="contentBodyInput" rows="10" placeholder="Nhập nội dung bài viết..."
-          style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; resize:vertical; line-height:1.6; outline:none; font-family:inherit;"
-          onfocus="this.style.borderColor='#3B82F6'" onblur="this.style.borderColor='#ddd'"></textarea>
+      <div class="cm-field">
+        <label class="cm-label" for="contentBodyInput">Nội dung bài viết <span class="cm-req">*</span></label>
+        <textarea id="contentBodyInput" class="cm-textarea" rows="7" placeholder="Nhập nội dung bài viết..."></textarea>
       </div>
 
       <!-- Hình ảnh -->
-      <div style="margin-bottom:14px;">
-        <label style="font-size:13px; font-weight:600; color:#555; display:block; margin-bottom:8px;">Hình ảnh (tuỳ chọn)</label>
+      <div class="cm-field">
+        <label class="cm-label">Hình ảnh <span class="cm-opt">(tuỳ chọn)</span></label>
         <div id="contentDropZone"
-          style="border:2px dashed #D1D5DB; border-radius:10px; padding:12px; cursor:pointer; transition:border-color 0.15s,background 0.15s; min-height:72px; display:flex; flex-direction:column; align-items:center; gap:8px;"
+          class="cm-drop"
           onclick="document.getElementById('contentImgInput').click()"
           ondragover="event.preventDefault();this.style.borderColor='#3B82F6';this.style.background='#EFF6FF';"
           ondragleave="this.style.borderColor='#D1D5DB';this.style.background='';"
@@ -5209,24 +5266,24 @@
         <span style="font-size:12px; color:#aaa; display:block; margin-top:4px;" id="contentImgCount"></span>
       </div>
 
-      <div style="display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap; align-items:flex-start;">
-        <div style="flex:1; min-width:150px;">
-          <label style="font-size:13px; font-weight:600; color:#555; display:block; margin-bottom:5px;">Tài khoản (tuỳ chọn)</label>
+      <div class="cm-dest">
+        <div class="cm-field-sm">
+          <label class="cm-label" for="contentAccountSelect">Tài khoản <span class="cm-opt">(tuỳ chọn)</span></label>
           <select id="contentAccountSelect" onchange="_onContentAccountChange()"
             style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none; background:#fff; cursor:pointer;">
             <option value="">-- Chọn tài khoản --</option>
           </select>
         </div>
-        <div style="flex:1.5; min-width:150px; position:relative;" id="contentDestDropWrap">
-          <label style="font-size:13px; font-weight:600; color:#555; display:block; margin-bottom:5px;">Nơi đăng (tuỳ chọn)</label>
-          <button type="button" id="contentDestDropBtn" onclick="toggleContentDestDrop()"
-            style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none; background:#fff; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; color:#555;">
-            <span id="contentDestDropLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; color:#aaa;">Chọn tài khoản trước</span>
-            <span style="opacity:0.5; font-size:10px; flex-shrink:0; margin-left:4px;">▾</span>
-          </button>
-          <div id="contentDestDropPanel" style="display:none; position:absolute; top:calc(100% + 2px); left:0; right:0; background:#fff; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.12); z-index:200; max-height:200px; overflow-y:auto; padding:4px 0;">
-            <div id="contentDestCheckboxes" style="display:flex; flex-direction:column; padding:4px 6px; gap:1px;">
-              <span style="font-size:12px; color:#aaa; padding:4px 6px;">Chọn tài khoản trước</span>
+        <div id="contentDestDropWrap">
+          <div class="cm-dest-head">
+            <span class="cm-label" style="margin:0">Nơi đăng <span class="cm-opt">(tuỳ chọn)</span></span>
+            <span id="contentDestDropLabel" class="cm-dest-summary">Chọn tài khoản trước</span>
+          </div>
+          <!-- Giữ nút cũ (ẩn) để code mở/đóng dropdown cũ vẫn chạy; danh sách giờ luôn hiện như popup Repost. -->
+          <button type="button" id="contentDestDropBtn" hidden tabindex="-1"></button>
+          <div id="contentDestDropPanel" class="cm-dest-list">
+            <div id="contentDestCheckboxes">
+              <div class="cm-dest-empty">Chọn tài khoản trước</div>
             </div>
           </div>
         </div>
@@ -5234,12 +5291,13 @@
 
       <input type="hidden" id="contentTagsInput" value="">
 
-      <div id="contentModalError" style="display:none; background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:10px 14px; color:#DC2626; font-size:13px; margin-bottom:12px;"></div>
+      <div id="contentModalError" style="display:none; background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:10px 14px; color:#DC2626; font-size:13px; margin-bottom:4px;"></div>
+      </div>
 
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button onclick="closeContentModal()" style="padding:9px 20px; border:1px solid #ddd; border-radius:8px; background:#fff; font-size:13px; cursor:pointer; color:#666;">Huỷ</button>
-        <button onclick="saveContent(false)" id="contentSaveBtn" style="padding:9px 20px; border:none; border-radius:8px; background:#3B82F6; color:#fff; font-size:13px; cursor:pointer; font-weight:600;">Lưu</button>
-        <button onclick="saveContent(true)" id="contentPostBtn" style="padding:9px 20px; border:none; border-radius:8px; background:#F59E0B; color:#fff; font-size:13px; cursor:pointer; font-weight:600;">Đăng</button>
+      <div class="cm-foot">
+        <button type="button" class="cm-btn cm-btn-ghost" onclick="closeContentModal()">Huỷ</button>
+        <button type="button" class="cm-btn cm-btn-secondary" onclick="saveContent(false)" id="contentSaveBtn">Lưu</button>
+        <button type="button" class="cm-btn cm-btn-primary" onclick="saveContent(true)" id="contentPostBtn">Đăng</button>
       </div>
     </div>
   </div>
@@ -9795,55 +9853,86 @@
       _renderDestinationCheckboxes(sel.value, []);
     }
 
+    // Danh sách Nơi đăng hiển thị giống popup Repost: "Profile" trên cùng, các nhóm FB
+    // gom theo phân loại (category) — header có checkbox chọn/bỏ cả phân loại, số đã
+    // chọn/tổng và mũi tên xổ ra. Mỗi nơi đăng vẫn là <input name="contentDest"> như cũ
+    // nên phần lưu/đăng (saveContent) không đổi.
     function _renderDestinationCheckboxes(accountKey, selectedKeys) {
       const wrap = document.getElementById('contentDestCheckboxes');
-      const label = document.getElementById('contentDestDropLabel');
       const btn = document.getElementById('contentDestDropBtn');
       if (!accountKey) {
-        wrap.innerHTML = '<span style="font-size:12px;color:#aaa;padding:4px 6px;">Chọn tài khoản trước</span>';
-        if (label) { label.textContent = 'Chọn tài khoản trước'; label.style.color = '#aaa'; }
+        wrap.innerHTML = '<div class="cm-dest-empty">Chọn tài khoản trước</div>';
         if (btn) btn.disabled = true;
+        _updateContentDestLabel();
         return;
       }
       if (btn) btn.disabled = false;
       const account = _contentAccounts().find(a => a.key === accountKey);
+      const isZalo = account?.type === 'zalo';
       const assignedGroupKeys = ((_contentChannelsCache.profileChannels || {})[accountKey] || {}).fbGroups || [];
       const groups = (_contentChannelsCache.fbGroups || []).filter(g => assignedGroupKeys.includes(g.key));
-      const items = [
-        { key: accountKey, name: 'Trang cá nhân' + (account ? ' — ' + (account.name || account.key) : ''), isGroup: false },
-        ...groups.map(g => ({ key: g.key, name: g.name || g.key, isGroup: true })),
-      ];
-      wrap.innerHTML = items.map(it => {
-        const checked = selectedKeys.includes(it.key) ? 'checked' : '';
-        const badgeColor = (!it.isGroup && account?.type === 'zalo') ? '#0068FF' : '#1877F2';
-        const badgeIcon = !it.isGroup && account?.type === 'zalo'
-          ? `<svg class="xi" style="width:13px;height:13px;color:${badgeColor};flex-shrink:0;"><use href="#ic-zalo"/></svg>`
-          : it.isGroup
-          ? `<svg class="xi" style="width:13px;height:13px;color:${badgeColor};flex-shrink:0;"><use href="#ic-users"/></svg>`
-          : `<svg class="xi" style="width:13px;height:13px;color:${badgeColor};flex-shrink:0;"><use href="#ic-fb"/></svg>`;
-        return `<label style="display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13px;user-select:none;${checked ? 'background:#EFF6FF;' : ''}"
-            onmouseover="if(!this.querySelector('input').checked)this.style.background='#f9fafb'"
-            onmouseout="if(!this.querySelector('input').checked)this.style.background=''">
-          <input type="checkbox" name="contentDest" value="${escapeHtml(it.key)}" data-name="${escapeHtml(it.name)}" ${checked}
-            style="margin:0;width:14px;height:14px;cursor:pointer;flex-shrink:0;"
-            onchange="_updateContentDestLabel();this.closest('label').style.background=this.checked?'#EFF6FF':''">
-          ${badgeIcon} ${escapeHtml(it.name)}${it.isGroup ? ' <span style="color:#9ca3af;font-size:11px;">· Nhóm</span>' : ''}
+      const icon = name => `<svg class="xi xi-dest"><use href="#ic-${name}"/></svg>`;
+      const row = (key, name, iconName, sub, isSub) => `<label class="cm-drow${isSub ? ' is-sub' : ''}">
+          <input type="checkbox" name="contentDest" value="${escapeHtml(key)}" data-name="${escapeHtml(name)}" ${selectedKeys.includes(key) ? 'checked' : ''} onchange="_onContentDestChange()">
+          <span class="cm-dname">${icon(iconName)}${escapeHtml(name)}</span>${sub ? `<span class="cm-dsub">${escapeHtml(sub)}</span>` : ''}
         </label>`;
-      }).join('');
+      let html = row(accountKey, isZalo ? 'Trang cá nhân Zalo' : 'Profile', isZalo ? 'zalo' : 'home', account ? (account.name || account.key) : '', false);
+      const byCat = new Map();
+      for (const g of groups) {
+        const cat = (g.category || '').trim() || 'Chưa phân loại';
+        if (!byCat.has(cat)) byCat.set(cat, []);
+        byCat.get(cat).push(g);
+      }
+      const cats = [...byCat.entries()].sort((x, y) => x[0].localeCompare(y[0], 'vi'));
+      for (const [cat, list] of cats) {
+        // Mở sẵn phân loại đang có nhóm được chọn, hoặc khi chỉ có 1 phân loại.
+        const open = cats.length === 1 || list.some(g => selectedKeys.includes(g.key));
+        html += `<div class="cm-dsec${open ? ' open' : ''}">
+          <div class="cm-dsec-head" onclick="_toggleContentDestSection(this)">
+            <input type="checkbox" class="cm-dsec-all" title="Chọn / bỏ tất cả trong nhóm" onclick="event.stopPropagation()" onchange="_toggleContentDestSectionAll(this)">
+            <span class="cm-dname">${icon('users')}${escapeHtml(cat)} <span class="cm-dcount"></span></span>
+            <svg class="cm-chev" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="cm-dsec-body">${list.map(g => row(g.key, g.name || g.key, 'users', 'Nhóm', true)).join('')}</div>
+        </div>`;
+      }
+      wrap.innerHTML = html;
+      _updateContentDestLabel();
+    }
+
+    function _toggleContentDestSection(head) {
+      head.parentElement.classList.toggle('open');
+    }
+
+    function _toggleContentDestSectionAll(cb) {
+      const sec = cb.closest('.cm-dsec');
+      sec.querySelectorAll('input[name="contentDest"]').forEach(i => { i.checked = cb.checked; });
+      if (cb.checked) sec.classList.add('open');
+      _updateContentDestLabel();
+    }
+
+    function _onContentDestChange() {
       _updateContentDestLabel();
     }
 
     function _updateContentDestLabel() {
+      // Cập nhật checkbox + đếm "(đã chọn/tổng)" ở header từng phân loại.
+      document.querySelectorAll('#contentDestCheckboxes .cm-dsec').forEach(sec => {
+        const items = [...sec.querySelectorAll('input[name="contentDest"]')];
+        const n = items.filter(i => i.checked).length;
+        const all = sec.querySelector('.cm-dsec-all');
+        if (all) { all.checked = n > 0 && n === items.length; all.indeterminate = n > 0 && n < items.length; }
+        const countEl = sec.querySelector('.cm-dcount');
+        if (countEl) countEl.textContent = '(' + (n ? n + '/' : '') + items.length + ')';
+      });
       const checked = document.querySelectorAll('#contentDestCheckboxes input[name="contentDest"]:checked');
       const label = document.getElementById('contentDestDropLabel');
       if (!label) return;
-      if (checked.length === 0) {
-        label.textContent = 'Chưa chọn';
-        label.style.color = '#aaa';
-      } else {
-        label.textContent = Array.from(checked).map(cb => cb.dataset.name || cb.value).join(', ');
-        label.style.color = '#1e1e2e';
-      }
+      const hasAccount = !!document.getElementById('contentAccountSelect')?.value;
+      label.classList.toggle('has-sel', checked.length > 0);
+      if (checked.length === 0) label.textContent = hasAccount ? 'Chưa chọn' : 'Chọn tài khoản trước';
+      else if (checked.length === 1) label.textContent = checked[0].dataset.name || checked[0].value;
+      else label.textContent = 'Đã chọn ' + checked.length + ' nơi đăng';
     }
 
     function toggleContentDestDrop() {
@@ -9853,6 +9942,7 @@
       const isOpen = panel.style.display === 'block';
       panel.style.display = isOpen ? 'none' : 'block';
       if (btn) btn.style.borderColor = isOpen ? '#ddd' : '#3B82F6';
+      if (!isOpen && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     async function openContentModal(id, forPosting = false) {
@@ -9888,7 +9978,10 @@
         renderContentImgPreview();
       }
 
-      if (forPosting) titleEl.textContent = 'Chỉnh sửa nội dung và chọn nơi đăng';
+      if (forPosting) titleEl.innerHTML = `<svg class="xi xi-md" style="color:#2563EB;"><use href="#ic-post"/></svg> Đăng bài`;
+      modal.classList.toggle('is-posting', !!forPosting);
+      const subEl = document.getElementById('contentModalSub');
+      if (subEl) subEl.hidden = !forPosting;
       modal.style.display = 'flex';
       document.addEventListener('paste', _contentPasteHandler);
       setTimeout(() => bodyInput.focus(), 50);

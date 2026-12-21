@@ -123,6 +123,19 @@ test('"Đăng bài" lưu bản nháp rồi mở ngay popup chọn kênh (content
   assert.equal(get('use-for-post').hidden, true);
   assert.match(get('draft-status').textContent, /Chọn nơi đăng/);
   assert.deepEqual(opened, [[7, true]], 'mở đúng contentModal cho item vừa lưu, forPosting=true');
+  // Lỡ đóng popup: bấm lại "Đăng bài" khi nội dung chưa đổi thì mở lại đúng bản nháp, không lưu trùng.
+  assert.equal(get('post-now').disabled, false);
+  get('post-now').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 2, 'không gọi lại /api/product-drafts');
+  assert.deepEqual(opened, [[7, true], [7, true]]);
+  // Đổi nội dung rồi bấm lại thì lưu bản mới.
+  get('draft-description').value = 'Nội dung đã sửa';
+  get('post-now').click();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 3);
+  assert.equal(calls[2].body.description, 'Nội dung đã sửa');
   dom.window.close();
 });
 
