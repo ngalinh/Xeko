@@ -3,13 +3,23 @@ const path = require('node:path');
 const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 
-// Start with the CDN used by the Macy’s extraction flow. Never follow redirects
-// to arbitrary destinations when downloading URLs supplied by the client.
+// Only known product CDN paths are allowed; downloads never follow redirects.
 function validateImageUrl(value) {
   const url = new URL(value);
-  if (url.protocol !== 'https:' || url.hostname !== 'slimages.macysassets.com'
-      || url.port || url.username || url.password || !url.pathname.startsWith('/is/image/MCY/products/')) {
-    throw new Error('Bản thử chỉ hỗ trợ ảnh sản phẩm từ CDN Macy’s.');
+  const productPaths = {
+    'slimages.macysassets.com': '/is/image/MCY/products/',
+    'calvinklein.scene7.com': '/is/image/CalvinKlein/',
+    'shoptommy.scene7.com': '/is/image/ShopTommy/',
+  };
+  const prefix = productPaths[url.hostname];
+  const isProduct = typeof prefix === 'string' && url.pathname.startsWith(prefix)
+    && url.pathname.length > prefix.length;
+  const isBelkProduct = url.hostname === 'belk.scene7.com'
+    && url.pathname === '/is/image/Belk'
+    && /^[a-z0-9_-]+$/i.test(url.searchParams.get('src') || '');
+  if (url.protocol !== 'https:' || url.port || url.username || url.password
+      || !(isProduct || isBelkProduct)) {
+    throw new Error('Chỉ hỗ trợ ảnh sản phẩm từ CDN Macy’s, Calvin Klein, Tommy Hilfiger và Belk.');
   }
   return url.href;
 }

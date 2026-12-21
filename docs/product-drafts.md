@@ -1,10 +1,10 @@
 # Bản nháp từ ảnh sản phẩm
 
-Trong **Lấy deal → Sản phẩm** (hoặc link trực tiếp `?page=deals`), nhập link rồi bấm **Lấy deal**. Trang `get-deal-test.html` vẫn hoạt động và dùng chung giao diện, mã xử lý với tab mới. Chọn 1–20 ảnh, kiểm tra tên sản phẩm, nhập thông tin đã xác minh và giá bán shop nếu có. Bấm **AI tạo & lưu bản nháp**.
+Trong **Lấy deal → Sản phẩm** (hoặc link trực tiếp `?page=deals`), nhập link rồi bấm **Lấy deal**. Trang `get-deal-test.html` vẫn hoạt động và dùng chung giao diện, mã xử lý với tab mới. Chọn 1–30 ảnh, kiểm tra tên sản phẩm, nhập nội dung và giá bán shop nếu có. Bấm **Lưu bản nháp**, hoặc **Đăng bài** để lưu rồi mở popup chọn kênh.
 
-Server tải ảnh từ CDN Macy’s vào kho ảnh Xeko, dùng Gemini đã cấu hình (`GEMINI_API_KEY`) với tối đa 5 ảnh để viết nội dung. Tất cả ảnh được chọn được lưu kèm bài trong **Kho content**, gắn tag `ban-nhap-san-pham`. Giá đọc từ web chỉ là giá tham khảo. Mở Kho content để chỉnh sửa, kiểm tra thông tin và chủ động chọn đăng/lên lịch theo luồng có sẵn. Thao tác tạo nháp không tạo lịch hay gọi hàng đợi đăng bài.
+Server tải ảnh từ CDN Macy’s, Calvin Klein, Tommy Hilfiger và Belk vào kho ảnh Xeko. Tất cả ảnh được chọn được lưu kèm nội dung đã nhập trong **Kho content**; bước lưu không gọi AI viết lại. Giá đọc từ web chỉ là giá tham khảo. Thao tác lưu nháp không tạo lịch hay gọi hàng đợi đăng bài.
 
-Bản thử chỉ hỗ trợ URL ảnh HTTPS thuộc `slimages.macysassets.com/is/image/MCY/products/`; không theo redirect. Giới hạn 12 MB/ảnh. Nếu CDN chặn tải từ server hoặc AI lỗi, chưa lưu bản nháp. Nếu mất kết nối khi lưu, kiểm tra Kho content trước khi thử lại để tránh trùng bài. Chưa có cơ chế duyệt nhiều cấp; việc duyệt là người dùng kiểm tra và chọn đăng/lên lịch trong Xeko.
+Lưu nháp và nút Đăng bài hỗ trợ URL ảnh HTTPS thuộc `slimages.macysassets.com/is/image/MCY/products/`, `calvinklein.scene7.com/is/image/CalvinKlein/`, `shoptommy.scene7.com/is/image/ShopTommy/` và `belk.scene7.com/is/image/Belk` (có mã ảnh trong tham số `src`); không theo redirect. Giới hạn 12 MB/ảnh. Nếu CDN chặn tải từ server, chưa lưu bản nháp. Nếu mất kết nối khi lưu, kiểm tra Kho content trước khi thử lại để tránh trùng bài. Chưa có cơ chế duyệt nhiều cấp; việc duyệt là người dùng kiểm tra và chọn đăng/lên lịch trong Xeko.
 
 Kiểm thử không gọi AI/CDN thật:
 
