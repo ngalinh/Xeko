@@ -5060,8 +5060,9 @@
         <span class="deal-ai-voice-status" data-deal-id="ai-voice-status" role="status"></span>
       </div>
     </div>
-    <div class="shot" id="deal-shot" data-deal-id="shot" style="margin-top:10px;"></div>
-    <pre class="status" id="deal-debug" data-deal-id="debug" style="white-space:pre-wrap;padding:8px;border-radius:6px;margin-top:10px;"></pre></div>
+    <!-- Ẩn ảnh chụp trang + JSON debug sau khi quét deal (bỏ hidden nếu cần xem để gỡ lỗi). -->
+    <div class="shot" id="deal-shot" data-deal-id="shot" style="margin-top:10px;" hidden></div>
+    <pre class="status" id="deal-debug" data-deal-id="debug" style="white-space:pre-wrap;padding:8px;border-radius:6px;margin-top:10px;" hidden></pre></div>
   </section>
   <section id="deal-history-panel" data-deal-panel="history" class="card deal-history-card" style="margin-top:0" hidden>
     <h2 style="font-size:16px;">Hoạt động lấy deal</h2>

@@ -1505,7 +1505,7 @@ async function fetchDeal() {
       $('debug').textContent = JSON.stringify(data.debug, null, 2);
     }
 
-    if (data.screenshotFile) {
+    if (data.screenshotFile && !$('shot').hidden) { // ô ảnh chụp đang ẩn thì khỏi tải ảnh
       const img = document.createElement('img');
       img.src = BASE_URL + '/api/get-deal-image?file=' + encodeURIComponent(data.screenshotFile);
       $('shot').append(img);
