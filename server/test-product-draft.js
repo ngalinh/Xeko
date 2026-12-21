@@ -1,14 +1,21 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { validateImageUrl, createProductDraft } = require('./src/ai/product-draft');
+const { validateImageUrl, createProductDraft, isPublicAddress, publicLookup, downloadImage } = require('./src/ai/product-draft');
 const url = 'https://slimages.macysassets.com/is/image/MCY/products/1/optimized/41107501_fpx.tif?wid=2000&fmt=jpg';
 const response = () => new Response(Buffer.from([255, 216, 255, 217]), { headers: { 'content-type': 'image/jpeg' } });
-test('rejects arbitrary hosts, credentials, ports and non-product paths', () => {
-  for (const value of ['http://localhost/image', 'https://example.com/image', url.replace('https://', 'https://user@'), url.replace('.com/', '.com:444/'), url.replace('/products/', '/other/')]) {
-    assert.throws(() => validateImageUrl(value));
+test('accepts new public image hosts and paths without a CDN list', () => {
+  for (const value of [url, 'https://new-shop.example/photo.jpg?signature=abc', 'https://cdn.example/any/path']) {
+    assert.equal(validateImageUrl(value), value);
   }
-  assert.equal(validateImageUrl(url), url);
+});
+test('rejects unsafe URLs including normalized and IPv6 loopback addresses', () => {
+  for (const value of ['http://example.com/image', 'https://localhost/image', 'https://foo.local/image',
+    'https://127.1/image', 'https://2130706433/image', 'https://10.0.0.1/image',
+    'https://169.254.169.254/image', 'https://[::1]/image', 'https://[::ffff:127.0.0.1]/image',
+    'file:///image', url.replace('https://', 'https://user@'), url.replace('.com/', '.com:444/')]) {
+    assert.throws(() => validateImageUrl(value), value);
+  }
 });
 test('downloads all selected images, preserves supplied content, persists a passive draft and cleans temp files', async () => {
   let files;
@@ -56,19 +63,6 @@ test('saves selected Calvin Klein, Tommy and Belk images without changing URLs',
   assert.equal(result.body, 'My caption');
   assert.deepEqual(result.profiles, []);
 });
-test('rejects lookalike CDN hosts, wrong paths and invalid Belk sources', () => {
-  for (const value of [
-    additionalImages[0].replace('scene7.com', 'scene7.com.evil.example'),
-    additionalImages[0].replace('/CalvinKlein/', '/Other/'),
-    additionalImages[1].replace('https:', 'http:'),
-    additionalImages[1].replace('https://', 'https://user:pass@'),
-    additionalImages[1].replace('.com/', '.com:444/'),
-    'https://belk.scene7.com/is/image/Belk',
-    'https://belk.scene7.com/is/image/BelkOther?src=abc',
-    'https://belk.scene7.com/is/image/Belk?src=https://example.com/image',
-    'https://unknown.scene7.com/is/image/CalvinKlein/abc',
-  ]) assert.throws(() => validateImageUrl(value), value);
-});
 test('redirect failures do not persist or create content', async () => {
   await assert.rejects(createProductDraft({ title: 'Product', description: 'Text', images: additionalImages }, {
     fetchFn: async (_, options) => {
@@ -78,4 +72,74 @@ test('redirect failures do not persist or create content', async () => {
     persistImages: () => assert.fail('Must not persist'),
     create: () => assert.fail('Must not create'),
   }), /redirect rejected/);
+});
+
+test('public address policy blocks private, reserved and transition ranges', () => {
+  for (const address of ['0.0.0.0', '100.64.1.1', '172.16.0.1', '192.168.1.1', '198.18.0.1',
+    '224.0.0.1', '::', 'fc00::1', 'fe80::1', '2001:db8::1', '2002:7f00:1::', '::ffff:8.8.8.8']) {
+    assert.equal(isPublicAddress(address), false, address);
+  }
+  for (const address of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) {
+    assert.equal(isPublicAddress(address), true, address);
+  }
+});
+test('connection lookup rejects private DNS and mixed answers; returns checked address', async t => {
+  const dns = require('node:dns');
+  let records = [];
+  t.mock.method(dns, 'lookup', (_host, options, callback) => {
+    assert.equal(options.all, true);
+    callback(null, records);
+  });
+  const lookup = (options = {}) => new Promise((resolve, reject) => {
+    publicLookup('cdn.new-shop.example', options, (error, address, family) => {
+      if (error) reject(error); else resolve({ address, family });
+    });
+  });
+  for (const addresses of [['127.0.0.1'], ['8.8.8.8', '10.0.0.1'], ['169.254.169.254']]) {
+    records = addresses.map(address => ({ address, family: 4 }));
+    await assert.rejects(lookup(), /nội bộ/);
+  }
+  records = [{ address: '8.8.8.8', family: 4 }];
+  assert.deepEqual(await lookup(), { address: '8.8.8.8', family: 4 });
+  assert.deepEqual((await lookup({ all: true })).address, records);
+});
+test('new website image saves without adding configuration', async () => {
+  const result = await createProductDraft({ title: 'New shop', description: 'Caption', images: ['https://cdn.new-shop.example/image.webp'] }, {
+    fetchFn: async () => new Response(Buffer.from('mock'), { headers: { 'content-type': 'image/webp' } }),
+    persistImages: async files => { assert.match(files[0], /\.webp$/); return ['/api/image/new.webp']; },
+    create: item => item,
+  });
+  assert.equal(result.images.length, 1);
+});
+test('invalid image types, empty bodies and oversized downloads fail before saving', async () => {
+  for (const mockResponse of [
+    () => new Response('html', { headers: { 'content-type': 'text/html' } }),
+    () => new Response('', { headers: { 'content-type': 'image/png' } }),
+    () => new Response(Buffer.alloc(12 * 1024 * 1024 + 1), { headers: { 'content-type': 'image/jpeg' } }),
+  ]) {
+    await assert.rejects(createProductDraft({ title: 'Product', description: 'Caption', images: [url] }, {
+      fetchFn: async () => mockResponse(),
+      persistImages: () => assert.fail('Must not persist'), create: () => assert.fail('Must not create'),
+    }));
+  }
+});
+test('default transport uses guarded lookup and rejects redirects without following them', async t => {
+  const https = require('node:https');
+  const { Readable } = require('node:stream');
+  const { EventEmitter } = require('node:events');
+  let calls = 0;
+  t.mock.method(https, 'get', (value, options, callback) => {
+    calls++;
+    assert.equal(value, url);
+    assert.equal(options.lookup, publicLookup);
+    assert.equal(options.agent, false);
+    assert.ok(options.signal instanceof AbortSignal);
+    const body = Readable.from(['redirect']);
+    body.statusCode = 302;
+    body.headers = { location: 'https://127.0.0.1/private', 'content-type': 'image/jpeg' };
+    queueMicrotask(() => callback(body));
+    return new EventEmitter();
+  });
+  await assert.rejects(downloadImage(url, 'unused'), /Không tải được ảnh/);
+  assert.equal(calls, 1);
 });

@@ -2,9 +2,9 @@
 
 Trong **Lấy deal → Sản phẩm** (hoặc link trực tiếp `?page=deals`), nhập link rồi bấm **Lấy deal**. Trang `get-deal-test.html` vẫn hoạt động và dùng chung giao diện, mã xử lý với tab mới. Chọn 1–30 ảnh, kiểm tra tên sản phẩm, nhập nội dung và giá bán shop nếu có. Bấm **Lưu bản nháp**, hoặc **Đăng bài** để lưu rồi mở popup chọn kênh.
 
-Server tải ảnh từ CDN Macy’s, Calvin Klein, Tommy Hilfiger và Belk vào kho ảnh Xeko. Tất cả ảnh được chọn được lưu kèm nội dung đã nhập trong **Kho content**; bước lưu không gọi AI viết lại. Giá đọc từ web chỉ là giá tham khảo. Thao tác lưu nháp không tạo lịch hay gọi hàng đợi đăng bài.
+Server tải ảnh từ URL HTTPS công khai của các website/CDN vào kho ảnh Xeko, không cần bổ sung danh sách tên miền khi có website mới. Tất cả ảnh được chọn được lưu kèm nội dung đã nhập trong **Kho content**; bước lưu không gọi AI viết lại. Giá đọc từ web chỉ là giá tham khảo. Thao tác lưu nháp không tạo lịch hay gọi hàng đợi đăng bài.
 
-Lưu nháp và nút Đăng bài hỗ trợ URL ảnh HTTPS thuộc `slimages.macysassets.com/is/image/MCY/products/`, `calvinklein.scene7.com/is/image/CalvinKlein/`, `shoptommy.scene7.com/is/image/ShopTommy/` và `belk.scene7.com/is/image/Belk` (có mã ảnh trong tham số `src`); không theo redirect. Giới hạn 12 MB/ảnh. Nếu CDN chặn tải từ server, chưa lưu bản nháp. Nếu mất kết nối khi lưu, kiểm tra Kho content trước khi thử lại để tránh trùng bài. Chưa có cơ chế duyệt nhiều cấp; việc duyệt là người dùng kiểm tra và chọn đăng/lên lịch trong Xeko.
+Lưu nháp và nút Đăng bài hỗ trợ URL ảnh HTTPS công khai (JPEG, PNG, WebP); chặn thông tin đăng nhập trong URL, cổng riêng, IP nội bộ/dành riêng và tên miền trỏ về các IP này. DNS được kiểm tra ngay khi kết nối; không theo redirect. Giới hạn 12 MB/ảnh. Nếu CDN chặn tải từ server, chưa lưu bản nháp. Nếu mất kết nối khi lưu, kiểm tra Kho content trước khi thử lại để tránh trùng bài. Chưa có cơ chế duyệt nhiều cấp; việc duyệt là người dùng kiểm tra và chọn đăng/lên lịch trong Xeko.
 
 Kiểm thử không gọi AI/CDN thật:
 
