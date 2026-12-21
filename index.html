@@ -5198,7 +5198,12 @@
     #contentModal.is-posting .cm-dest { background:#EFF6FF; border-color:#BFDBFE; }
     #contentModal.is-posting .cm-dest-title { display:block; }
     #contentModal .cm-dest-row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
-    #contentModal .cm-dest-row select, #contentModal .cm-dest-row #contentDestDropBtn { height:42px; border-color:#E2E8F0 !important; border-radius:10px !important; padding:0 14px !important; }
+    #contentModal .cm-dest-row select, #contentModal .cm-dest-row #contentDestDropBtn { height:42px; border-radius:10px !important; padding:0 14px !important; }
+    #contentModal .cm-dest-row select { border-color:#E2E8F0 !important; }
+    #contentModal #contentDestDropBtn:disabled { cursor:not-allowed; background:#f8fafc !important; }
+    /* Danh sách nơi đăng nằm trong luồng (không absolute) để không bị vùng cuộn của popup cắt mất. */
+    #contentModal #contentDestDropPanel { position:static !important; margin-top:6px; max-height:240px !important; border-color:#E2E8F0 !important; border-radius:10px !important; box-shadow:0 4px 14px rgba(15,23,42,.08) !important; }
+    #contentModal #contentDestCheckboxes label { margin:0; font-weight:400; color:#0f172a; }
     #contentModal .cm-foot { display:flex; justify-content:flex-end; gap:8px; padding:14px 24px; border-top:1px solid #EEF2F7; background:#fff; }
     #contentModal .cm-btn { height:40px; padding:0 20px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s, border-color .15s; }
     #contentModal .cm-btn:disabled { opacity:.55; cursor:wait; }
@@ -9896,6 +9901,7 @@
       const isOpen = panel.style.display === 'block';
       panel.style.display = isOpen ? 'none' : 'block';
       if (btn) btn.style.borderColor = isOpen ? '#ddd' : '#3B82F6';
+      if (!isOpen && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     async function openContentModal(id, forPosting = false) {
