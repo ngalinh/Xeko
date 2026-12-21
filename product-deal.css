@@ -921,3 +921,15 @@
 .deal-workspace .images-toolbar .deal-view-write { height:34px; }
 .deal-workspace .images-section > [data-deal-id=images] { margin-top:12px; }
 @media(max-width:700px) { .deal-workspace .images-header { flex-wrap:wrap; } .deal-workspace .images-heading [data-deal-id=images-status] { flex-basis:100%; } .deal-workspace .images-heading [data-deal-id=images-status]::before { display:none; } }
+
+/* Nút Lưu bản nháp / Đăng bài dưới khung Nội dung */
+.deal-workspace .deal-draft-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; }
+.deal-workspace .deal-draft-actions button { display:inline-flex; align-items:center; gap:7px; height:40px; box-sizing:border-box; margin:0; padding:0 18px; border-radius:10px; font-size:14px; font-weight:600; transition:background .15s, border-color .15s, box-shadow .15s; }
+.deal-workspace .deal-draft-actions .deal-btn-secondary { background:#fff; color:var(--deal-text); border:1px solid var(--deal-line); }
+.deal-workspace .deal-draft-actions .deal-btn-secondary:hover:not(:disabled) { background:var(--deal-soft); border-color:#cbd5e1; }
+.deal-workspace .deal-draft-actions .deal-btn-primary { background:var(--xk-primary, #2563EB); color:#fff; border:1px solid var(--xk-primary, #2563EB); box-shadow:0 1px 2px rgba(37,99,235,.25); }
+.deal-workspace .deal-draft-actions .deal-btn-primary:hover:not(:disabled) { background:var(--xk-primary-d, #1d4ed8); border-color:var(--xk-primary-d, #1d4ed8); }
+.deal-workspace .deal-draft-actions button:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+.deal-workspace .deal-draft-actions button.is-busy { cursor:wait; }
+.deal-workspace [data-deal-id=draft-status] { margin-top:10px; font-size:13px; color:var(--deal-muted); }
+.deal-workspace [data-deal-id=draft-status]:empty { display:none; }
