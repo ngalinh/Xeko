@@ -1383,6 +1383,7 @@ async function fetchDeal() {
     if ($('view-count')) { $('view-count').textContent = images.length ? images.length + ' ảnh' : ''; $('view-count').hidden = !images.length; }
     $('create-draft').disabled = false;
     $('post-now').disabled = false;
+    _dealPostItem = null;
     currentDownloads = [];
     const groups = [];
     const assigned = new Set();
@@ -1599,15 +1600,27 @@ async function saveDealDraft({ forPosting = false } = {}) {
   } finally { btn.disabled = false; }
 }
 $('create-draft').addEventListener('click', () => saveDealDraft());
+// Bản nháp đã lưu qua nút "Đăng bài" — bấm lại "Đăng bài" khi nội dung/ảnh chưa
+// đổi thì mở lại popup cho đúng bản nháp đó, không lưu trùng thêm bản mới.
+let _dealPostItem = null;
+const dealDraftSignature = () => JSON.stringify([
+  $('draft-title').value.trim(), $('draft-description').value.trim(),
+  [...root.querySelectorAll('.draft-image:checked')].map(el => el.value),
+]);
 $('post-now').addEventListener('click', async () => {
-  const item = await saveDealDraft({ forPosting: true });
+  const signature = dealDraftSignature();
+  const reuse = _dealPostItem && _dealPostItem.signature === signature;
+  const item = reuse ? _dealPostItem.item : await saveDealDraft({ forPosting: true });
   // Mở đúng popup chọn kênh/nơi đăng như ở trang Bản nháp (contentModal),
   // thay vì chuyển tab Đăng bài như nút "Dùng để đăng bài".
   if (!item) return;
+  _dealPostItem = { item, signature };
+  // Giữ nút "Đăng bài" bấm được để mở lại popup nếu lỡ đóng.
+  $('post-now').disabled = false;
   try {
     if (typeof openContentModal !== 'function') throw new Error('Không có popup đăng bài');
     await openContentModal(item.id, true);
-    $('draft-status').textContent = 'Đã lưu nội dung. Chọn nơi đăng trong cửa sổ đăng bài để tiếp tục.';
+    $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + '. Chọn nơi đăng trong cửa sổ đăng bài; lỡ đóng thì bấm "Đăng bài" để mở lại.';
   } catch (error) {
     $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + ' nhưng chưa mở được cửa sổ đăng bài. Mở bản nháp để tiếp tục, không cần tạo lại.';
     $('draft-library').hidden = false;
