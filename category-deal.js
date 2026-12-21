@@ -649,7 +649,14 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch(url, { credentials: 'omit', signal: controller.signal });
+      // Trình duyệt tự thêm Accept ưu tiên image/webp — nhiều CDN trả bản
+      // WebP (nén lại) thay vì định dạng gốc (thường là jpg/png) theo đúng
+      // Accept đó. Ép ưu tiên jpeg/png để lấy đúng định dạng gốc khi CDN hỗ
+      // trợ content negotiation.
+      const response = await fetch(url, {
+        credentials: 'omit', signal: controller.signal,
+        headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
+      });
       if (!response.ok) return null;
       const blob = await response.blob();
       return blob.size && blob.type.startsWith('image/') ? blob : null;
