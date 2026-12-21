@@ -641,6 +641,21 @@
     $('ai-each-status').textContent = batchCancelled ? 'Đã dừng.' : 'Đã xử lý xong ' + items.length + ' sản phẩm.';
     batchRunning = false; update(); markContentReady();
   }
+  // fetch() trực tiếp từ trình duyệt bị CDN chặn CORS dù <img> vẫn hiển thị
+  // bình thường (CORS chỉ áp cho fetch, không áp cho thẻ <img>) — thử lại
+  // qua proxy ảnh same-origin của server (/api/product-image) khi fetch
+  // thẳng thất bại, trước khi coi là lỗi hẳn.
+  async function fetchImageBlob(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(url, { credentials: 'omit', signal: controller.signal });
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      return blob.size && blob.type.startsWith('image/') ? blob : null;
+    } catch { return null; }
+    finally { clearTimeout(timer); }
+  }
   $('download').addEventListener('click', async () => {
     if (downloading || busy) return;
     const items = products.filter(p => selected.has(p.id));
@@ -648,22 +663,23 @@
     $('error').textContent = '';
     for (const [index, p] of items.entries()) {
       $('status').textContent = 'Đang tải ảnh ' + (index + 1) + '/' + items.length + '…';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 30000);
       try {
-        const response = await fetch(p.thumbnail, { credentials: 'omit', signal: controller.signal });
-        if (!response.ok) throw new Error('Không tải được ảnh');
-        const blob = await response.blob();
-        if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Không nhận được ảnh');
+        const sources = [...new Set([p.thumbnail, p.thumbnailFallback].filter(Boolean))];
+        let blob = null;
+        for (const src of sources) {
+          blob = (await fetchImageBlob(src)) || (await fetchImageBlob(base + '/api/product-image?url=' + encodeURIComponent(src)));
+          if (blob) break;
+        }
+        if (!blob) continue;
         const url = URL.createObjectURL(blob), a = document.createElement('a');
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' }[blob.type] || 'img';
         a.href = url; a.download = 'category-' + (index + 1) + '.' + ext;
         document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000); saved++;
-      } catch {} finally { clearTimeout(timer); }
+      } catch {}
     }
     flashStatus('Đã gửi ' + saved + '/' + items.length + ' ảnh tới trình duyệt để lưu.');
-    if (saved < items.length) $('error').textContent = 'Một số ảnh không tải trực tiếp được. Bấm thumbnail để mở ảnh rồi lưu thủ công.';
+    if (saved < items.length) $('error').textContent = 'Một số ảnh không tải được dù đã thử qua server. Bấm thumbnail để mở ảnh rồi lưu thủ công.';
     downloading = false; update();
   });
   update();

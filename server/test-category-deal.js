@@ -475,15 +475,17 @@ test('untrusted URLs are not rendered and product titles render as text', async 
   dom.window.close();
 });
 
-test('downloads only selected thumbnails and reports CDN failure', async () => {
+test('downloads only selected thumbnails, falls back to server proxy, reports CDN failure', async () => {
   const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   get('grid').querySelector('input').click();
-  let downloads = 0;
-  w.fetch = async url => { assert.equal(url, image); downloads++; return { ok: false }; };
+  const calls = [];
+  w.fetch = async url => { calls.push(url); return { ok: false }; };
   get('download').click(); await tick();
-  assert.equal(downloads, 1);
+  // Fetch trực tiếp bị CDN chặn (ok: false) → thử lại qua proxy same-origin
+  // của server (/api/product-image) trước khi báo lỗi hẳn.
+  assert.deepEqual(calls, [image, '/b/member/api/product-image?url=' + encodeURIComponent(image)]);
   assert.match(get('status').textContent, /0\/1/);
   assert.match(get('error').textContent, /lưu thủ công/);
   assert.equal(get('download').disabled, false);
