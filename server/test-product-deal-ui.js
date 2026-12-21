@@ -83,6 +83,7 @@ for (const file of ['index.html', 'get-deal-test.html']) {
     assert.deepEqual(calls[1].body.images, [images[0]]);
     assert.equal(calls[1].body.description, 'Nội dung nháp');
     assert.equal(get('draft-library').hidden, false);
+    assert.equal(get('use-for-post').hidden, false);
     get('draft-library').click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(opened, ['drafts', 42]);
@@ -118,7 +119,9 @@ test('"Đăng bài" lưu bản nháp rồi mở ngay popup chọn kênh (content
   await new Promise(resolve => setImmediate(resolve));
   await new Promise(resolve => setImmediate(resolve));
   assert.match(calls[1].url, /\/api\/product-drafts$/);
-  assert.equal(get('draft-library').hidden, false, 'vẫn lưu bản nháp như nút "Lưu bản nháp"');
+  assert.equal(get('draft-library').hidden, true, 'không hiện thao tác nháp khi mở popup đăng');
+  assert.equal(get('use-for-post').hidden, true);
+  assert.match(get('draft-status').textContent, /Chọn nơi đăng/);
   assert.deepEqual(opened, [[7, true]], 'mở đúng contentModal cho item vừa lưu, forPosting=true');
   dom.window.close();
 });

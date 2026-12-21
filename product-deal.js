@@ -1537,7 +1537,7 @@ $('draft-library').href = BASE_URL + '/?page=drafts';
 // luôn popup chọn kênh) — tránh lặp lại y nguyên phần validate/fetch/cập nhật
 // trạng thái. Trả về item vừa lưu, hoặc null nếu validate/lưu thất bại (đã tự
 // hiện lỗi vào draft-status).
-async function saveDealDraft() {
+async function saveDealDraft({ forPosting = false } = {}) {
   const images = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value);
   const title = $('draft-title').value.trim();
   const description = $('draft-description').value.trim();
@@ -1561,8 +1561,8 @@ async function saveDealDraft() {
     if (!response.ok) throw new Error(data.error || 'Không lưu được bản nháp');
     $('draft-status').textContent = 'Đã lưu bản nháp #' + data.item.id + ' với ' + data.item.images.length + ' ảnh trong Kho content. Chưa đăng bài.';
     $('draft-library').href = BASE_URL + '/?page=drafts&draft=' + encodeURIComponent(data.item.id);
-    $('draft-library').hidden = false;
-    $('use-for-post').hidden = false;
+    $('draft-library').hidden = forPosting;
+    $('use-for-post').hidden = forPosting;
     // openContentModal() (Bản nháp) và useContent() đều đọc từ cache
     // _contentItems (chỉ được nạp khi mở trang Kho content) — nạp thẳng bản
     // nháp vừa tạo vào cache để 2 nút "Đăng bài"/"Dùng để đăng bài" dùng ngay
@@ -1600,10 +1600,19 @@ async function saveDealDraft() {
 }
 $('create-draft').addEventListener('click', () => saveDealDraft());
 $('post-now').addEventListener('click', async () => {
-  const item = await saveDealDraft();
+  const item = await saveDealDraft({ forPosting: true });
   // Mở đúng popup chọn kênh/nơi đăng như ở trang Bản nháp (contentModal),
   // thay vì chuyển tab Đăng bài như nút "Dùng để đăng bài".
-  if (item && typeof openContentModal === 'function') await openContentModal(item.id, true);
+  if (!item) return;
+  try {
+    if (typeof openContentModal !== 'function') throw new Error('Không có popup đăng bài');
+    await openContentModal(item.id, true);
+    $('draft-status').textContent = 'Đã lưu nội dung. Chọn nơi đăng trong cửa sổ đăng bài để tiếp tục.';
+  } catch (error) {
+    $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + ' nhưng chưa mở được cửa sổ đăng bài. Mở bản nháp để tiếp tục, không cần tạo lại.';
+    $('draft-library').hidden = false;
+    $('use-for-post').hidden = false;
+  }
 });
 
 $('draft-library').addEventListener('click', async (event) => {

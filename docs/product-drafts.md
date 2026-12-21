@@ -14,7 +14,7 @@ node --test server/test-product-draft.js server/test-product-images.js server/te
 
 Cần thử trên môi trường triển khai để xác nhận kết nối CDN, Gemini và ảnh được dùng lại khi mở bài trong Kho content.
 
-Nút “Mở bản nháp vừa tạo để duyệt” mở `?page=drafts&draft=<id>` và hiển thị trình sửa đúng bài sau khi tải danh sách. Trong Kho content, chọn tab “Bản nháp / Bài mẫu” để xem lại bài đã lưu; chọn tab “Kho content” để trở về lịch sử đăng bài. Hai tab Kho content và Bản nháp / Bài mẫu nằm dưới tiêu đề, phía trên bộ lọc và không hiển thị ở Dashboard. Lấy deal là mục riêng trên menu, gồm tab Sản phẩm và Lịch sử lấy deal. Chuyển tab giữ nguyên dữ liệu sản phẩm đang nhập. Chức năng Bài viết Facebook tạm ẩn. Kho content mặc định vẫn hiển thị lịch sử đăng bài.
+Sau khi **Lưu bản nháp**, hiện “Mở bản nháp” và “Chuyển sang trang đăng bài”. **Đăng bài** mở ngay popup chọn nơi đăng, không hiện hai thao tác phụ này; nếu popup không mở được, hiện lại các thao tác với bản đã lưu để tiếp tục mà không tạo lại. Nút “Mở bản nháp” mở `?page=drafts&draft=<id>` và hiển thị trình sửa đúng bài sau khi tải danh sách. Trong Kho content, chọn tab “Bản nháp / Bài mẫu” để xem lại bài đã lưu; chọn tab “Kho content” để trở về lịch sử đăng bài. Hai tab Kho content và Bản nháp / Bài mẫu nằm dưới tiêu đề, phía trên bộ lọc và không hiển thị ở Dashboard. Lấy deal là mục riêng trên menu, gồm tab Sản phẩm và Lịch sử lấy deal. Chuyển tab giữ nguyên dữ liệu sản phẩm đang nhập. Chức năng Bài viết Facebook tạm ẩn. Kho content mặc định vẫn hiển thị lịch sử đăng bài.
 
 ## Lấy theo category (bản thử Macy’s)
 
