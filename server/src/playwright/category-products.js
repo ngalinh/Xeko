@@ -26,7 +26,14 @@ function extractCategoryProducts() {
   function upsizeScene7Image(url) {
     if (!url.pathname.startsWith('/is/image/')) return;
     if ([...url.searchParams.keys()].some(key => /sign|token|auth/i.test(key))) return;
-    const width = Math.max(2000, Number(url.searchParams.get('wid')) || 0);
+    // calvinklein.scene7.com từ chối thẳng (lỗi "illegal image size") từ
+    // wid=1750 trở lên — đã verify bằng curl (1700 OK, 1750/2000 đều 403).
+    // Ép thẳng 1700 cho site này thay vì 2000 để ảnh category/download có
+    // chất lượng tốt nhất mà vẫn tải được, không phải rơi về bản gốc nhỏ
+    // (thumbnailFallback) ở mọi lần. Site Scene7 khác (Macy's, Tommy...)
+    // vẫn chấp nhận 2000 bình thường.
+    const isCalvinKlein = /(^|\.)calvinklein\.scene7\.com$/i.test(url.hostname);
+    const width = isCalvinKlein ? 1700 : Math.max(2000, Number(url.searchParams.get('wid')) || 0);
     url.searchParams.set('wid', String(width));
     url.searchParams.delete('hei');
   }

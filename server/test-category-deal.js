@@ -49,11 +49,11 @@ test('leaves signed/token Scene7 image URLs untouched', () => {
   dom.window.close();
 });
 
-test('keeps the pre-upsize Scene7 URL as thumbnailFallback (thực tế gặp trên calvinklein.scene7.com: CDN trả "illegal image size" khi ép wid=2000 vượt giới hạn riêng của site, trong khi URL gốc nhỏ hơn vẫn tải được) — category-deal.js tự thử lại bằng fallback khi ảnh lỗi', () => {
+test('upsizes calvinklein.scene7.com thumbnails to wid=1700 (not 2000) — CDN riêng site này từ chối thẳng (lỗi "illegal image size") từ wid=1750 trở lên, đã verify bằng curl; giữ URL gốc làm thumbnailFallback để category-deal.js tự thử lại khi ảnh vẫn lỗi tải', () => {
   const small = 'https://calvinklein.scene7.com/is/image/CalvinKlein/4RG776G_VXZ_main?wid=428&hei=564&qlt=80';
   const dom = new JSDOM(`<ul><li><a href="/en/p/jacket-123"><img src="${small}" alt="Jacket"></a></li></ul>`, { url: 'https://www.calvinklein.us/en/sale', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
-  assert.equal(data.products[0].thumbnail, small.replace('wid=428&hei=564', 'wid=2000'));
+  assert.equal(data.products[0].thumbnail, small.replace('wid=428&hei=564', 'wid=1700'));
   assert.equal(data.products[0].thumbnailFallback, small);
   dom.window.close();
 });
