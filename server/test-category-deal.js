@@ -583,3 +583,40 @@ for (const [sale, original, expected] of [
     }
   });
 }
+
+for (const productUrl of [
+  'https://www.calvinklein.us/en/sweater/47J392G.html',
+  'https://www.calvinklein.us/en/women/clothing/tops/sweater/47J392G-UB1.html?color=UB1',
+]) {
+  test('Calvin Klein PDP skips category detection: ' + productUrl, async () => {
+    const { dom, w, calls } = setup([{ price: '$20', images: [image] }]);
+    try {
+      assert.equal(await w.extractQuickPostCategory(productUrl), null);
+      assert.equal(calls.length, 0);
+      w.document.querySelector('[data-deal-id="url"]').value = productUrl;
+      w.document.querySelector('[data-auto-go]').click();
+      await tick(); await tick();
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, '/b/member/api/get-deal');
+      assert.equal(calls[0].body.url, productUrl);
+      assert.equal(w.document.querySelector('[data-deal-tab="product"]').getAttribute('aria-current'), 'page');
+    } finally { dom.window.close(); }
+  });
+}
+
+for (const categoryUrl of [
+  'https://www.calvinklein.us/en/sale',
+  'https://www.calvinklein.us/en/women/clothing',
+  'https://www.calvinklein.us.example.com/en/sweater/47J392G.html',
+]) {
+  test('Category detection remains enabled: ' + categoryUrl, async () => {
+    const { dom, w, calls } = setup([{ products: [product('1'), product('2')] }]);
+    try {
+      w.document.querySelector('[data-deal-id="url"]').value = categoryUrl;
+      w.document.querySelector('[data-auto-go]').click();
+      await tick(); await tick();
+      assert.equal(calls[0].url, '/b/member/api/get-category');
+      assert.equal(w.document.querySelector('[data-deal-tab="category"]').getAttribute('aria-current'), 'page');
+    } finally { dom.window.close(); }
+  });
+}
