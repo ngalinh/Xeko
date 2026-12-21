@@ -5004,7 +5004,7 @@
     <div id="dealAdvancedConfig" style="display:none;"><h2>Cài đặt</h2><div class="deal-setting-block deal-proxy-block">
       <div class="deal-setting-head">
         <div>
-          <div class="deal-setting-title">Proxy &amp; trình duyệt</div>
+          <div class="deal-setting-title">Proxy</div>
           <div class="deal-setting-desc">Cách mở trang khi lấy deal. Proxy là tuỳ chọn, dùng khi trang chặn IP hiện tại.</div>
         </div>
         <span class="deal-proxy-badge" data-deal-id="proxy-badge">Không dùng proxy</span>
@@ -5030,7 +5030,8 @@
         </div>
         <div class="deal-proxy-hint"><span data-deal-id="proxy-status" role="status"></span><span>Danh sách dùng chung với Tài khoản → IP Proxy.</span></div>
       </div>
-    <fieldset class="engines deal-engine-group" id="deal-engines" data-deal-id="engines">
+    <!-- Ẩn lựa chọn trình duyệt: vẫn giữ radio để gửi engine đã lưu (mặc định Firefox); server tự đổi engine khi bị chặn. -->
+    <fieldset class="engines deal-engine-group" id="deal-engines" data-deal-id="engines" hidden>
       <legend class="deal-setting-label">Trình duyệt</legend>
       <div class="engine-options">
         <label><input type="radio" name="engine" value="chromium"> Chromium</label>
