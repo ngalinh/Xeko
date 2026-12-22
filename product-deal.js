@@ -1461,7 +1461,12 @@ async function fetchDeal() {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 30000);
           try {
-            const response = await fetch(src, { signal: controller.signal, credentials: 'omit' });
+            // Trình duyệt tự thêm Accept ưu tiên image/webp — ép ưu tiên jpeg/png
+            // để CDN trả đúng định dạng gốc thay vì tự đổi qua WebP.
+            const response = await fetch(src, {
+              signal: controller.signal, credentials: 'omit',
+              headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
+            });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const blob = await response.blob();
             if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Không nhận được ảnh');
