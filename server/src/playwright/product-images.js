@@ -184,12 +184,18 @@ function collectProductImages({ markThumbnails = false } = {}) {
     '[id="altImages"] img',
     '[id*="product-media"] img',
     '[data-testid*="product-gallery"] img',
+    // Stanley 1913 (Shopify) bọc gallery thật trong custom element
+    // <product-gallery> (KHÔNG phải class chứa chữ "product-gallery" —
+    // tên thẻ riêng nên các pattern [class*="product-gallery"] ở trên
+    // không khớp), ảnh nằm trong .c-desktopGallery bên trong nó.
+    'product-gallery img', '[class*="desktopGallery"] img',
     '[class*="product-gallery"] source',
     '[class*="product-images"] source',
     '[id*="productImages"] source',
     '[class*="image-grid"] source',
     '[class*="imageGrid"] source',
     '[id*="product-media"] source',
+    'product-gallery source', '[class*="desktopGallery"] source',
   ];
   // Macy's picture component can sit outside the named gallery containers.
   // Scope this fallback to Macy's; the class is generic on other storefronts.
