@@ -605,6 +605,23 @@ async function fetchImageBlob(url) {
   finally { clearTimeout(timer); }
 }
 
+// Một số CDN luôn trả WebP/AVIF bất kể header Accept (không tôn trọng
+// content negotiation) — chuyển hẳn sang JPEG ngay trên trình duyệt bằng
+// canvas trước khi lưu, đảm bảo file tải về không phải WebP/AVIF dù CDN
+// trả định dạng gì. Giữ nguyên jpeg/png/gif, không convert dư.
+async function toSaveableBlob(blob) {
+  if (blob.type === 'image/jpeg' || blob.type === 'image/png' || blob.type === 'image/gif') return blob;
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    const converted = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    return converted || blob;
+  } catch { return blob; }
+}
+
 // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu hoặc
 // khi bị chặn bot phải đổi engine (xem get-deal.js), chạy lâu hơn 1 request
 // HTTP giữ được. Poll mỗi 3s, tối đa 10 phút.
@@ -1480,9 +1497,10 @@ async function fetchDeal() {
           download.disabled = true;
           feedback.textContent = 'Đang tải ảnh lớn...';
           try {
-            const blob = (await fetchImageBlob(src))
+            let blob = (await fetchImageBlob(src))
               || (await fetchImageBlob(BASE_URL + '/api/product-image?url=' + encodeURIComponent(src)));
             if (!blob) throw new Error('Không tải được ảnh');
+            blob = await toSaveableBlob(blob);
             const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
               'image/avif': 'avif', 'image/gif': 'gif' }[blob.type] || 'img';
             const objectUrl = URL.createObjectURL(blob);

@@ -663,6 +663,22 @@
     } catch { return null; }
     finally { clearTimeout(timer); }
   }
+  // Một số CDN luôn trả WebP/AVIF bất kể header Accept (không tôn trọng
+  // content negotiation) — chuyển hẳn sang JPEG ngay trên trình duyệt bằng
+  // canvas trước khi lưu, đảm bảo file tải về không phải WebP/AVIF dù CDN
+  // trả định dạng gì. Giữ nguyên jpeg/png/gif, không convert dư.
+  async function toSaveableBlob(blob) {
+    if (blob.type === 'image/jpeg' || blob.type === 'image/png' || blob.type === 'image/gif') return blob;
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+      const converted = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      return converted || blob;
+    } catch { return blob; }
+  }
   $('download').addEventListener('click', async () => {
     if (downloading || busy) return;
     const items = products.filter(p => selected.has(p.id));
@@ -678,6 +694,7 @@
           if (blob) break;
         }
         if (!blob) continue;
+        blob = await toSaveableBlob(blob);
         const url = URL.createObjectURL(blob), a = document.createElement('a');
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' }[blob.type] || 'img';
         a.href = url; a.download = 'category-' + (index + 1) + '.' + ext;
