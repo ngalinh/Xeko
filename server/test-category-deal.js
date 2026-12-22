@@ -41,6 +41,29 @@ test('upsizes Scene7-served category thumbnails (Macy\u2019s, Tommy...) by dropp
   dom.window.close();
 });
 
+test('upsizes Sephora category thumbnails by raising ?imwidth= (CDN riêng, không phải Scene7, verify curl: imwidth=2000+ vẫn 200 OK thay vì từ chối)', () => {
+  const small = 'https://www.sephora.com/productimages/sku/s2556751-main-zoom.jpg?pb=allure-2024-bestofbeauty&imwidth=630';
+  const dom = new JSDOM(`<ul><li><a href="/p/the-ordinary-the-mini-essentials-set-P12345"><img src="${small}" alt="Set"></a></li></ul>`, { url: 'https://www.sephora.com/shop/new-makeup', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  const thumb = new URL(data.products[0].thumbnail);
+  assert.equal(thumb.searchParams.get('imwidth'), '2000');
+  assert.equal(thumb.searchParams.get('pb'), 'allure-2024-bestofbeauty', 'other query params stay untouched');
+  dom.window.close();
+});
+
+test('leaves non-Sephora images and Sephora images without ?imwidth= untouched', () => {
+  const noWidth = 'https://www.sephora.com/productimages/sku/s2556751-main-zoom.jpg';
+  const otherSite = 'https://images.example.com/photo.jpg?imwidth=315';
+  const dom = new JSDOM(`<ul>
+    <li><a href="/p/a-P1"><img src="${noWidth}" alt="A"></a></li>
+    <li><a href="/p/b-P2"><img src="${otherSite}" alt="B"></a></li>
+  </ul>`, { url: 'https://www.sephora.com/shop/new-makeup', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products[0].thumbnail, noWidth);
+  assert.equal(data.products[1].thumbnail, otherSite);
+  dom.window.close();
+});
+
 test('leaves signed/token Scene7 image URLs untouched', () => {
   const signed = 'https://shoptommy.scene7.com/is/image/ShopTommy/XM06111_RBL_main?wid=428&hei=564&token=abc123';
   const dom = new JSDOM(`<ul><li><a href="/en/p/jacket-123"><img src="${signed}" alt="Coat"></a></li></ul>`, { url: 'https://usa.tommy.com/en/sale', runScripts: 'outside-only' });

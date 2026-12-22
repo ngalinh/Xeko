@@ -37,6 +37,17 @@ function extractCategoryProducts() {
     url.searchParams.set('wid', String(width));
     url.searchParams.delete('hei');
   }
+  // Sephora phục vụ ảnh qua CDN riêng (không phải Scene7) — kích thước điều
+  // khiển bằng ?imwidth= (vd imwidth=315/630 cho ảnh card category). Đã
+  // verify bằng curl: tăng imwidth lên 2000+ vẫn trả 200 OK, CDN tự giới hạn
+  // ở kích thước gốc thật của ảnh thay vì từ chối thẳng như
+  // calvinklein.scene7.com — không cần dè dặt mức trần riêng.
+  function upsizeSephoraImage(url) {
+    if (!/(^|\.)sephora\.com$/i.test(url.hostname)) return;
+    if (!url.searchParams.has('imwidth')) return;
+    const width = Math.max(2000, Number(url.searchParams.get('imwidth')) || 0);
+    url.searchParams.set('imwidth', String(width));
+  }
   const imageUrl = value => {
     // "" (src rỗng/thiếu) resolve thành chính URL trang qua new URL(), không
     // phải lỗi cú pháp — phải chặn tay trước khi coi là ảnh hợp lệ. Dùng cả
@@ -47,6 +58,7 @@ function extractCategoryProducts() {
       const u = new URL(value, location.href);
       if (u.protocol !== 'https:') return '';
       upsizeScene7Image(u);
+      upsizeSephoraImage(u);
       return u.href;
     } catch { return ''; }
   };
