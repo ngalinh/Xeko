@@ -584,6 +584,27 @@ $('post-profile').addEventListener('change', () => {
 });
 renderDealDest();
 
+// fetch() trực tiếp từ trình duyệt bị CDN chặn CORS dù <img> vẫn hiển thị
+// bình thường (CORS chỉ áp cho fetch, không áp cho thẻ <img>) — thử lại qua
+// proxy ảnh same-origin của server (/api/product-image) khi fetch thẳng
+// thất bại, để tải được ảnh bất kể website/CDN nào chặn CORS.
+async function fetchImageBlob(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    // Ép ưu tiên jpeg/png: trình duyệt tự thêm Accept có image/webp, khiến
+    // một số CDN trả bản WebP (nén lại) thay vì định dạng gốc của ảnh.
+    const response = await fetch(url, {
+      credentials: 'omit', signal: controller.signal,
+      headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
+    });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return blob.size && blob.type.startsWith('image/') ? blob : null;
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
 // Job nền + poll — tránh giới hạn ~60s của ngrok free khi quét nhiều màu hoặc
 // khi bị chặn bot phải đổi engine (xem get-deal.js), chạy lâu hơn 1 request
 // HTTP giữ được. Poll mỗi 3s, tối đa 10 phút.
@@ -1458,18 +1479,10 @@ async function fetchDeal() {
         const runDownload = async () => {
           download.disabled = true;
           feedback.textContent = 'Đang tải ảnh lớn...';
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 30000);
           try {
-            // Trình duyệt tự thêm Accept ưu tiên image/webp — ép ưu tiên jpeg/png
-            // để CDN trả đúng định dạng gốc thay vì tự đổi qua WebP.
-            const response = await fetch(src, {
-              signal: controller.signal, credentials: 'omit',
-              headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
-            });
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            const blob = await response.blob();
-            if (!blob.size || !blob.type.startsWith('image/')) throw new Error('Không nhận được ảnh');
+            const blob = (await fetchImageBlob(src))
+              || (await fetchImageBlob(BASE_URL + '/api/product-image?url=' + encodeURIComponent(src)));
+            if (!blob) throw new Error('Không tải được ảnh');
             const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
               'image/avif': 'avif', 'image/gif': 'gif' }[blob.type] || 'img';
             const objectUrl = URL.createObjectURL(blob);
@@ -1482,9 +1495,8 @@ async function fetchDeal() {
             setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
             feedback.textContent = 'Đã gửi ảnh tới trình duyệt để lưu.';
           } catch {
-            feedback.textContent = 'Không tải trực tiếp được. Bấm vào ảnh, rồi chọn “Lưu hình ảnh thành…”.';
+            feedback.textContent = 'Không tải được dù đã thử qua server. Bấm vào ảnh, rồi chọn “Lưu hình ảnh thành…”.';
           } finally {
-            clearTimeout(timeout);
             download.disabled = false;
           }
         };
