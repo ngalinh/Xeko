@@ -48,6 +48,22 @@ function extractCategoryProducts() {
     const width = Math.max(2000, Number(url.searchParams.get('imwidth')) || 0);
     url.searchParams.set('imwidth', String(width));
   }
+  // Shopify (Stanley 1913...) phục vụ ảnh qua 2 kiểu gắn kích thước: hậu tố
+  // trong tên file trên domain CDN dùng chung "cdn.shopify.com" (vd
+  // "...Front_412x412.png") hoặc query "?width=" trên domain riêng của shop
+  // qua đường dẫn proxy "/cdn/shop/..." (vd width=960). Bỏ hậu tố tên file để
+  // lấy lại ảnh gốc full-res, và nâng "width" lên mức cao — Shopify CDN chỉ
+  // co nhỏ theo yêu cầu, không phóng to quá ảnh gốc nên không sợ bị từ chối
+  // như Scene7. Bỏ "height" đi kèm để tránh crop lệch tỉ lệ khi chỉ cần ảnh to hơn.
+  function upsizeShopifyImage(url) {
+    if (!/(^|\.)shopify\.com$/i.test(url.hostname) && !/\/cdn\/shop\//i.test(url.pathname)) return;
+    url.pathname = url.pathname.replace(/_\d+x\d+(?=\.[a-z0-9]+$)/i, '');
+    if (url.searchParams.has('width')) {
+      const width = Math.max(2000, Number(url.searchParams.get('width')) || 0);
+      url.searchParams.set('width', String(width));
+      url.searchParams.delete('height');
+    }
+  }
   const imageUrl = value => {
     // "" (src rỗng/thiếu) resolve thành chính URL trang qua new URL(), không
     // phải lỗi cú pháp — phải chặn tay trước khi coi là ảnh hợp lệ. Dùng cả
@@ -59,6 +75,7 @@ function extractCategoryProducts() {
       if (u.protocol !== 'https:') return '';
       upsizeScene7Image(u);
       upsizeSephoraImage(u);
+      upsizeShopifyImage(u);
       return u.href;
     } catch { return ''; }
   };
