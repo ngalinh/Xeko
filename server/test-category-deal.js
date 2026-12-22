@@ -134,6 +134,15 @@ test('prefers the active slideshow image over the hidden first slide (Macy\u2019
   dom.window.close();
 });
 
+test('không đọc JSON-LD nữa khi DOM đã quét ra sản phẩm thật (thực tế gặp trên stanley1913.com: trang /collections/sale nhúng JSON-LD của sản phẩm KHÔNG hiển thị trên trang — widget gợi ý ẩn/app bên thứ 3 — khiến kết quả lẫn sản phẩm lạ dù DOM đã quét đủ)', () => {
+  const extraSchema = JSON.stringify({ '@type': 'Product', name: 'Sản phẩm ẩn không có trên trang', url: product('99').url, image, offers: { priceCurrency: 'USD', price: 5 } });
+  const dom = new JSDOM(`<ul><li><a href="/shop/product/dress?ID=1"><img src="${image}" width="200" height="200"></a><div class="prices">Sale $20</div></li></ul><script type="application/ld+json">${extraSchema}</script>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.equal(data.products.length, 1, 'không được lẫn sản phẩm chỉ có trong JSON-LD khi DOM đã quét ra sản phẩm thật');
+  assert.equal(data.products[0].url, product('1').url);
+  dom.window.close();
+});
+
 test('JSON-LD fallback handles ItemList, malformed scripts and unsafe images', () => {
   const dom = new JSDOM(`<script type="application/ld+json">broken</script><script type="application/ld+json">${JSON.stringify({ '@type': 'ItemList', itemListElement: [{ item: { '@type': 'Product', name: 'Dress', url: product('2').url, image: [image], offers: { priceCurrency: 'USD', price: 20 } } }, { item: { '@type': 'Product', url: product('3').url, image: 'javascript:alert(1)' } }] })}</script>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');

@@ -239,8 +239,17 @@ function extractCategoryProducts() {
     }
     Object.values(node).forEach(visit);
   }
-  for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
-    try { visit(JSON.parse(script.textContent)); } catch {}
+  // Chỉ đọc JSON-LD như PHƯƠNG ÁN DỰ PHÒNG CUỐI khi quét DOM không ra sản
+  // phẩm nào (site render bằng JS/che tên class không đoán được). Nếu DOM đã
+  // quét ra sản phẩm thật rồi thì KHÔNG đọc JSON-LD nữa — thực tế gặp trên
+  // stanley1913.com: trang /collections/sale nhúng sẵn schema.org Product
+  // của cả sản phẩm KHÔNG hiển thị trên trang (vd widget gợi ý ẩn/sản phẩm
+  // liên quan của app bên thứ 3), nên JSON-LD lẫn thêm sản phẩm không có
+  // thật trên trang vào kết quả dù DOM đã quét đủ và đúng.
+  if (!products.size) {
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try { visit(JSON.parse(script.textContent)); } catch {}
+    }
   }
   const next = [...document.querySelectorAll('a[rel="next"], a[aria-label], .pagination a')].find(a => !a.matches('[aria-disabled="true"], .disabled') && (a.rel === 'next' || /^(next|next page|trang sau)$/i.test(clean(a.getAttribute('aria-label') || a.textContent))));
   return { products: [...products.values()].slice(0, 120), nextUrl: next?.href || null };
