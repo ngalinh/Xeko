@@ -8099,6 +8099,9 @@
         form.append('contentType', 'category');
         form.append('categoryName', captionContext.categoryName || '');
         form.append('website', captionContext.website || '');
+        if (Array.isArray(captionContext.prices) && captionContext.prices.length) {
+          form.append('prices', JSON.stringify(captionContext.prices));
+        }
       }
       const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
       const data = await res.json();

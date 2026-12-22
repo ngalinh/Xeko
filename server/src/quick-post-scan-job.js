@@ -108,6 +108,9 @@ function createQuickPostScanRunner(deps) {
       images: [...new Set(items.map(p => p.thumbnail))],
       title: context?.label || 'Danh mục sản phẩm',
       categoryName: context?.category || '', website: context?.website || '',
+      // Giá thật đã quét được (validProduct() đã đòi hỏi mỗi sản phẩm phải có
+      // price) — cho AI dữ liệu thật để nhắc mức giá/sale, không phải bịa.
+      prices: items.slice(0, 5).map(p => p.price).filter(Boolean),
     };
   }
 
@@ -155,7 +158,7 @@ function createQuickPostScanRunner(deps) {
     const examplesStore = JSON.parse(settingsStore.get('ai_guide_examples_v2', '{}'));
     const examples = examplesStore[guideCategory]?.length ? examplesStore[guideCategory] : (examplesStore[''] || []);
     const examplePaths = examples.map(e => localUrlToPath(e.imageUrl)).filter(p => p && fs.existsSync(p));
-    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website } : null;
+    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website, prices: category.prices || [] } : null;
     const suggestions = await suggestContent(imagePaths.slice(0, 5), guide, examplePaths, style, guideCategory, category ? '' : title, captionContext);
     const message = typeof suggestions?.[0] === 'string' ? suggestions[0].trim() : '';
     if (!message) throw new Error('AI trả caption trống.');

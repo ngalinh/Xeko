@@ -543,7 +543,12 @@
     const productName = contextLabel + 'Danh mục gồm ' + items.length + ' sản phẩm: ' + names.join('; ') + (items.length > names.length ? '…' : '');
     editorContext = {
       images, productName, items: items.slice(0, 5),
-      captionContext: { type: 'category', categoryName: categoryContext?.category || '', website: categoryContext?.website || '' },
+      captionContext: {
+        type: 'category', categoryName: categoryContext?.category || '', website: categoryContext?.website || '',
+        // Giá thật đã quét được của các sản phẩm dùng để viết bài (vd "$36.00 (-25%) ·
+        // Giá gốc $48.00") — cho AI dữ liệu thật để nhắc mức giá/sale, không phải bịa.
+        prices: items.slice(0, 5).map(p => p.price).filter(Boolean),
+      },
       // AI chỉ cần xem 5 ảnh đại diện để viết nội dung, nhưng bài đăng/bản
       // nháp lưu lại nên có đủ ảnh của các sản phẩm đã chọn — giới hạn 30 cho
       // khớp với giới hạn upload hiện có của /api/contents (server/index.js).
