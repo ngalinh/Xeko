@@ -138,7 +138,7 @@
 .deal-workspace .deal-ai-voice-presets { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
 .deal-workspace .deal-ai-voice-presets button { margin:0; padding:6px 12px; border:1px solid var(--xk-brand-border, rgba(37,99,235,.22)); border-radius:999px; background:var(--deal-bg); color:var(--xk-primary, #2563EB); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
 .deal-workspace .deal-ai-voice-presets button:hover { background:var(--xk-primary-soft-2, rgba(37,99,235,.14)); }
-.deal-workspace .deal-ai-voice textarea { width:100%; box-sizing:border-box; min-height:120px; padding:12px 14px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); color:var(--deal-text); font:inherit; font-size:14px; line-height:1.55; resize:vertical; }
+.deal-workspace .deal-ai-voice textarea { width:100%; box-sizing:border-box; min-height:120px; padding:12px 14px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); color:var(--deal-text); font:inherit; font-size:14px; line-height:1.55; resize:vertical; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 .deal-workspace .deal-ai-voice textarea:focus { outline:none; border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 3px var(--xk-primary-soft-2, rgba(37,99,235,.14)); }
 .deal-workspace .deal-ai-voice-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
 .deal-workspace .deal-ai-voice-actions button { margin:0; height:38px; padding:0 16px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
