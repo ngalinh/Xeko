@@ -278,3 +278,38 @@ test('result modes preserve the shared toolbar and Enter detects each new link',
     assert.equal(root.querySelector('[data-deal-url-bar]').hidden, true);
   } finally { dom.window.close(); }
 });
+
+test('index.html: gợi ý dưới ô link đổi theo site đang dán', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.fetch = async () => ({ ok: true, json: async () => [] });
+  w.eval(read('product-deal.js'));
+  const input = w.document.querySelector('#deal-shared-url');
+  const hint = w.document.querySelector('[data-deal-sites-hint]');
+  const initial = hint.textContent;
+  const paste = value => { input.value = value; input.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  for (const [url, name] of [
+    ['https://www.macys.com/shop/sale', "Macy's"], ['https://usa.tommy.com/en/sale', 'Tommy Hilfiger'],
+    ['https://www.belk.com/beauty/', 'Belk'], ['https://www.calvinklein.us/en/sale', 'Calvin Klein'],
+    ['https://www.sephora.com/sale', 'Sephora'], ['https://www.amazon.com/dp/B0', 'Amazon'],
+    ['https://www.stanley1913.com/collections/sale', 'Stanley 1913'],
+  ]) {
+    paste(url);
+    assert.equal(hint.textContent, '✓ ' + name + ': hỗ trợ tốt');
+    assert.equal(hint.classList.contains('is-supported'), true);
+    assert.ok(initial.includes(name), 'câu mặc định phải có ' + name);
+  }
+  for (const url of ['https://www.example.com/sale', 'https://notmacys.com/', 'https://www.macys.com.example.com/']) {
+    paste(url);
+    assert.match(hint.textContent, /chưa được kiểm chứng/);
+    assert.equal(hint.className, 'deal-sites-hint is-unverified');
+  }
+  for (const value of ['', 'https://', 'macys']) {
+    paste(value);
+    assert.equal(hint.textContent, initial);
+    assert.equal(hint.className, 'deal-sites-hint');
+  }
+  // Chờ các fetch lúc khởi tạo trang xong rồi mới đóng DOM.
+  await new Promise(resolve => setTimeout(resolve, 20));
+  w.close();
+});

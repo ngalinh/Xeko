@@ -1101,6 +1101,35 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
   else if (active === 'auto') root.querySelector('[data-auto-go]')?.click();
 });
 
+// Dòng gợi ý dưới ô link: chưa có link thì liệt kê site hỗ trợ tốt (chữ sẵn
+// trong HTML), có link thì báo site đó đã kiểm chứng hay chưa. Thêm site mới
+// thì sửa cả danh sách này lẫn câu trong index.html.
+const SUPPORTED_DEAL_SITES = [
+  ['macys.com', "Macy's"], ['usa.tommy.com', 'Tommy Hilfiger'], ['belk.com', 'Belk'],
+  ['calvinklein.us', 'Calvin Klein'], ['sephora.com', 'Sephora'], ['amazon.com', 'Amazon'],
+  ['stanley1913.com', 'Stanley 1913'],
+];
+const sitesHint = root.querySelector('[data-deal-sites-hint]');
+if (sitesHint) {
+  const defaultHint = sitesHint.textContent;
+  const updateSitesHint = () => {
+    let host = '';
+    try {
+      const u = new URL($('url').value.trim());
+      if (/^https?:$/.test(u.protocol) && u.hostname.includes('.')) host = u.hostname;
+    } catch { /* chưa phải link hoàn chỉnh — giữ câu mặc định */ }
+    const site = host && SUPPORTED_DEAL_SITES.find(([domain]) => host === domain || host.endsWith('.' + domain));
+    const text = !host ? defaultHint
+      : site ? '✓ ' + site[1] + ': hỗ trợ tốt'
+      : 'Site này chưa được kiểm chứng, vẫn có thể thử';
+    sitesHint.classList.toggle('is-supported', !!site);
+    sitesHint.classList.toggle('is-unverified', !!host && !site);
+    if (sitesHint.textContent !== text) sitesHint.textContent = text;
+  };
+  $('url').addEventListener('input', updateSitesHint);
+  updateSitesHint();
+}
+
 // Nhớ proxy + trình duyệt đã chọn lần trước — lưu trên server (không dùng
 // localStorage) để mọi thiết bị đăng nhập cùng tài khoản thấy cùng cấu hình.
 fetch(BASE_URL + '/api/deal-settings').then(r => r.json()).then(settings => {
