@@ -4912,11 +4912,16 @@
           </div>
           <textarea id="category-ai-text" data-category="ai-result-text" rows="7"></textarea>
         </div>
-        <div class="category-ai-result-actions">
-          <button type="button" data-category="ai-result-copy">Sao chép</button>
-          <button type="button" data-category="ai-result-save">Lưu bản nháp</button>
-          <span class="category-ai-save-status" data-category="ai-result-save-status"></span>
+        <div class="deal-draft-actions">
+          <button type="button" data-category="ai-result-save" class="deal-btn-secondary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Lưu bản nháp</button>
+          <button type="button" data-category="ai-result-post" class="deal-btn-primary" title="Lưu nội dung rồi chọn tài khoản, nơi đăng"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Đăng bài</button>
         </div>
+        <span class="category-ai-save-status" data-category="ai-result-save-status"></span>
+        <a data-category="ai-result-draft-library" hidden>Mở bản nháp</a>
+        <button type="button" data-category="ai-result-use-for-post" hidden title="Chuyển nội dung + ảnh sang tab Đăng bài để chọn kênh và gửi"
+          style="padding:9px 18px; background:#D1FAE5; color:#065F46; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; margin-top:14px; margin-left:10px;">
+          Chuyển sang trang đăng bài
+        </button>
       </div>
       <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
       <div class="category-ai-each-list" data-category="ai-each-list"></div>

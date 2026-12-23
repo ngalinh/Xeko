@@ -420,6 +420,35 @@ test('"Lưu bản nháp" cho danh mục gửi đúng ảnh/tiêu đề đã dùn
   dom.window.close();
 });
 
+test('nút "Lưu bản nháp"/"Đăng bài" cho danh mục đồng bộ với trang "Lấy deal": lưu xong hiện "Mở bản nháp"/"Chuyển sang trang đăng bài", "Đăng bài" còn mở popup đăng bài', async () => {
+  const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
+  const category = w.document.querySelector('[data-deal-tab="category"]'); category.click();
+  get('url').value = 'https://www.macys.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  w.aiSuggestFromUrls = async () => 'Nội dung sale mẫu';
+  get('ai-content').click(); await tick();
+  let saved = null;
+  w.fetch = async (url, opts) => {
+    if (url === image) return { blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
+    if (url === '/b/member/api/contents') { saved = opts; return { ok: true, json: async () => ({ id: 77, body: 'Nội dung sale mẫu' }) }; }
+    throw new Error('unexpected fetch ' + url);
+  };
+  get('ai-result-save').click(); await tick(); await tick();
+  assert.match(get('ai-result-save-status').textContent, /Đã lưu bản nháp #77/);
+  assert.equal(get('ai-result-draft-library').hidden, false);
+  assert.equal(get('ai-result-draft-library').href, 'https://example.com/b/member/?page=drafts&draft=77');
+  assert.equal(get('ai-result-use-for-post').hidden, false);
+
+  let openedId = null, openedForPosting = null;
+  w.openContentModal = async (id, forPosting) => { openedId = id; openedForPosting = forPosting; };
+  saved = null;
+  get('ai-result-post').click(); await tick(); await tick();
+  assert.equal(saved.body.get('title'), 'Nội dung danh mục (2 sản phẩm)', 'Đăng bài cũng tạo bản nháp mới giống Lưu bản nháp');
+  assert.equal(openedId, 77);
+  assert.equal(openedForPosting, true);
+  dom.window.close();
+});
+
 test('"Lưu bản nháp" cho danh mục lưu đủ ảnh của TẤT CẢ sản phẩm đã chọn, không chỉ 5 ảnh gửi AI', async () => {
   const items = Array.from({ length: 7 }, (_, i) => product(String(i + 1)));
   const { dom, w, get } = setup([{ products: items }]);

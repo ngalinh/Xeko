@@ -69,8 +69,10 @@
       try { data = await response.json(); } catch { throw new Error('Server phản hồi không hợp lệ.'); }
       if (!response.ok) throw new Error(data.error || 'Không lưu được bản nháp.');
       statusEl.textContent = 'Đã lưu bản nháp #' + data.id + '.';
+      return data;
     } catch (e) {
       statusEl.textContent = '❌ ' + e.message;
+      return null;
     }
   }
   function renderImages(container, items) {
@@ -480,7 +482,7 @@
     $('editor-retry').disabled = true;
     $('ai-content').disabled = true;
     editorChips.forEach(chip => { chip.disabled = true; });
-    $('ai-result-copy').disabled = $('ai-result-save').disabled = true;
+    $('ai-result-save').disabled = $('ai-result-post').disabled = true;
     box.readOnly = true;
     box.value = '';
     box.placeholder = 'AI đang viết nội dung danh mục…';
@@ -506,7 +508,7 @@
     } finally {
       editorBusy = false;
       box.readOnly = false;
-      $('ai-result-copy').disabled = $('ai-result-save').disabled = false;
+      $('ai-result-save').disabled = $('ai-result-post').disabled = false;
       box.placeholder = '';
       box.classList.remove('is-loading');
       box.setAttribute('aria-busy', 'false');
@@ -558,18 +560,45 @@
     };
     $('ai-result').hidden = false;
     $('editor-panel').hidden = false;
+    $('ai-result-draft-library').hidden = true;
+    $('ai-result-use-for-post').hidden = true;
     showView('content');
     generateCategoryContent();
   });
-  $('ai-result-copy').addEventListener('click', async () => {
-    const text = $('ai-result-text').value;
-    if (!text) return;
-    try { await navigator.clipboard.writeText(text); flashStatus('Đã sao chép nội dung.'); }
-    catch { $('error').textContent = 'Không sao chép được. Hãy chọn và copy thủ công.'; }
-  });
-  $('ai-result-save').addEventListener('click', () => {
-    saveDraft({ title: lastCategoryAiTitle, body: $('ai-result-text').value, images: lastCategoryAiImages },
+  // Lưu bản nháp + hiện 2 lối tắt sau đó, giống trang "Lấy deal" từng sản
+  // phẩm — cần nạp item vừa lưu vào cache _contentItems thì openContentModal
+  // mới tìm thấy (hàm đó no-op âm thầm nếu item chưa có trong cache).
+  async function saveCategoryDraft() {
+    const data = await saveDraft({ title: lastCategoryAiTitle, body: $('ai-result-text').value, images: lastCategoryAiImages },
       $('ai-result-save-status'));
+    if (!data) return null;
+    if (typeof _contentItems !== 'undefined') {
+      _contentItems = _contentItems.filter(c => c.id !== data.id);
+      _contentItems.push(data);
+    }
+    $('ai-result-draft-library').href = base + '/?page=drafts&draft=' + encodeURIComponent(data.id);
+    $('ai-result-draft-library').hidden = false;
+    $('ai-result-use-for-post').hidden = false;
+    $('ai-result-use-for-post').onclick = () => { if (typeof useContent === 'function') useContent(data.id); };
+    return data;
+  }
+  $('ai-result-save').addEventListener('click', saveCategoryDraft);
+  $('ai-result-post').addEventListener('click', async () => {
+    const data = await saveCategoryDraft();
+    if (!data) return;
+    try {
+      if (typeof openContentModal !== 'function') throw new Error('Không có popup đăng bài');
+      await openContentModal(data.id, true);
+    } catch {
+      $('ai-result-save-status').textContent = 'Đã lưu bản nháp #' + data.id + ' nhưng chưa mở được cửa sổ đăng bài. Bấm "Mở bản nháp" để tiếp tục.';
+    }
+  });
+  $('ai-result-draft-library').addEventListener('click', async (event) => {
+    if (typeof switchPage !== 'function') return;
+    event.preventDefault();
+    const id = Number(new URL(event.currentTarget.href).searchParams.get('draft'));
+    await switchPage('drafts');
+    if (Number.isSafeInteger(id) && id > 0 && typeof openContentModal === 'function') await openContentModal(id);
   });
   $('ai-each').addEventListener('click', () => {
     if (batchRunning) { batchCancelled = true; update(); return; }
