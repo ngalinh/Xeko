@@ -20,6 +20,10 @@
 .deal-workspace .deal-cmd-url { flex:1 1 320px; }
 .deal-workspace .deal-cmd-label { font-size:12px; font-weight:600; color:var(--deal-muted); }
 .deal-workspace .deal-sites-hint { font-size:12px; color:var(--deal-muted); line-height:1.5; }
+.deal-workspace .deal-sites-hint.is-supported { color:#15803d; font-weight:600; }
+.deal-workspace .deal-sites-hint.is-unverified { color:#b45309; font-weight:600; }
+[data-theme=dark] .deal-workspace .deal-sites-hint.is-supported { color:#86efac; }
+[data-theme=dark] .deal-workspace .deal-sites-hint.is-unverified { color:#fcd34d; }
 .deal-workspace .deal-cmd .deal-color-options { display:flex; flex-wrap:nowrap; height:48px; align-items:stretch; }
 .deal-workspace .deal-cmd .all-colors-option { padding:0 12px; }
 .deal-workspace .deal-url-input { position:relative; flex:1; min-width:0; }
