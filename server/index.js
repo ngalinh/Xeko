@@ -2407,6 +2407,16 @@ app.get('/api/get-deal-image', async (req, res) => {
   }
 });
 
+// Tra tỷ giá Basso Partner API (website đặt mua / fallback quốc gia Mỹ) để tự
+// fill ô "Tỷ giá" ở trang Lấy deal — xem server/src/basso-partner-api.js.
+const bassoPartnerApi = require('./src/basso-partner-api');
+app.get('/api/exchange-rate', async (req, res) => {
+  const website = String(req.query.website || '').trim();
+  if (!website) return res.json({ rate: null });
+  const result = await bassoPartnerApi.getExchangeRateForWebsite(website);
+  res.json(result || { rate: null });
+});
+
 // ===== KHO CONTENT =====
 const contentStore = require('./src/database/content-store');
 

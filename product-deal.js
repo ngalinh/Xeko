@@ -916,6 +916,20 @@ function computeVndPrice() {
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
+// Tự fill ô Tỷ giá từ Basso Partner API (website đặt mua / fallback quốc gia
+// Mỹ) theo hostname của link vừa lấy deal — chỉ fill khi ô đang trống, không
+// đè giá trị người dùng đã nhập tay. Im lặng bỏ qua nếu tra không ra.
+async function autofillExchangeRate(url) {
+  if ($('exchange-rate').value.trim()) return;
+  let hostname;
+  try { hostname = new URL(url).hostname; } catch { return; }
+  try {
+    const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname));
+    const data = await res.json();
+    if (data?.rate) $('exchange-rate').value = `1 USD = ${Number(data.rate).toLocaleString('vi-VN')} VND`;
+  } catch { /* bỏ qua, để nhập tay */ }
+}
+
 // Lịch sử lấy deal — tên sản phẩm/link/website đã lấy gần đây, để biết ai đã lấy gì.
 const activityMode = !!root.querySelector('[data-activity-filter]');
 let activityFilter = 'all';
@@ -1395,6 +1409,7 @@ async function fetchDeal() {
     $('price').textContent = sale ? sale[1].trim() : (rawPrice || 'Chưa có giá');
     $('original-price').textContent = original ? original[1].trim() : '—';
     $('discount').textContent = discount ? discount[1] + '%' : '—';
+    await autofillExchangeRate(url);
     computeVndPrice();
 
     const images = (Array.isArray(data.images) ? data.images : []).filter(src => {
