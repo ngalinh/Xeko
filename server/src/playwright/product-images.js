@@ -84,6 +84,11 @@ function collectProductImages({ markThumbnails = false } = {}) {
     // Sephora's generated CSS-in-JS classes (vd "css-1l0261m") đổi mỗi lần
     // build nên không khoá được — id "product-media" mới là phần ổn định.
     '[id*="product-media"]',
+    // Site dùng Foundation CSS grid (class kiểu "grid-container grid-x",
+    // "cell medium-6 large-6"...) bọc ảnh PDP trong
+    // "main-image-and-alts-container" — không khớp "[class*=\"alt-img\"]" ở
+    // trên vì tên thật là "alts" (số nhiều) chứ không phải "alt-img".
+    '[class*="main-image-and-alts"]',
   ].join(',');
   // JSON-LD "Product.image" can legitimately list ONE representative photo per
   // COLOR VARIANT under a single entry (confirmed: one Macy's product page had
@@ -189,6 +194,8 @@ function collectProductImages({ markThumbnails = false } = {}) {
     // tên thẻ riêng nên các pattern [class*="product-gallery"] ở trên
     // không khớp), ảnh nằm trong .c-desktopGallery bên trong nó.
     'product-gallery img', '[class*="desktopGallery"] img',
+    // Gallery "main-image-and-alts-container" (xem comment ở galleryRoots).
+    '[class*="main-image-and-alts"] img',
     '[class*="product-gallery"] source',
     '[class*="product-images"] source',
     '[id*="productImages"] source',
@@ -196,6 +203,7 @@ function collectProductImages({ markThumbnails = false } = {}) {
     '[class*="imageGrid"] source',
     '[id*="product-media"] source',
     'product-gallery source', '[class*="desktopGallery"] source',
+    '[class*="main-image-and-alts"] source',
   ];
   // Macy's picture component can sit outside the named gallery containers.
   // Scope this fallback to Macy's; the class is generic on other storefronts.
