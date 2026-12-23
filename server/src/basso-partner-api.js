@@ -6,9 +6,9 @@ const BASE_URL = (process.env.BASSO_PARTNER_API_BASE_URL || '').replace(/\/+$/, 
 const API_KEY = process.env.BASSO_PARTNER_API_KEY || '';
 const EMAIL = process.env.BASSO_PARTNER_EMAIL || '';
 const PASSWORD = process.env.BASSO_PARTNER_PASSWORD || '';
-// Website_orders trả tỷ giá theo nhiều nhóm khách (customer_group) — để trống thì
-// lấy nhóm đầu tiên trả về; đặt id để luôn lấy đúng 1 nhóm cố định.
-const CUSTOMER_GROUP_ID = process.env.BASSO_PARTNER_CUSTOMER_GROUP_ID || '';
+// Website_orders trả tỷ giá theo nhiều nhóm khách (CTV, Sỉ nhỏ, Sỉ vừa, Sỉ to...)
+// — Xeko luôn lấy đúng nhóm theo TÊN này (so khớp không phân biệt hoa/thường).
+const CUSTOMER_GROUP_NAME = (process.env.BASSO_PARTNER_CUSTOMER_GROUP_NAME || 'CTV').trim().toLowerCase();
 // Brand dùng khi fallback tỷ giá quốc gia Mỹ (website không có tỷ giá riêng).
 const BRAND = process.env.BASSO_PARTNER_BRAND || 'shipus';
 const US_COUNTRY_ID = 1;
@@ -90,11 +90,8 @@ async function fetchCountryBrandRate(countryId, brand) {
 
 function pickWebsiteRate(entry) {
   if (!Array.isArray(entry.rates) || !entry.rates.length) return null;
-  if (CUSTOMER_GROUP_ID) {
-    const match = entry.rates.find(r => String(r.customer_group_id) === String(CUSTOMER_GROUP_ID));
-    if (match) return match.rate;
-  }
-  return entry.rates[0].rate;
+  const match = entry.rates.find(r => String(r.customer_group_name || '').trim().toLowerCase() === CUSTOMER_GROUP_NAME);
+  return (match || entry.rates[0]).rate;
 }
 
 // Trả { rate, source: 'website'|'country', label } hoặc null nếu chưa cấu hình / không tra được.
