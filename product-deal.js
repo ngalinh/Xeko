@@ -1106,9 +1106,7 @@ root.querySelector('[data-deal-url-bar] input')?.addEventListener('keydown', e =
 // trong HTML), có link thì báo site đó đã kiểm chứng hay chưa. Thêm site mới
 // thì sửa cả danh sách này lẫn câu trong index.html.
 const SUPPORTED_DEAL_SITES = [
-  ['macys.com', "Macy's"], ['usa.tommy.com', 'Tommy Hilfiger'], ['belk.com', 'Belk'],
-  ['calvinklein.us', 'Calvin Klein'], ['sephora.com', 'Sephora'], ['amazon.com', 'Amazon'],
-  ['stanley1913.com', 'Stanley 1913'],
+  'macys.com', 'usa.tommy.com', 'belk.com', 'calvinklein.us', 'sephora.com', 'amazon.com', 'stanley1913.com',
 ];
 const sitesHint = root.querySelector('[data-deal-sites-hint]');
 if (sitesHint) {
@@ -1119,12 +1117,12 @@ if (sitesHint) {
       const u = new URL($('url').value.trim());
       if (/^https?:$/.test(u.protocol) && u.hostname.includes('.')) host = u.hostname;
     } catch { /* chưa phải link hoàn chỉnh — giữ câu mặc định */ }
-    const site = host && SUPPORTED_DEAL_SITES.find(([domain]) => host === domain || host.endsWith('.' + domain));
+    const supported = !!host && SUPPORTED_DEAL_SITES.some(domain => host === domain || host.endsWith('.' + domain));
     const text = !host ? defaultHint
-      : site ? '✓ ' + site[1] + ': hỗ trợ tốt'
+      : supported ? '✓ Checked'
       : 'Site này chưa được kiểm chứng, vẫn có thể thử';
-    sitesHint.classList.toggle('is-supported', !!site);
-    sitesHint.classList.toggle('is-unverified', !!host && !site);
+    sitesHint.classList.toggle('is-supported', supported);
+    sitesHint.classList.toggle('is-unverified', !!host && !supported);
     if (sitesHint.textContent !== text) sitesHint.textContent = text;
   };
   $('url').addEventListener('input', updateSitesHint);
