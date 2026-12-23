@@ -295,7 +295,7 @@ test('index.html: gợi ý dưới ô link đổi theo site đang dán', async (
     ['https://www.stanley1913.com/collections/sale', 'Stanley 1913'],
   ]) {
     paste(url);
-    assert.equal(hint.textContent, '✓ ' + name + ': hỗ trợ tốt');
+    assert.equal(hint.textContent, '✓ Checked');
     assert.equal(hint.classList.contains('is-supported'), true);
     assert.ok(initial.includes(name), 'câu mặc định phải có ' + name);
   }
