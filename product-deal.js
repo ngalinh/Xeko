@@ -912,7 +912,7 @@ function computeVndPrice() {
   const sale = saleMatch ? parseFloat(saleMatch[0].replace(/,/g, '')) : null;
   const rateMatch = ($('exchange-rate').value || '').match(/([\d.,]+)\s*(?:vnd|đ)?\s*$/i);
   const rate = rateMatch ? parseInt(rateMatch[1].replace(/[.,]/g, ''), 10) : null;
-  $('price-vnd').textContent = (sale && rate) ? Math.round(sale * rate).toLocaleString('vi-VN') + ' VNĐ' : '—';
+  $('price-vnd').textContent = (sale && rate) ? Math.round(sale * rate).toLocaleString('en-US') + ' VNĐ' : '—';
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
@@ -926,7 +926,7 @@ async function autofillExchangeRate(url) {
   try {
     const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname));
     const data = await res.json();
-    if (data?.rate) $('exchange-rate').value = `1 USD = ${Number(data.rate).toLocaleString('vi-VN')} VND`;
+    if (data?.rate) $('exchange-rate').value = `1 USD = ${Number(data.rate).toLocaleString('en-US')} VND`;
   } catch { /* bỏ qua, để nhập tay */ }
 }
 
