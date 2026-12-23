@@ -82,7 +82,7 @@ async function fixture(options = {}) {
   get('url').value = options.url || 'https://shop.example/product';
   get('post-profile').value = 'chosen';
   get('post-profile').dispatchEvent(new w.Event('change'));
-  // Chọn nơi đăng qua dòng thẻ "⚡ Đăng nhanh tới": "+ Thêm nơi đăng" → bấm từng mục.
+  // Chọn nơi đăng qua dòng thẻ "⚡ Đăng nhanh tới": "Chọn nơi đăng" → bấm từng mục.
   get('add-chip').click();
   const count = get('add-list').querySelectorAll('[data-channel]').length;
   for (let i = 0; i < (options.allTargets ? count : 1); i++) {
@@ -230,5 +230,74 @@ test('opening the "Hoạt động lấy deal" tab auto-claims and posts any job 
   assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 1);
   assert.ok(calls.some(c => c.url.endsWith('/api/quick-post-jobs/job-1/finish')));
   assert.equal(get('history-body').querySelector('button'), null, 'no manual action button is needed anymore');
+  dom.window.close();
+});
+
+test('khung chọn nơi đăng: chia tab, giữ vị trí khi chọn, nhóm lẻ, tìm kiếm và bỏ chọn hết', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.CSS = { escape: s => s.replace(/[^\w-]/g, '\\$&') };
+  const reply = data => ({ ok: true, json: async () => data });
+  const zalo = Array.from({ length: 6 }, (_, i) => ({ key: 'z' + i, name: 'Zalo ' + i }));
+  const profile = { fbGroups: ['g1', 'g2'], fbPages: [], zaloGroups: ['z0'], instagram: ['ig1'] };
+  w.fetch = async url => {
+    if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'a', name: 'A' }, { key: 'many', name: 'Many' }, { key: 'fb', name: 'FB' }], instagram: [{ key: 'ig1', name: 'insta' }] });
+    if (url.endsWith('/api/channels')) return reply({
+      profileChannels: { a: profile, many: { ...profile, zaloGroups: zalo.map(z => z.key) }, fb: {} },
+      fbGroups: [{ key: 'g1', id: '1', name: 'Hội A', category: 'Test' }, { key: 'g2', id: '2', name: 'Hội B', category: 'Test' }], fbPages: [], zaloGroups: zalo,
+    });
+    return reply([]);
+  };
+  w.eval(read('product-deal.js'));
+  await tick();
+  const get = id => w.document.querySelector('[data-deal-id="' + id + '"]');
+  const useProfile = key => { get('post-profile').value = key; get('post-profile').dispatchEvent(new w.Event('change')); };
+  const labels = () => [...get('add-list').querySelectorAll('.deal-pop-label')].map(x => x.textContent);
+  const channel = key => get('add-list').querySelector('[data-channel="' + key + '"]');
+  const tab = id => get('add-tabs').querySelector('[data-platform-tab="' + id + '"]');
+  const saved = () => JSON.parse(w.localStorage.getItem('xeko-deal-quick-dest')).channels;
+
+  useProfile('a');
+  get('add-chip').click();
+  assert.equal(get('add-search-box').hidden, true);
+  assert.deepEqual(labels(), ['Profile', 'Test', 'Zalo 0', 'insta']);
+  channel('zalo:z0').click();
+  assert.deepEqual(labels(), ['Profile', 'Test', 'Zalo 0', 'insta'], 'chọn xong không nhảy chỗ');
+  assert.equal(get('add-chip').textContent, 'Nơi đăng: Zalo 0');
+
+  tab('fb').click();
+  assert.deepEqual(labels(), ['Profile', 'Test']);
+  assert.match(tab('zalo').textContent, /Zalo 1/);
+  get('add-list').querySelector('[data-cat-expand]').click();
+  channel('fbgroup:g1').click();
+  assert.ok(channel('group:Test').classList.contains('is-part'));
+  assert.match(channel('group:Test').textContent, /1\/2 nhóm/);
+  channel('fbgroup:g2').click();
+  assert.deepEqual(saved(), ['zalo:z0', 'group:Test'], 'đủ nhóm lẻ thì gộp thành phân loại');
+  channel('fbgroup:g1').click();
+  assert.deepEqual(saved(), ['zalo:z0', 'fbgroup:g2']);
+  assert.equal(get('add-chip').textContent, 'Nơi đăng: 2 đã chọn');
+  assert.equal(get('add-chip').title, 'Zalo 0, Hội B');
+
+  get('add-clear').click();
+  assert.deepEqual(saved(), []);
+  assert.equal(get('add-clear').hidden, true);
+  assert.equal(get('add-chip').textContent, 'Chọn nơi đăng');
+  assert.equal(get('add-pop').hidden, false);
+
+  useProfile('many');
+  assert.equal(get('add-search-box').hidden, false);
+  get('add-search').value = 'zalo 3';
+  get('add-search').dispatchEvent(new w.Event('input'));
+  assert.deepEqual(labels(), ['Zalo 3'], 'đang ở tab Facebook vẫn tìm ra Zalo');
+  assert.equal(tab('all').getAttribute('aria-pressed'), 'true');
+  tab('ig').click();
+  assert.equal(get('add-search').value, '');
+  assert.deepEqual(labels(), ['insta']);
+
+  useProfile('fb');
+  assert.equal(get('add-tabs').hidden, true, 'chỉ có 1 nền tảng thì không cần tab');
+  assert.deepEqual(labels(), ['Profile']);
+  await tick();
   dom.window.close();
 });
