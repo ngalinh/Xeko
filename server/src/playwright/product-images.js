@@ -196,6 +196,12 @@ function collectProductImages({ markThumbnails = false } = {}) {
     'product-gallery img', '[class*="desktopGallery"] img',
     // Gallery "main-image-and-alts-container" (xem comment ở galleryRoots).
     '[class*="main-image-and-alts"] img',
+    // Carter's (Chakra UI): class gắn THẲNG trên <img>, không phải trên 1
+    // container bọc ngoài như các site khác — dải carousel dùng CHUNG đúng
+    // 1 class "product-tile-image-main" lặp lại cho mọi ảnh/mọi sản phẩm
+    // (kể cả widget gợi ý), nên PHẢI lọc theo alt "Product image N of
+    // <tên>" (xem bên dưới) để không lẫn ảnh sản phẩm khác.
+    'img[class*="product-tile-image"]',
     '[class*="product-gallery"] source',
     '[class*="product-images"] source',
     '[id*="productImages"] source',
@@ -214,6 +220,12 @@ function collectProductImages({ markThumbnails = false } = {}) {
     // Gallery thumbnails and picture sources often have no alt. Their gallery
     // supplies context; standalone picture components still need product identity.
     if (img.closest(excluded)) continue;
+    // Carter's alt text tự ghi rõ "Product image N of <tên sản phẩm>" — áp
+    // dụng chung (không gắn cờ riêng site) vì định dạng này đủ đặc trưng,
+    // không sợ khớp nhầm site khác; cần lọc để widget gợi ý (cùng dùng class
+    // "product-tile-image-main" cho sản phẩm KHÁC) không bị lẫn vào.
+    const tileImageAlt = img.getAttribute('alt')?.match(/^Product image \d+ of (.+)$/i)?.[1];
+    if (tileImageAlt && !matchesName(tileImageAlt)) continue;
     if (isTommy) {
       const link = img.closest('a[href]');
       if (link && new URL(link.href, document.baseURI).pathname !== new URL(document.baseURI).pathname) continue;

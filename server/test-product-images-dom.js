@@ -346,3 +346,26 @@ assert.deepEqual(collectProductImages(), ['https://usa.tommy.com/polo-meta.jpg']
 delete global.document;
 tommyDom.window.close();
 console.log('Tommy unrelated gallery and metadata regression checks passed');
+
+// Carter's (Chakra UI): class "product-tile-image-main" gắn THẲNG trên <img>
+// (không phải container bọc ngoài), dùng CHUNG cho cả carousel ảnh thật lẫn
+// khối sản phẩm gợi ý khác (không nằm trong excluded container nào) — chỉ
+// alt text "Product image N of <tên>" phân biệt được đúng sản phẩm.
+const cartersDom = new JSDOM(`
+  <h1>Baby Girl 3-Piece Floral Corduroy Long-Sleeve Dress Set - Pink/Cream</h1>
+  <div class="css-1obcr0f">
+    <img class="chakra-image product-tile-image-main css-83l3dq" alt="Product image 1 of Baby Girl 3-Piece Floral Corduroy Long-Sleeve Dress Set - Pink/Cream" src="https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dwbda9b002/productimages/1W099010.jpg?sw=320">
+    <img class="chakra-image product-tile-image-main css-83l3dq" alt="Product image 2 of Baby Girl 3-Piece Floral Corduroy Long-Sleeve Dress Set - Pink/Cream" src="https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dwbda9b002/productimages/1W099010_alt1.jpg?sw=320">
+  </div>
+  <div class="css-bgmk1r">
+    <img class="chakra-image product-tile-image-main css-83l3dq" alt="Product image 1 of Baby Girl Ruffle Romper - Blue" src="https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dwbda9b002/productimages/other.jpg?sw=320">
+  </div>
+`, { url: 'https://www.carters.com/carters-baby-girl/1W099010.html' });
+global.document = cartersDom.window.document;
+assert.deepEqual(collectProductImages().sort(), [
+  'https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dwbda9b002/productimages/1W099010.jpg?sw=320',
+  'https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dwbda9b002/productimages/1W099010_alt1.jpg?sw=320',
+].sort());
+delete global.document;
+cartersDom.window.close();
+console.log('Carter\'s product-tile-image-main regression checks passed');
