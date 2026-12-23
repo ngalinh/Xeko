@@ -19,6 +19,7 @@
 .deal-workspace .deal-cmd-field { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .deal-workspace .deal-cmd-url { flex:1 1 320px; }
 .deal-workspace .deal-cmd-label { font-size:12px; font-weight:600; color:var(--deal-muted); }
+.deal-workspace .deal-sites-hint { font-size:12px; color:var(--deal-muted); line-height:1.5; }
 .deal-workspace .deal-cmd .deal-color-options { display:flex; flex-wrap:nowrap; height:48px; align-items:stretch; }
 .deal-workspace .deal-cmd .all-colors-option { padding:0 12px; }
 .deal-workspace .deal-url-input { position:relative; flex:1; min-width:0; }
