@@ -4824,23 +4824,29 @@
         <span class="deal-dest-label"><span aria-hidden="true">⚡</span> Đăng nhanh tới</span>
         <select id="deal-post-profile" data-deal-id="post-profile" hidden aria-hidden="true" tabindex="-1"><option value="">Chọn tài khoản</option></select>
         <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-account" data-deal-id="account-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-account-pop">Chọn tài khoản</button>
+          <button type="button" class="deal-chip deal-chip-account" data-deal-id="account-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-account-pop deal-add-pop">Chọn tài khoản và nơi đăng</button>
           <div class="deal-pop" id="deal-account-pop" data-deal-id="account-pop" hidden>
             <div class="deal-pop-head">Đăng bằng tài khoản</div>
             <div class="deal-pop-list" data-deal-id="account-list" role="listbox" aria-label="Tài khoản"></div>
             <div class="deal-pop-note" data-deal-id="account-note" hidden>Đổi tài khoản sẽ xoá nơi đăng đã chọn</div>
           </div>
-        </div>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-add" data-deal-id="add-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-add-pop" hidden>Chọn nơi đăng</button>
           <div class="deal-pop deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
+            <button type="button" class="deal-pop-account" data-deal-id="switch-account"></button>
             <label class="deal-pop-search" data-deal-id="add-search-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-deal-id="add-search" placeholder="Tìm nhóm, trang…" aria-label="Tìm nơi đăng" autocomplete="off"></label>
             <div class="deal-pop-tabs" data-deal-id="add-tabs" role="group" aria-label="Nền tảng"></div>
             <div class="deal-pop-list" data-deal-id="add-list" role="listbox" aria-label="Nơi đăng" aria-multiselectable="true"></div>
             <div class="deal-pop-foot"><span data-deal-id="add-count" aria-live="polite"></span><button type="button" class="deal-pop-clear" data-deal-id="add-clear" hidden>Bỏ chọn hết</button></div>
           </div>
         </div>
-        <span class="deal-dest-hint" data-deal-id="dest-hint">rồi chọn nơi đăng</span>
+        <div class="deal-chip-anchor">
+          <button type="button" class="deal-chip deal-chip-price" data-deal-id="quick-price-chip" aria-haspopup="menu" aria-expanded="false" aria-controls="deal-quick-price-pop"><span data-deal-id="quick-price-label">Giá: không kèm</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="deal-pop deal-pop-price" id="deal-quick-price-pop" data-deal-id="quick-price-pop" role="menu" aria-label="Giá trong bài đăng nhanh" hidden>
+            <button type="button" class="deal-pop-item" data-quick-price="" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Không kèm giá</b><small>Bài chỉ có nội dung</small></span></button>
+            <button type="button" class="deal-pop-item" data-quick-price="exact" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Giá cụ thể</b><small>Ví dụ: 4.150.000đ</small></span></button>
+            <button type="button" class="deal-pop-item" data-quick-price="masked" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Giá xx</b><small>Ví dụ: 4.xxx.000đ</small></span></button>
+            <div class="deal-pop-note">Giá sale × tỷ giá theo website. Chỉ áp dụng cho link sản phẩm.</div>
+          </div>
+        </div>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go" hidden>Lấy danh sách</button>
