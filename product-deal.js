@@ -898,7 +898,9 @@ async function runDealAiGenerate() {
     if (productName) form.append('productName', productName);
     const amount = vndAmount();
     if (_dealPriceMode && amount !== null) {
-      form.append('priceText', groupVndDigits(amount, _dealPriceMode === 'masked') + 'đ');
+      const masked = _dealPriceMode === 'masked';
+      const grouped = groupVndDigits(amount, masked);
+      form.append('priceText', masked ? grouped : grouped + 'đ');
     }
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
     const data = await res.json();
@@ -934,13 +936,14 @@ function groupVndDigits(amount, mask) {
   const digits = String(amount);
   const groups = [];
   for (let i = digits.length; i > 0; i -= 3) groups.unshift(digits.slice(Math.max(0, i - 3), i));
-  // mask=true: che các nhóm giữa thành "xxx", giữ nhóm đầu + nhóm cuối — kiểu
-  // giá "4.xxx.000đ" hay dùng khi bán hàng để gây tò mò, không phải lỗi hiển thị.
   if (!mask) return groups.join('.');
-  if (groups.length >= 3) return groups.map((g, i) => (i === 0 || i === groups.length - 1) ? g : 'xxx').join('.');
+  // mask=true: giữ nhóm đầu, che các nhóm giữa thành "xxx", bỏ hẳn nhóm cuối
+  // (luôn là "000" do quy đổi làm tròn nghìn, không có gì để che) — kiểu giá
+  // "4.xxx" hay dùng khi bán hàng để gây tò mò, không phải lỗi hiển thị.
+  if (groups.length >= 3) return groups.slice(0, -1).map((g, i) => (i === 0 ? g : 'xxx')).join('.');
   // Dưới 1 triệu chỉ có 2 nhóm, không có nhóm giữa để che — che bớt số trong
   // nhóm đầu (giữ lại chữ số đầu) để "Giá xx" vẫn có tác dụng.
-  if (groups.length === 2) return groups[0][0] + 'x'.repeat(groups[0].length - 1) + '.' + groups[1];
+  if (groups.length === 2) return groups[0][0] + 'x'.repeat(groups[0].length - 1);
   return groups.join('.');
 }
 function vndAmount() {

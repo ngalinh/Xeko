@@ -386,7 +386,7 @@ test('thanh "Giá trong bài" (Giá cụ thể/Giá xx) chỉ hiện khi có gi�
   assert.equal(priceMode('masked').classList.contains('active'), true);
   get('ai-retry').click();
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(suggestBody.get('priceText'), '4.xxx.000đ');
+  assert.equal(suggestBody.get('priceText'), '4.xxx');
 
   // Bấm lại đúng nút đang chọn: bỏ chọn, về trạng thái không nhắc giá.
   priceMode('masked').click();

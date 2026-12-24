@@ -306,7 +306,7 @@ test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ só
   assert.equal(r.job.results.message, 'Chỉ 4.303.000đ thôi');
 
   r = await scan({ priceMode: 'masked' });
-  assert.equal(r.job.results.message, 'Caption\n\n💰 Giá: 4.xxx.000đ');
+  assert.equal(r.job.results.message, 'Caption\n\n💰 Giá: 4.xxx');
 
   r = await scan({ priceMode: 'exact', price: null });
   assert.equal(r.job.status, 'error');
@@ -324,6 +324,6 @@ test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ só
 test('parseSaleUsd / formatVnd', () => {
   const { parseSaleUsd, formatVnd } = require('./src/quick-post-price');
   assert.deepEqual(['$1,299.00', 'Sale $39.75 Orig. $79.50 50% off', 'US $20', '50% off', '£20', null].map(parseSaleUsd), [1299, 39.75, 20, null, null, null]);
-  // Dưới 1 triệu chỉ có 2 nhóm (không nhóm giữa) — che bớt số trong nhóm đầu thay vì bỏ qua, xem quick-post-price.js.
-  assert.deepEqual([850000, 4150000, 12345678].map(n => [formatVnd(n), formatVnd(n, true)]), [['850.000đ', '8xx.000đ'], ['4.150.000đ', '4.xxx.000đ'], ['12.345.678đ', '12.xxx.678đ']]);
+  // masked bỏ hẳn nhóm cuối, không ghi "đ"; dưới 1 triệu chỉ có 2 nhóm (không nhóm giữa) — che bớt số trong nhóm đầu thay, xem quick-post-price.js.
+  assert.deepEqual([850000, 4150000, 12345678].map(n => [formatVnd(n), formatVnd(n, true)]), [['850.000đ', '8xx'], ['4.150.000đ', '4.xxx'], ['12.345.678đ', '12.xxx']]);
 });
