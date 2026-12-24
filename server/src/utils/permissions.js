@@ -195,6 +195,22 @@ function filterProfiles(email, profiles) {
   return profiles.filter(p => set.has(p.key));
 }
 
+// Tài khoản Zalo có key riêng, không trùng key profile FB nên không lọc
+// thẳng bằng filterProfiles/getAllowedProfileKeys được — nhưng mỗi tài
+// khoản Zalo được GÁN cho đúng 1 profile FB qua channels.json
+// (profileChannels[fbKey].zaloAccount = saleworkName của tài khoản Zalo đó),
+// nên suy phân quyền Zalo từ chính các profile FB nhân viên này được phép,
+// thay vì làm hẳn 1 hệ phân quyền riêng cho Zalo.
+function filterZaloAccounts(email, zaloAccounts, profileChannels) {
+  if (!Array.isArray(zaloAccounts)) return [];
+  const allowedFbKeys = getAllowedProfileKeys(email);
+  if (allowedFbKeys === null) return zaloAccounts;
+  const allowedNames = new Set(
+    allowedFbKeys.map(k => (profileChannels || {})[k]?.zaloAccount).filter(Boolean)
+  );
+  return zaloAccounts.filter(z => allowedNames.has(z.saleworkName));
+}
+
 function listUsers() {
   const data = load();
   return Object.values(data.users).sort((a, b) => {
@@ -278,6 +294,7 @@ module.exports = {
   isEffectivelyEmpty,
   getAllowedProfileKeys,
   filterProfiles,
+  filterZaloAccounts,
   listUsers,
   upsertUser,
   deleteUser,

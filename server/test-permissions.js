@@ -46,6 +46,20 @@ test('existing member access and profile restrictions survive loading', () => {
   assert.deepEqual(Array.from(p.getAllowedProfileKeys('member@example.test')), ['p1']);
   assert.equal(p.isXekoAdmin('member@example.test'), false);
 });
+test('filterZaloAccounts suy phân quyền Zalo từ profile FB được phép (gán qua channels.json profileChannels[fb].zaloAccount)', () => {
+  const { permissions: p } = harness();
+  const zaloAccounts = [
+    { key: 'z1', name: 'Zalo 1', saleworkName: 'Linh Thao Us' },
+    { key: 'z2', name: 'Zalo 2', saleworkName: 'Linh Duong Us' },
+  ];
+  const profileChannels = { p1: { zaloAccount: 'Linh Thao Us' }, p2: { zaloAccount: 'Linh Duong Us' } };
+  // member@example.test chỉ được phép profile 'p1' -> chỉ thấy đúng Zalo đã gán cho p1.
+  assert.deepEqual(p.filterZaloAccounts('member@example.test', zaloAccounts, profileChannels), [zaloAccounts[0]]);
+  // Admin (super admin): không lọc, thấy hết.
+  assert.deepEqual(p.filterZaloAccounts('admin@example.test', zaloAccounts, profileChannels), zaloAccounts);
+  // Thiếu profileChannels: không throw, member bị giới hạn thấy danh sách rỗng.
+  assert.deepEqual(p.filterZaloAccounts('member@example.test', zaloAccounts, undefined), []);
+});
 test('failed restore never PUTs a potentially empty remote store over LOCAL', async () => {
   for (const response of [new Error('offline'), { ok: false, status: 500 },
     { ok: false, status: 401 }, { ok: true, json: async () => ({ users: [] }) }]) {

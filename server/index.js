@@ -1423,7 +1423,12 @@ app.get('/api/accounts', async (req, res) => {
       if (!wantAll && req.user) {
         if (Array.isArray(data.facebook)) data.facebook = permissions.filterProfiles(req.user.email, data.facebook);
         if (Array.isArray(data.instagram)) data.instagram = permissions.filterProfiles(req.user.email, data.instagram);
-        // Zalo accounts have different keys from FB profiles — never filter them by FB profile keys
+        // Zalo accounts có key riêng, không trùng key profile FB — suy phân
+        // quyền Zalo từ chính các profile FB nhân viên này được phép (xem
+        // permissions.filterZaloAccounts).
+        if (Array.isArray(data.zalo)) {
+          data.zalo = permissions.filterZaloAccounts(req.user.email, data.zalo, loadChannels().profileChannels);
+        }
       }
       return res.json(data);
     } catch (e) {
