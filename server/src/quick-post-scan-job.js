@@ -27,6 +27,8 @@ function describeCategoryUrl(url) {
   } catch { return null; }
 }
 
+const { parseSaleUsd, formatVnd } = require('./quick-post-price');
+
 function validProduct(p) {
   try {
     const u = new URL(p.url), img = new URL(p.thumbnail);
@@ -35,7 +37,7 @@ function validProduct(p) {
 }
 
 function createQuickPostScanRunner(deps) {
-  const { store, getFetch, getLocalUrl, localApiKey, tempDir, fs, path, settingsStore, suggestContent, localUrlToPath, persistImages } = deps;
+  const { store, getFetch, getLocalUrl, localApiKey, tempDir, fs, path, settingsStore, suggestContent, localUrlToPath, persistImages, getExchangeRate } = deps;
 
   async function startLocalJob(localPath, body) {
     const LOCAL_URL = getLocalUrl();
@@ -123,7 +125,17 @@ function createQuickPostScanRunner(deps) {
     // "Lấy deal" thủ công — nên phải tự loại ảnh AI đã đánh dấu không liên
     // quan (banner/sản phẩm gợi ý...) ở đây, chứ không chỉ gắn cờ debug.
     const irrelevant = new Set(Array.isArray(result.debug?.irrelevantImages) ? result.debug.irrelevantImages : []);
-    return { images: images.filter((_, i) => !irrelevant.has(i)), title };
+    return { images: images.filter((_, i) => !irrelevant.has(i)), title, price: result.price };
+  }
+
+  // Người dùng đã chọn đăng kèm giá mà không tính được thì dừng hẳn: bài lên
+  // thẳng không qua duyệt, đăng thiếu giá sẽ không ai biết.
+  async function resolvePriceText(url, price, priceMode) {
+    const usd = parseSaleUsd(price);
+    if (!usd) throw new Error('Không đọc được giá sản phẩm nên chưa đăng. Chọn "Không kèm giá" hoặc dùng Lấy deal để nhập giá.');
+    const rate = Number((await getExchangeRate(new URL(url).hostname))?.rate);
+    if (!(rate > 0)) throw new Error('Không tra được tỷ giá nên chưa đăng. Chọn "Không kèm giá" hoặc dùng Lấy deal để nhập tỷ giá.');
+    return formatVnd(Math.round(usd * rate), priceMode === 'masked');
   }
 
   async function downloadImage(jobId, imageUrl, index) {
@@ -145,7 +157,7 @@ function createQuickPostScanRunner(deps) {
   }
 
   // style/category dùng đúng cấu trúc guide "style|category" như /api/ai/suggest.
-  async function generateCaption({ imagePaths, style, title, category }) {
+  async function generateCaption({ imagePaths, style, title, category, priceText }) {
     if (!process.env.GEMINI_API_KEY) throw new Error('Tính năng AI chưa được cấu hình (thiếu GEMINI_API_KEY)');
     const guideCategory = category ? category.categoryName : '';
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
@@ -158,14 +170,16 @@ function createQuickPostScanRunner(deps) {
     const examplesStore = JSON.parse(settingsStore.get('ai_guide_examples_v2', '{}'));
     const examples = examplesStore[guideCategory]?.length ? examplesStore[guideCategory] : (examplesStore[''] || []);
     const examplePaths = examples.map(e => localUrlToPath(e.imageUrl)).filter(p => p && fs.existsSync(p));
-    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website, prices: category.prices || [] } : null;
+    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website, prices: category.prices || [] }
+      : (priceText ? { type: 'product', priceText } : null);
     const suggestions = await suggestContent(imagePaths.slice(0, 5), guide, examplePaths, style, guideCategory, category ? '' : title, captionContext);
     const message = typeof suggestions?.[0] === 'string' ? suggestions[0].trim() : '';
     if (!message) throw new Error('AI trả caption trống.');
-    return message;
+    // AI đôi khi bỏ sót/viết lại giá; không có bước duyệt nên tự bổ sung.
+    return priceText && !message.includes(priceText) ? message + '\n\n💰 Giá: ' + priceText : message;
   }
 
-  async function run(jobId, { url, engine, proxy, allColors, style = 'short' }) {
+  async function run(jobId, { url, engine, proxy, allColors, style = 'short', priceMode }) {
     const update = fields => store.update(jobId, fields);
     const tempFiles = [];
     try {
@@ -178,6 +192,12 @@ function createQuickPostScanRunner(deps) {
       const deduped = [...new Set(sourceImages)];
       if (!deduped.length) throw new Error('Không tìm thấy ảnh nào để đăng.');
       if (!category && deduped.length > 30) throw new Error('Tìm thấy ' + deduped.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
+      // Danh mục có nhiều sản phẩm nhiều giá nên không áp dụng priceMode.
+      let priceText = '';
+      if (priceMode && !category) {
+        update({ stage: 'tính giá VNĐ' });
+        priceText = await resolvePriceText(url, detected.price, priceMode);
+      }
       const urls = category ? deduped.slice(0, 30) : deduped;
 
       const imagePaths = [];
@@ -189,7 +209,7 @@ function createQuickPostScanRunner(deps) {
       }
 
       update({ stage: 'tạo caption bằng AI' });
-      const message = await generateCaption({ imagePaths, style, title, category });
+      const message = await generateCaption({ imagePaths, style, title, category, priceText });
 
       update({ stage: 'lưu ảnh' });
       const persistedUrls = await persistImages(imagePaths);

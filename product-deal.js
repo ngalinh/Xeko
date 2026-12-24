@@ -64,6 +64,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
         proxy: $('proxy').value.trim() || undefined,
         allColors: $('all-colors')?.checked === true,
         style: _dealAiStyle,
+        priceMode: _dealQuickPrice || undefined,
         targets, profileName,
       }),
     });
@@ -314,8 +315,8 @@ function buildDealChannelOptions(profileKey) {
   return opts;
 }
 
-// Dòng "⚡ Đăng nhanh tới": thẻ tài khoản · nút "Nơi đăng" mở khung chọn. Ô
-// <select> tài khoản vẫn là nguồn dữ liệu (ẩn), _dealSelectedChannels giữ các
+// Dòng "⚡ Đăng nhanh tới": 1 nút chung cho tài khoản + nơi đăng (chưa có tài
+// khoản thì mở danh sách tài khoản trước) và 1 nút chọn kiểu giá. Ô <select> tài khoản vẫn là nguồn dữ liệu (ẩn), _dealSelectedChannels giữ các
 // nơi đăng đã chọn.
 const DEAL_AVATAR_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#0ea5e9', '#ec4899'];
 const dealEsc = s => (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -336,22 +337,20 @@ function renderDealDest() {
   const select = $('post-profile');
   const profileKey = select.value;
   const profileName = profileKey ? select.selectedOptions[0].textContent : '';
-  const accountChip = $('account-chip');
-  accountChip.innerHTML = dealAvatar(profileKey, profileName || '?')
-    + `<span>${dealEsc(profileName || 'Chọn tài khoản')}</span>`
-    + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  accountChip.classList.toggle('is-empty', !profileKey);
-  accountChip.setAttribute('aria-label', profileKey ? 'Tài khoản đăng: ' + profileName + '. Bấm để đổi' : 'Chọn tài khoản');
-
-  // Chọn 1 nơi thì ghi thẳng tên, nhiều nơi thì ghi số lượng (rê chuột xem đủ tên).
-  const addChip = $('add-chip');
+  // 1 nơi thì ghi thẳng tên, nhiều nơi thì ghi số lượng (rê chuột xem đủ tên).
   const names = _dealSelectedChannels.map(o => o.label);
-  addChip.hidden = !profileKey;
-  addChip.innerHTML = `<span>${!names.length ? 'Chọn nơi đăng' : 'Nơi đăng: ' + (names.length === 1 ? dealEsc(names[0]) : names.length + ' đã chọn')}</span>`
+  const places = !names.length ? 'Chọn nơi đăng' : names.length === 1 ? names[0] : names.length + ' nơi đăng';
+  const chip = $('account-chip');
+  chip.innerHTML = dealAvatar(profileKey, profileName || '?')
+    + (profileKey
+      ? `<span class="deal-chip-name">${dealEsc(profileName)}</span><span class="deal-chip-places">${dealEsc(places)}</span>`
+      : '<span>Chọn tài khoản và nơi đăng</span>')
     + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  addChip.classList.toggle('is-empty', !names.length);
-  addChip.title = names.join(', ');
-  $('dest-hint').hidden = !!profileKey;
+  chip.classList.toggle('is-empty', !names.length);
+  chip.title = names.join(', ');
+  chip.setAttribute('aria-label', profileKey ? 'Đăng bằng ' + profileName + ', nơi đăng: ' + (names.join(', ') || 'chưa chọn') + '. Bấm để đổi' : 'Chọn tài khoản và nơi đăng');
+  $('switch-account').innerHTML = dealAvatar(profileKey, profileName || '?')
+    + `<span class="deal-pop-label">${dealEsc(profileName)}</span><span class="deal-pop-switch">Đổi tài khoản</span>`;
   if (!$('add-pop').hidden) renderDealAddList();
   if (!$('account-pop').hidden) renderDealAccountList();
   saveDealQuickDest();
@@ -485,12 +484,12 @@ function toggleDealChannel(key) {
 }
 
 function closeDealPops(except) {
-  for (const id of ['account-pop', 'add-pop']) {
+  for (const id of ['account-pop', 'add-pop', 'quick-price-pop']) {
     if (id === except) continue;
     $(id).hidden = true;
   }
-  $('account-chip').setAttribute('aria-expanded', String(except === 'account-pop'));
-  $('add-chip').setAttribute('aria-expanded', String(except === 'add-pop'));
+  $('account-chip').setAttribute('aria-expanded', String(except === 'account-pop' || except === 'add-pop'));
+  $('quick-price-chip').setAttribute('aria-expanded', String(except === 'quick-price-pop'));
 }
 function openDealAccountPop() {
   closeDealPops('account-pop');
@@ -507,8 +506,40 @@ function openDealAddPop() {
   ($('add-search-box').hidden ? $('add-list').querySelector('button') : $('add-search'))?.focus();
 }
 
-$('account-chip').addEventListener('click', () => ($('account-pop').hidden ? openDealAccountPop() : closeDealPops()));
-$('add-chip').addEventListener('click', () => ($('add-pop').hidden ? openDealAddPop() : closeDealPops()));
+$('account-chip').addEventListener('click', () => ($('account-pop').hidden && $('add-pop').hidden ? openDealAddPop() : closeDealPops()));
+$('switch-account').addEventListener('click', openDealAccountPop);
+
+// Kiểu giá của Đăng nhanh: '' (không kèm) | 'exact' | 'masked', nhớ theo trình
+// duyệt. Tách riêng _dealPriceMode vì nút đó chỉ áp dụng cho bài đang soạn.
+const DEAL_QUICK_PRICE_KEY = 'xeko-deal-quick-price';
+const DEAL_QUICK_PRICE_LABELS = { '': 'Giá: không kèm', exact: 'Giá: cụ thể', masked: 'Giá: kiểu xx' };
+let _dealQuickPrice = '';
+try { _dealQuickPrice = localStorage.getItem(DEAL_QUICK_PRICE_KEY) || ''; } catch {}
+if (!Object.hasOwn(DEAL_QUICK_PRICE_LABELS, _dealQuickPrice)) _dealQuickPrice = '';
+const dealQuickPriceItems = $('quick-price-pop').querySelectorAll('[data-quick-price]');
+function renderDealQuickPrice() {
+  $('quick-price-label').textContent = DEAL_QUICK_PRICE_LABELS[_dealQuickPrice];
+  $('quick-price-chip').classList.toggle('is-set', !!_dealQuickPrice);
+  dealQuickPriceItems.forEach(b => {
+    const on = b.dataset.quickPrice === _dealQuickPrice;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+}
+$('quick-price-chip').addEventListener('click', () => {
+  if (!$('quick-price-pop').hidden) { closeDealPops(); return; }
+  closeDealPops('quick-price-pop');
+  $('quick-price-pop').hidden = false;
+  $('quick-price-pop').querySelector('.is-on')?.focus();
+});
+dealQuickPriceItems.forEach(b => b.addEventListener('click', () => {
+  _dealQuickPrice = b.dataset.quickPrice;
+  try { localStorage.setItem(DEAL_QUICK_PRICE_KEY, _dealQuickPrice); } catch {}
+  renderDealQuickPrice();
+  closeDealPops();
+  $('quick-price-chip').focus();
+}));
+renderDealQuickPrice();
 $('account-list').addEventListener('click', e => {
   const btn = e.target.closest('[data-profile]');
   if (!btn) return;
@@ -517,9 +548,7 @@ $('account-list').addEventListener('click', e => {
     select.value = btn.dataset.profile;
     select.dispatchEvent(new Event('change'));
   }
-  closeDealPops();
-  // Vừa chọn tài khoản mà chưa có nơi đăng → mở luôn khung thêm nơi đăng.
-  if (!_dealSelectedChannels.length) openDealAddPop(); else $('account-chip').focus();
+  openDealAddPop(); // chọn tài khoản xong thì sang luôn bước chọn nơi đăng
 });
 $('add-list').addEventListener('click', e => {
   const exp = e.target.closest('[data-cat-expand]');
@@ -555,11 +584,12 @@ $('add-clear').addEventListener('click', () => {
 document.addEventListener('click', e => {
   // composedPath: phần tử vừa bấm có thể đã bị vẽ lại (bỏ khỏi DOM) trước khi tới đây.
   if (e.composedPath().some(n => n === $('dest') || n === quickPostBtn)) return;
-  if (!$('account-pop').hidden || !$('add-pop').hidden) closeDealPops();
+  if (!$('account-pop').hidden || !$('add-pop').hidden || !$('quick-price-pop').hidden) closeDealPops();
 });
 $('dest').addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const opener = !$('add-pop').hidden ? $('add-chip') : (!$('account-pop').hidden ? $('account-chip') : null);
+  const opener = !$('quick-price-pop').hidden ? $('quick-price-chip')
+    : (!$('add-pop').hidden || !$('account-pop').hidden ? $('account-chip') : null);
   if (!opener) return;
   closeDealPops();
   opener.focus();

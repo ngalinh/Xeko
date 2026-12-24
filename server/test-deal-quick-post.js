@@ -83,7 +83,7 @@ async function fixture(options = {}) {
   get('post-profile').value = 'chosen';
   get('post-profile').dispatchEvent(new w.Event('change'));
   // Chọn nơi đăng qua dòng thẻ "⚡ Đăng nhanh tới": "Chọn nơi đăng" → bấm từng mục.
-  get('add-chip').click();
+  get('account-chip').click();
   const count = get('add-list').querySelectorAll('[data-channel]').length;
   for (let i = 0; i < (options.allTargets ? count : 1); i++) {
     get('add-list').querySelector('[data-channel]:not(.is-on)').click();
@@ -258,12 +258,12 @@ test('khung chọn nơi đăng: chia tab, giữ vị trí khi chọn, nhóm lẻ
   const saved = () => JSON.parse(w.localStorage.getItem('xeko-deal-quick-dest')).channels;
 
   useProfile('a');
-  get('add-chip').click();
+  get('account-chip').click();
   assert.equal(get('add-search-box').hidden, true);
   assert.deepEqual(labels(), ['Profile', 'Test', 'Zalo 0', 'insta']);
   channel('zalo:z0').click();
   assert.deepEqual(labels(), ['Profile', 'Test', 'Zalo 0', 'insta'], 'chọn xong không nhảy chỗ');
-  assert.equal(get('add-chip').textContent, 'Nơi đăng: Zalo 0');
+  assert.equal(get('account-chip').querySelector('.deal-chip-places').textContent, 'Zalo 0');
 
   tab('fb').click();
   assert.deepEqual(labels(), ['Profile', 'Test']);
@@ -276,13 +276,13 @@ test('khung chọn nơi đăng: chia tab, giữ vị trí khi chọn, nhóm lẻ
   assert.deepEqual(saved(), ['zalo:z0', 'group:Test'], 'đủ nhóm lẻ thì gộp thành phân loại');
   channel('fbgroup:g1').click();
   assert.deepEqual(saved(), ['zalo:z0', 'fbgroup:g2']);
-  assert.equal(get('add-chip').textContent, 'Nơi đăng: 2 đã chọn');
-  assert.equal(get('add-chip').title, 'Zalo 0, Hội B');
+  assert.equal(get('account-chip').querySelector('.deal-chip-places').textContent, '2 nơi đăng');
+  assert.equal(get('account-chip').title, 'Zalo 0, Hội B');
 
   get('add-clear').click();
   assert.deepEqual(saved(), []);
   assert.equal(get('add-clear').hidden, true);
-  assert.equal(get('add-chip').textContent, 'Chọn nơi đăng');
+  assert.equal(get('account-chip').querySelector('.deal-chip-places').textContent, 'Chọn nơi đăng');
   assert.equal(get('add-pop').hidden, false);
 
   useProfile('many');
@@ -295,9 +295,31 @@ test('khung chọn nơi đăng: chia tab, giữ vị trí khi chọn, nhóm lẻ
   assert.equal(get('add-search').value, '');
   assert.deepEqual(labels(), ['insta']);
 
-  useProfile('fb');
+  get('switch-account').click();
+  assert.deepEqual([get('add-pop').hidden, get('account-pop').hidden], [true, false]);
+  get('account-list').querySelector('[data-profile=fb]').click();
+  assert.deepEqual([get('add-pop').hidden, get('account-pop').hidden], [false, true], 'đổi tài khoản xong quay lại chọn nơi đăng');
   assert.equal(get('add-tabs').hidden, true, 'chỉ có 1 nền tảng thì không cần tab');
   assert.deepEqual(labels(), ['Profile']);
   await tick();
+  dom.window.close();
+});
+
+test('kiểu giá Đăng nhanh: mặc định không kèm, chọn xong được gửi đi và nhớ lại', async () => {
+  const { dom, w, calls, get } = await fixture();
+  const start = async () => {
+    get('quick-post').click();
+    await tick();
+    return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
+  };
+  assert.equal(get('quick-price-label').textContent, 'Giá: không kèm');
+  assert.equal((await start()).priceMode, undefined);
+  get('quick-price-chip').click();
+  assert.deepEqual([get('quick-price-pop').hidden, get('add-pop').hidden], [false, true]);
+  get('quick-price-pop').querySelector('[data-quick-price=masked]').click();
+  assert.equal(get('quick-price-pop').hidden, true);
+  assert.equal(get('quick-price-label').textContent, 'Giá: kiểu xx');
+  assert.equal((await start()).priceMode, 'masked');
+  assert.equal(w.localStorage.getItem('xeko-deal-quick-price'), 'masked');
   dom.window.close();
 });

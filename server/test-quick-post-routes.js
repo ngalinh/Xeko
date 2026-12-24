@@ -171,3 +171,10 @@ test('POST /api/quick-post-jobs/:id/finish marks a failed post as post-error wit
   const { res: missing } = runHandler(finishHandler, context, { params: { id: 'nope' }, body: { ok: true } });
   assert.equal(missing.statusCode, 404);
 });
+
+test('POST /api/quick-post-start only forwards known price modes', () => {
+  const { startHandler } = extractHandlers(read('server/index.js'));
+  const { context, scanCalls } = makeContext();
+  for (const priceMode of ['exact', 'masked', 'bogus', undefined]) runHandler(startHandler, context, { body: { url: 'https://a.example/p', priceMode } });
+  assert.equal(JSON.stringify(scanCalls.map(c => c.params.priceMode || null)), JSON.stringify(['exact', 'masked', null, null]));
+});

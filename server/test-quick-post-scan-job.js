@@ -58,6 +58,7 @@ function baseDeps(overrides = {}) {
     settingsStore: overrides.settingsStore || { get: (key, def) => def },
     suggestContent: overrides.suggestContent || (async () => ['Caption tự động']),
     localUrlToPath: overrides.localUrlToPath || (() => null),
+    getExchangeRate: overrides.getExchangeRate || (async () => ({ rate: 26000 })),
     persistImages: overrides.persistImages || (async paths => paths.map((p, i) => '/api/image/test/' + i + '.jpg')),
   };
   return { deps, store, calls, tempDir };
@@ -281,3 +282,47 @@ for (const failedScan of [false, true]) {
     } finally { fs.rmSync(tempDir, { recursive: true, force: true }); }
   });
 }
+
+test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ sót, dừng khi thiếu giá/tỷ giá', async () => {
+  const scan = async ({ price = 'Sale $165.50 Orig. $200.00', priceMode, caption, rate = 26000, products = [] }) => {
+    const contexts = [];
+    const { deps, store } = baseDeps({
+      localJobs: {
+        'cat-job': { status: 'done', ok: true, result: { products } },
+        'deal-job': { status: 'done', ok: true, result: { price, images: ['https://img.test/1.jpg'], debug: { pageTitle: 'Dress' } } },
+      },
+      getExchangeRate: async () => (rate ? { rate } : null),
+      suggestContent: async (...args) => { contexts.push(args[6]); return [caption || 'Caption']; },
+    });
+    await createQuickPostScanRunner(deps)('job-1', { url: 'https://shop.example/product', engine: 'firefox', priceMode });
+    return { job: store.jobs.get('job-1'), context: contexts[0] };
+  };
+  let r = await scan({});
+  assert.equal(r.context, null);
+  assert.equal(r.job.results.message, 'Caption');
+
+  r = await scan({ priceMode: 'exact', caption: 'Chỉ 4.303.000đ thôi' });
+  assert.deepEqual(r.context, { type: 'product', priceText: '4.303.000đ' });
+  assert.equal(r.job.results.message, 'Chỉ 4.303.000đ thôi');
+
+  r = await scan({ priceMode: 'masked' });
+  assert.equal(r.job.results.message, 'Caption\n\n💰 Giá: 4.xxx.000đ');
+
+  r = await scan({ priceMode: 'exact', price: null });
+  assert.equal(r.job.status, 'error');
+  assert.match(r.job.error, /Không đọc được giá/);
+  assert.equal(r.context, undefined, 'dừng trước khi gọi AI');
+
+  r = await scan({ priceMode: 'exact', rate: null });
+  assert.match(r.job.error, /Không tra được tỷ giá/);
+
+  const item = id => ({ id, url: 'https://shop.example/' + id, thumbnail: 'https://img.test/' + id + '.jpg', price: '$20' });
+  r = await scan({ priceMode: 'exact', price: null, products: [item('1'), item('2')] });
+  assert.equal(r.job.status, 'success', 'link danh mục không áp dụng kiểu giá');
+});
+
+test('parseSaleUsd / formatVnd', () => {
+  const { parseSaleUsd, formatVnd } = require('./src/quick-post-price');
+  assert.deepEqual(['$1,299.00', 'Sale $39.75 Orig. $79.50 50% off', 'US $20', '50% off', '£20', null].map(parseSaleUsd), [1299, 39.75, 20, null, null, null]);
+  assert.deepEqual([850000, 4150000, 12345678].map(n => [formatVnd(n), formatVnd(n, true)]), [['850.000đ', '850.000đ'], ['4.150.000đ', '4.xxx.000đ'], ['12.345.678đ', '12.xxx.678đ']]);
+});
