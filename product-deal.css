@@ -20,9 +20,7 @@
 .deal-workspace .deal-cmd-url { flex:1 1 320px; }
 .deal-workspace .deal-cmd-label { font-size:12px; font-weight:600; color:var(--deal-muted); }
 .deal-workspace .deal-sites-hint { font-size:12px; color:var(--deal-muted); line-height:1.5; }
-.deal-workspace .deal-sites-hint.is-supported { color:#15803d; font-weight:600; }
 .deal-workspace .deal-sites-hint.is-unverified { color:#b45309; font-weight:600; }
-[data-theme=dark] .deal-workspace .deal-sites-hint.is-supported { color:#86efac; }
 [data-theme=dark] .deal-workspace .deal-sites-hint.is-unverified { color:#fcd34d; }
 .deal-workspace .deal-cmd .deal-color-options { display:flex; flex-wrap:nowrap; height:48px; align-items:stretch; }
 .deal-workspace .deal-cmd .all-colors-option { padding:0 12px; }
@@ -66,7 +64,16 @@
 @keyframes dealUrlProgress { 0% { transform:translateX(-100%); } 100% { transform:translateX(290%); } }
 [data-theme=dark] .deal-workspace .deal-url-progress { background:rgba(59,130,246,.2); }
 [data-theme=dark] .deal-workspace .deal-url-progress i { background:#60a5fa; }
-@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-url-progress i { animation:none; left:0; width:100%; opacity:.6; } }
+/* Máy tắt hiệu ứng chuyển động: vẫn cho thanh chạy (chậm hơn), vì đứng yên thì trông như bị treo. */
+@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-url-progress i { animation-duration:2.4s; } }
+/* Nhãn "✓ Checked" ở cuối ô link khi site đã kiểm chứng. */
+.deal-workspace .deal-url-ok { position:absolute; right:8px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:99px; background:#dcfce7; color:#166534; font-size:12px; font-weight:600; line-height:1.3; pointer-events:none; }
+#pageDeals .deal-url-row .deal-url-input:has(.deal-url-ok:not([hidden])) input[type=text] { padding-right:100px; text-overflow:ellipsis; }
+[data-theme=dark] .deal-workspace .deal-url-ok { background:#14532d; color:#bbf7d0; }
+@media(max-width:700px) {
+  .deal-workspace .deal-url-ok-text { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  #pageDeals .deal-url-row .deal-url-input:has(.deal-url-ok:not([hidden])) input[type=text] { padding-right:44px; }
+}
 .deal-workspace .deal-messages { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
 .deal-workspace .deal-messages:not(:has(> :not(:empty))) { display:none; }
 .deal-workspace .deal-messages > .status, .deal-workspace .deal-messages > .error { margin:0; }
