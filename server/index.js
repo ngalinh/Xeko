@@ -2574,12 +2574,13 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
     let prices = [];
     try { prices = JSON.parse(req.body.prices || '[]'); } catch { prices = []; }
     if (!Array.isArray(prices)) prices = [];
+    const priceText = String(req.body.priceText || '').trim().slice(0, 100);
     const captionContext = req.body.contentType === 'category' ? {
       type: 'category',
       categoryName: String(req.body.categoryName || '').trim().slice(0, 300),
       website: String(req.body.website || '').trim().slice(0, 200),
       prices: prices.map(p => String(p || '').trim().slice(0, 100)).filter(Boolean).slice(0, 5),
-    } : null;
+    } : (priceText ? { type: 'product', priceText } : null);
     const suggestions = await suggestContent(imagePaths, guide, examplePaths, style, category, productName, captionContext);
     res.json({ suggestions });
   } catch (err) {

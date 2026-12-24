@@ -25,6 +25,15 @@ test('category prompt stays category-focused across styles; product prompt remai
     await suggestContent([], '', [], 'short', '', 'Skechers Glide-Step');
     assert.match(prompt, /Sản phẩm cần tập trung: "Skechers Glide-Step"/);
     assert.doesNotMatch(prompt, /TOÀN BỘ DANH MỤC/);
+
+    // Giá VNĐ của 1 sản phẩm (không phải danh mục) — kể cả dạng che số
+    // "4.xxx.000đ" (xem product-deal.js: ô "Giá cụ thể"/"Giá xx") phải được
+    // dặn viết nguyên văn, không tự "sửa" số xxx hay bịa thêm giá khác.
+    await suggestContent([], '', [], 'short', '', 'Skechers Glide-Step', { type: 'product', priceText: '4.xxx.000đ' });
+    assert.match(prompt, /4\.xxx\.000đ/);
+    assert.match(prompt, /không phải lỗi/);
+    await suggestContent([], '', [], 'short', '', 'Skechers Glide-Step', { type: 'product', priceText: '' });
+    assert.doesNotMatch(prompt, /Quy tắc giá/);
   } finally {
     global.fetch = originalFetch;
     if (originalKey === undefined) delete process.env.GEMINI_API_KEY;

@@ -866,6 +866,10 @@ async function runDealAiGenerate() {
     form.append('style', style);
     const productName = $('draft-title').value.trim();
     if (productName) form.append('productName', productName);
+    const amount = vndAmount();
+    if (_dealPriceMode && amount !== null) {
+      form.append('priceText', groupVndDigits(amount, _dealPriceMode === 'masked') + 'đ');
+    }
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
@@ -894,12 +898,50 @@ function escapeHtml(value) {
 }
 
 // Tính giá VNĐ từ Giá sale (USD) và Tỷ giá nhập tay (vd "1 USD = 25.500 VND").
-function computeVndPrice() {
+// Tự nhóm 3 số bằng dấu chấm (chuẩn VN) thay vì toLocaleString theo locale —
+// không phụ thuộc dữ liệu ICU của máy chạy Node (có thể thiếu/khác nhau).
+function groupVndDigits(amount, mask) {
+  const digits = String(amount);
+  const groups = [];
+  for (let i = digits.length; i > 0; i -= 3) groups.unshift(digits.slice(Math.max(0, i - 3), i));
+  // mask=true: che các nhóm giữa thành "xxx", giữ nhóm đầu + nhóm cuối — kiểu
+  // giá "4.xxx.000đ" hay dùng khi bán hàng để gây tò mò, không phải lỗi hiển thị.
+  if (!mask || groups.length < 3) return groups.join('.');
+  return groups.map((g, i) => (i === 0 || i === groups.length - 1) ? g : 'xxx').join('.');
+}
+function vndAmount() {
   const saleMatch = ($('price').textContent || '').match(/[\d.,]+/);
   const sale = saleMatch ? parseFloat(saleMatch[0].replace(/,/g, '')) : null;
   const rateMatch = ($('exchange-rate').value || '').match(/([\d.,]+)\s*(?:vnd|đ)?\s*$/i);
   const rate = rateMatch ? parseInt(rateMatch[1].replace(/[.,]/g, ''), 10) : null;
-  $('price-vnd').textContent = (sale && rate) ? Math.round(sale * rate).toLocaleString('en-US') + ' VNĐ' : '—';
+  return (sale && rate) ? Math.round(sale * rate) : null;
+}
+// null | 'exact' | 'masked' — AI có nhắc giá VNĐ trong bài không, và nhắc kiểu gì.
+// get-deal-test.html không có price-mode-bar nên phải kiểm tra null (giống
+// quy ước chung của file này).
+let _dealPriceMode = null;
+function updatePriceModeBar() {
+  const bar = $('price-mode-bar');
+  if (!bar) return;
+  const amount = vndAmount();
+  bar.hidden = amount === null;
+  if (amount === null) _dealPriceMode = null;
+  bar.querySelectorAll('[data-price-mode]').forEach(b => {
+    const active = b.dataset.priceMode === _dealPriceMode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+}
+$('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
+  b.addEventListener('click', () => {
+    _dealPriceMode = _dealPriceMode === b.dataset.priceMode ? null : b.dataset.priceMode;
+    updatePriceModeBar();
+  });
+});
+function computeVndPrice() {
+  const amount = vndAmount();
+  $('price-vnd').textContent = amount !== null ? groupVndDigits(amount) + ' VNĐ' : '—';
+  updatePriceModeBar();
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
@@ -1349,6 +1391,8 @@ async function fetchDeal() {
   $('price-section').classList.remove('no-price');
   $('price').textContent = '';
   $('price-vnd').textContent = '—';
+  _dealPriceMode = null;
+  if ($('price-mode-bar')) $('price-mode-bar').hidden = true;
   $('images-section').hidden = true;
   $('images-toolbar').hidden = true;
   $('images-selected-count').textContent = '';
