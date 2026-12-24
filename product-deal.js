@@ -936,8 +936,12 @@ function groupVndDigits(amount, mask) {
   for (let i = digits.length; i > 0; i -= 3) groups.unshift(digits.slice(Math.max(0, i - 3), i));
   // mask=true: che các nhóm giữa thành "xxx", giữ nhóm đầu + nhóm cuối — kiểu
   // giá "4.xxx.000đ" hay dùng khi bán hàng để gây tò mò, không phải lỗi hiển thị.
-  if (!mask || groups.length < 3) return groups.join('.');
-  return groups.map((g, i) => (i === 0 || i === groups.length - 1) ? g : 'xxx').join('.');
+  if (!mask) return groups.join('.');
+  if (groups.length >= 3) return groups.map((g, i) => (i === 0 || i === groups.length - 1) ? g : 'xxx').join('.');
+  // Dưới 1 triệu chỉ có 2 nhóm, không có nhóm giữa để che — che bớt số trong
+  // nhóm đầu (giữ lại chữ số đầu) để "Giá xx" vẫn có tác dụng.
+  if (groups.length === 2) return groups[0][0] + 'x'.repeat(groups[0].length - 1) + '.' + groups[1];
+  return groups.join('.');
 }
 function vndAmount() {
   const saleMatch = ($('price').textContent || '').match(/[\d.,]+/);

@@ -9,10 +9,15 @@ function parseSaleUsd(price) {
 }
 
 // masked: giữ nhóm đầu + cuối, che nhóm giữa ("4.xxx.000"). Dưới 1 triệu chỉ có
-// 2 nhóm, không có nhóm giữa để che nên giữ nguyên số.
+// 2 nhóm, không có nhóm giữa để che — che bớt số trong nhóm đầu (giữ lại chữ
+// số đầu) để "Giá xx" vẫn có tác dụng, cùng quy ước với groupVndDigits trong
+// product-deal.js.
 function formatVnd(amount, masked) {
   const groups = String(amount).replace(/\B(?=(\d{3})+$)/g, '.').split('.');
-  if (masked && groups.length >= 3) groups.fill('xxx', 1, -1);
+  if (masked) {
+    if (groups.length >= 3) groups.fill('xxx', 1, -1);
+    else if (groups.length === 2) groups[0] = groups[0][0] + 'x'.repeat(groups[0].length - 1);
+  }
   return groups.join('.') + 'đ';
 }
 

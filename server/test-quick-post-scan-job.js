@@ -324,5 +324,6 @@ test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ só
 test('parseSaleUsd / formatVnd', () => {
   const { parseSaleUsd, formatVnd } = require('./src/quick-post-price');
   assert.deepEqual(['$1,299.00', 'Sale $39.75 Orig. $79.50 50% off', 'US $20', '50% off', '£20', null].map(parseSaleUsd), [1299, 39.75, 20, null, null, null]);
-  assert.deepEqual([850000, 4150000, 12345678].map(n => [formatVnd(n), formatVnd(n, true)]), [['850.000đ', '850.000đ'], ['4.150.000đ', '4.xxx.000đ'], ['12.345.678đ', '12.xxx.678đ']]);
+  // Dưới 1 triệu chỉ có 2 nhóm (không nhóm giữa) — che bớt số trong nhóm đầu thay vì bỏ qua, xem quick-post-price.js.
+  assert.deepEqual([850000, 4150000, 12345678].map(n => [formatVnd(n), formatVnd(n, true)]), [['850.000đ', '8xx.000đ'], ['4.150.000đ', '4.xxx.000đ'], ['12.345.678đ', '12.xxx.678đ']]);
 });
