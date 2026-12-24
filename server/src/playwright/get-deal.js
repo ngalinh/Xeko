@@ -23,6 +23,13 @@ function randomDelayMs(min, max) {
   return min + Math.floor(Math.random() * (max - min));
 }
 
+// Firefox (va mot so engine khac) bao loi dieu huong bang EXCEPTION thay vi
+// tra ve response co status loi khi bot-management cat ngang ket noi giua
+// chung (vd NS_BINDING_ABORTED) — khac voi truong hop binh thuong page.goto
+// tra ve response HTTP 403/503. Coi cac loi nay nhu 1 lan bi chan de duoc
+// thu lai / tu doi engine giong het co che da co cho HTTP loi.
+const ABORTED_NAV_ERROR = /NS_BINDING_ABORTED|NS_ERROR_NET_|net::ERR_ABORTED|net::ERR_CONNECTION_(RESET|CLOSED)|net::ERR_EMPTY_RESPONSE/i;
+
 function homepageOf(url) {
   try {
     const u = new URL(url);
@@ -152,19 +159,28 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // the qua duoc du lan truoc bi chan; neu van bi chan ca 2 lan moi bao loi.
     let mainResponse;
     let mainStatus;
+    let navError = null;
     for (let attempt = 1; attempt <= 2; attempt++) {
-      mainResponse = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      navError = null;
+      mainResponse = null;
+      try {
+        mainResponse = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      } catch (e) {
+        if (!ABORTED_NAV_ERROR.test(e.message || '')) throw e;
+        navError = e;
+      }
       await page.waitForTimeout(randomDelayMs(3000, 5000));
       mainStatus = mainResponse ? mainResponse.status() : null;
-      if (mainStatus === null || (mainStatus >= 200 && mainStatus < 300)) break;
+      if (!navError && (mainStatus === null || (mainStatus >= 200 && mainStatus < 300))) break;
       if (attempt < 2) {
-        logger.warn(`[get-deal] ${url} trả về HTTP ${mainStatus} ở lần ${attempt}, chờ rồi thử lại...`);
+        logger.warn(`[get-deal] ${url} ${navError ? 'bị huỷ ngang khi điều hướng (' + navError.message + ')' : 'trả về HTTP ' + mainStatus} ở lần ${attempt}, chờ rồi thử lại...`);
         await page.waitForTimeout(randomDelayMs(15000, 20000));
       }
     }
-    if (mainStatus !== null && (mainStatus < 200 || mainStatus >= 300)) {
+    if (navError || (mainStatus !== null && (mainStatus < 200 || mainStatus >= 300))) {
       const blockedTitle = await page.title().catch(() => '');
-      throw new Error(`Trang trả về lỗi (HTTP ${mainStatus}${blockedTitle ? ': ' + blockedTitle : ''}) sau 2 lần thử — có thể bị chặn bot, hãy thử lại sau.`);
+      const reason = navError ? `request bị huỷ ngang khi điều hướng (${navError.message})` : `HTTP ${mainStatus}${blockedTitle ? ': ' + blockedTitle : ''}`;
+      throw new Error(`Trang trả về lỗi (${reason}) sau 2 lần thử — có thể bị chặn bot, hãy thử lại sau.`);
     }
 
     // Proxy (nhat la residential) thuong cham hon ket noi thang — trang co the
@@ -236,4 +252,4 @@ async function attemptGetDeal(url, opts, engine, proxy) {
   }
 }
 
-module.exports = { getDeal, buildProxyAttempts, DEAL_SCREENSHOT_DIR };
+module.exports = { getDeal, buildProxyAttempts, DEAL_SCREENSHOT_DIR, ABORTED_NAV_ERROR };

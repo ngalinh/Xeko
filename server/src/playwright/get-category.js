@@ -57,6 +57,11 @@ async function launchBrowser(engine, launchOpts) {
 // loi han cho nguoi dung. Giong het co che da dung cho get-deal.js.
 const FALLBACK_ENGINES = ['firefox', 'chrome'];
 
+// Firefox (va mot so engine khac) bao loi dieu huong bang EXCEPTION thay vi
+// tra ve response co status loi khi bot-management cat ngang ket noi giua
+// chung (vd NS_BINDING_ABORTED) — giong het ly do da xu ly trong get-deal.js.
+const ABORTED_NAV_ERROR = /NS_BINDING_ABORTED|NS_ERROR_NET_|net::ERR_ABORTED|net::ERR_CONNECTION_(RESET|CLOSED)|net::ERR_EMPTY_RESPONSE/i;
+
 async function getCategory(value, opts = {}) {
   const url = validateCategoryUrl(value);
   const proxy = parseProxy(opts.proxy) || undefined;
@@ -107,17 +112,26 @@ async function attemptGetCategory(url, engine, proxy) {
     // diem rui ro rieng nen co the qua duoc du lan truoc bi chan.
     let response;
     let status;
+    let navError = null;
     for (let attempt = 1; attempt <= 2; attempt++) {
-      response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      navError = null;
+      response = null;
+      try {
+        response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      } catch (e) {
+        if (!ABORTED_NAV_ERROR.test(e.message || '')) throw e;
+        navError = e;
+      }
       status = response ? response.status() : null;
-      if (status === null || (status >= 200 && status < 300)) break;
+      if (!navError && (status === null || (status >= 200 && status < 300))) break;
       if (attempt < 2) {
-        logger.warn(`[get-category] ${url} trả về HTTP ${status} ở lần ${attempt}, chờ rồi thử lại...`);
+        logger.warn(`[get-category] ${url} ${navError ? 'bị huỷ ngang khi điều hướng (' + navError.message + ')' : 'trả về HTTP ' + status} ở lần ${attempt}, chờ rồi thử lại...`);
         await page.waitForTimeout(randomDelayMs(15000, 20000));
       }
     }
-    if (status !== null && (status < 200 || status >= 300)) {
-      throw new Error(`Trang trả HTTP ${status} sau 2 lần thử — có thể bị chặn bot, hãy thử lại sau hoặc kiểm tra proxy trong Cài đặt.`);
+    if (navError || (status !== null && (status < 200 || status >= 300))) {
+      const reason = navError ? `request bị huỷ ngang khi điều hướng (${navError.message})` : `HTTP ${status}`;
+      throw new Error(`Trang trả ${reason} sau 2 lần thử — có thể bị chặn bot, hãy thử lại sau hoặc kiểm tra proxy trong Cài đặt.`);
     }
 
     // Best-effort: đợi có ảnh xuất hiện (tín hiệu trang đã tải nội dung) —
@@ -156,4 +170,4 @@ async function attemptGetCategory(url, engine, proxy) {
     return { products: [...products.values()].slice(0, 120), nextUrl: nextUrl === url ? null : nextUrl, url };
   } finally { await browser.close(); }
 }
-module.exports = { getCategory, validateCategoryUrl };
+module.exports = { getCategory, validateCategoryUrl, ABORTED_NAV_ERROR };

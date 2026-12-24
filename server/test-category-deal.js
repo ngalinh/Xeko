@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { extractCategoryProducts, diagnoseCategoryLinks } = require('./src/playwright/category-products');
-const { validateCategoryUrl } = require('./src/playwright/get-category');
+const { validateCategoryUrl, ABORTED_NAV_ERROR } = require('./src/playwright/get-category');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const image = 'https://slimages.macysassets.com/is/image/MCY/products/1.jpg';
 const product = id => ({ id, url: 'https://www.macys.com/shop/product/dress?ID=' + id, thumbnail: image, title: 'Dress ' + id, price: '$20' });
@@ -17,6 +17,15 @@ test('category URL accepts any https site (not Macy\u2019s-only) and rejects htt
   assert.equal(validateCategoryUrl('https://usa.tommy.com/en/sale'), 'https://usa.tommy.com/en/sale');
   assert.equal(validateCategoryUrl(product('1').url), product('1').url);
   for (const url of ['http://www.macys.com/shop/sale', 'https://localhost/shop/sale', 'https://user@www.macys.com/shop/sale', 'https://www.macys.com:999/shop/sale', 'oops']) assert.throws(() => validateCategoryUrl(url));
+});
+
+test('ABORTED_NAV_ERROR (get-category) nhận diện lỗi điều hướng bị huỷ ngang để coi như 1 lần bị chặn bot, không phải lỗi khác', () => {
+  for (const message of ['page.goto: NS_BINDING_ABORTED', 'net::ERR_ABORTED', 'net::ERR_CONNECTION_RESET', 'net::ERR_CONNECTION_CLOSED', 'net::ERR_EMPTY_RESPONSE']) {
+    assert.equal(ABORTED_NAV_ERROR.test(message), true, message);
+  }
+  for (const message of ['page.goto: Timeout 45000ms exceeded.', 'net::ERR_NAME_NOT_RESOLVED']) {
+    assert.equal(ABORTED_NAV_ERROR.test(message), false, message);
+  }
 });
 
 test('extracts lazy thumbnail and price, deduplicates links, finds pagination', () => {
