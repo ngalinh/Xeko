@@ -2604,6 +2604,7 @@ const runQuickPostScan = createQuickPostScanRunner({
   store: quickPostJobStore, dealHistoryStore,
   getFetch, getLocalUrl, localApiKey: LOCAL_API_KEY, tempDir: TEMP_DIR, fs, path,
   settingsStore, suggestContent, localUrlToPath, persistImages,
+  getExchangeRate: bassoPartnerApi.getExchangeRateForWebsite,
 });
 
 // "Đăng nhanh" chạy phần quét link/tải ảnh/AI viết caption ở ĐÂY (nền, sống
@@ -2628,6 +2629,7 @@ app.post('/api/quick-post-start', (req, res) => {
     proxy: req.body?.proxy || undefined,
     allColors: !!req.body?.allColors,
     style: req.body?.style || 'short',
+    priceMode: ['exact', 'masked'].includes(req.body?.priceMode) ? req.body.priceMode : undefined,
   }).catch(err => logger.error(`[quick-post-scan ${jobId}] lỗi không bắt được: ${err.message}`));
   res.json({ jobId });
 });
