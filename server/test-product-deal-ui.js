@@ -313,3 +313,23 @@ test('index.html: gợi ý dưới ô link đổi theo site đang dán', async (
   await new Promise(resolve => setTimeout(resolve, 20));
   w.close();
 });
+
+test('index.html: 3 nút gợi ý giọng văn (Ngắn gọn/Chi tiết/Tùy chỉnh) điền đúng mẫu vào ô, Tùy chỉnh xoá trắng để tự viết', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.fetch = async () => ({ ok: true, json: async () => [] });
+  w.eval(read('product-deal.js'));
+  const root = w.document.querySelector('[data-deal-app]');
+  const get = id => root.querySelector('[data-deal-id="' + id + '"]');
+  const presetButton = name => root.querySelector('[data-voice-preset="' + name + '"]');
+  assert.deepEqual([...root.querySelectorAll('[data-voice-preset]')].map(b => b.textContent), ['Ngắn gọn', 'Chi tiết', 'Tùy chỉnh']);
+  get('ai-voice').value = 'nội dung cũ';
+  presetButton('minimal').click();
+  assert.match(get('ai-voice').value, /Thật ngắn gọn/);
+  presetButton('detailed').click();
+  assert.match(get('ai-voice').value, /2-3 lợi ích chính/);
+  presetButton('custom').click();
+  assert.equal(get('ai-voice').value, '');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  w.close();
+});

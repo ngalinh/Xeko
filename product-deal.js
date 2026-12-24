@@ -1263,10 +1263,10 @@ root.querySelectorAll('input[name="engine"]').forEach(radio => radio.addEventLis
 // (guides[''] của /api/ai/guide), chỉnh thêm được ở đây cho tiện. Áp dụng cho
 // mọi caption AI, kể cả nút AI và Đăng nhanh của trang lấy deal.
 const DEAL_VOICE_PRESETS = {
-  friendly: 'Xưng "mình", gọi khách là "mọi người". Giọng vui vẻ, gần gũi như đang giới thiệu cho bạn bè. 3-4 dòng, 2-3 emoji, kết bằng lời mời inbox để order, 3 hashtag.',
-  pro: 'Giọng lịch sự, chuyên nghiệp, rõ ràng. Nêu tên sản phẩm, thương hiệu, điểm nổi bật và giá. Không dùng tiếng lóng, tối đa 1 emoji. 3-5 dòng, kết bằng thông tin liên hệ đặt hàng, 3 hashtag.',
-  hype: 'Giọng sôi nổi kiểu săn sale. Mở đầu bằng hook mạnh về giá/% giảm (chỉ khi có dữ liệu giá thật). Dùng emoji 🔥⚡ vừa phải, câu ngắn, nhấn mạnh deal hời. 4-5 dòng, kết bằng call-to-action, 4 hashtag.',
   minimal: 'Thật ngắn gọn: 1 dòng tên sản phẩm + điểm nổi bật, 1 dòng giá (nếu có), 1 dòng lời mời order. Không emoji, 2 hashtag.',
+  detailed: 'Giọng điệu thân thiện, nhiệt tình nhưng không hô hào, tránh sáo rỗng. Mở đầu bằng điểm nổi bật hoặc giá/khuyến mãi (nếu có). Thân bài 3-5 dòng, nêu 2-3 lợi ích chính, chỉ dùng thông tin thật từ ảnh/mô tả sản phẩm. 2-4 emoji rải đều. Kết bằng lời kêu gọi hành động rõ ràng, kèm 3-5 hashtag liên quan.',
+  // "Tùy chỉnh" không có sẵn mẫu — bấm vào chỉ xoá trắng ô để tự viết.
+  custom: '',
 };
 const voiceInput = $('ai-voice');
 let _dealVoiceSaved = '';
