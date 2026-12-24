@@ -7985,8 +7985,15 @@
     async function saveAiGuideFromSheet() {
       const btn = document.getElementById('btnSaveSheetGuide');
       const orig = btn.textContent;
-      _aiGuidesCache[_settingsKey()] = document.getElementById('aiSheetGuideTextarea').value;
+      const key = _settingsKey();
+      const value = document.getElementById('aiSheetGuideTextarea').value;
       try {
+        // Đọc lại guides mới nhất trước khi ghi — tránh đè mất thay đổi vừa lưu
+        // từ nơi khác (vd ô "Giọng văn AI" trong Cài đặt trang Lấy deal), vì
+        // sheet này chỉ fetch 1 lần lúc mở, có thể đã cũ.
+        const latestRes = await fetch(BASE_URL + '/api/ai/guide', { credentials: 'include' });
+        const latest = await latestRes.json();
+        _aiGuidesCache = { ...(latest.guides || {}), [key]: value };
         const res = await fetch(BASE_URL + '/api/ai/guide', {
           method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ guides: _aiGuidesCache }),
