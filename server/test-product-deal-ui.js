@@ -286,6 +286,7 @@ test('index.html: gợi ý dưới ô link đổi theo site đang dán', async (
   w.eval(read('product-deal.js'));
   const input = w.document.querySelector('#deal-shared-url');
   const hint = w.document.querySelector('[data-deal-sites-hint]');
+  const ok = w.document.querySelector('[data-deal-site-ok]');
   const initial = hint.textContent;
   const paste = value => { input.value = value; input.dispatchEvent(new w.Event('input', { bubbles: true })); };
   for (const [url, name] of [
@@ -295,19 +296,22 @@ test('index.html: gợi ý dưới ô link đổi theo site đang dán', async (
     ['https://www.stanley1913.com/collections/sale', 'Stanley 1913'],
   ]) {
     paste(url);
-    assert.equal(hint.textContent, '✓ Checked');
-    assert.equal(hint.classList.contains('is-supported'), true);
+    assert.equal(ok.hidden, false);
+    assert.equal(ok.textContent, '✓ Checked');
+    assert.equal(hint.hidden, true);
     assert.ok(initial.includes(name), 'câu mặc định phải có ' + name);
   }
   for (const url of ['https://www.example.com/sale', 'https://notmacys.com/', 'https://www.macys.com.example.com/']) {
     paste(url);
     assert.match(hint.textContent, /chưa được kiểm chứng/);
     assert.equal(hint.className, 'deal-sites-hint is-unverified');
+    assert.deepEqual([ok.hidden, hint.hidden], [true, false]);
   }
   for (const value of ['', 'https://', 'macys']) {
     paste(value);
     assert.equal(hint.textContent, initial);
     assert.equal(hint.className, 'deal-sites-hint');
+    assert.deepEqual([ok.hidden, hint.hidden], [true, false]);
   }
   // Chờ các fetch lúc khởi tạo trang xong rồi mới đóng DOM.
   await new Promise(resolve => setTimeout(resolve, 20));
