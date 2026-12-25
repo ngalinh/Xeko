@@ -960,3 +960,13 @@
 .deal-workspace .deal-draft-actions button.is-busy { cursor:wait; }
 .deal-workspace [data-deal-id=draft-status] { margin-top:10px; font-size:13px; color:var(--deal-muted); }
 .deal-workspace [data-deal-id=draft-status]:empty { display:none; }
+
+/* Ô Loại khách cạnh Tỷ giá: khối giá thành 6 cột. */
+.deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); }
+.deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,1fr); }
+.deal-workspace .deal-price-card .deal-rate-row select { width:100%; height:32px; box-sizing:border-box; margin:0; padding:0 8px; font-size:14px; font-weight:400; text-transform:none; letter-spacing:0; cursor:pointer; }
+@media (max-width:900px) { .deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:600px) {
+  .deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1fr); }
+  .deal-workspace .deal-price-card .deal-rate-row select { font-size:16px; }
+}
