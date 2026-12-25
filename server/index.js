@@ -2564,12 +2564,16 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
     const category = req.body.category || '';
     const productName = (req.body.productName || '').trim();
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
+    // "Tùy chỉnh" viết theo Giọng văn AI đã lưu, không mượn guide của "Ngắn gọn".
+    const isCustom = style === 'custom';
     const guide = guides[`${style}|${category}`]
       || guides[`${style}|`]
-      || guides[`short|${category}`]
-      || guides[`short|`]
+      || (!isCustom && (guides[`short|${category}`] || guides[`short|`]))
       || guides['']
       || settingsStore.get('ai_content_guide', '');
+    if (isCustom && !String(guide || '').trim()) {
+      return res.status(400).json({ error: 'Chưa có giọng văn tùy chỉnh. Vào Lấy deal → Cài đặt → Giọng văn AI để nhập và lưu trước.' });
+    }
     const store = getExamplesStore();
     const examples = store[category]?.length ? store[category] : (store[''] || []);
     const examplePaths = examples

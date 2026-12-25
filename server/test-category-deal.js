@@ -586,8 +586,8 @@ test('inline editor handles pending requests, errors, retry and selection change
   assert.equal(get('editor-apply').disabled, true);
   let style;
   w.aiSuggestFromUrls = async (images, value) => { style = value; return 'Bài mới'; };
-  get('editor-styles').querySelector('[data-style="story"]').click(); await tick();
-  assert.equal(style, 'story');
+  get('editor-styles').querySelector('[data-style="custom"]').click(); await tick();
+  assert.equal(style, 'custom');
   get('editor-apply').click();
   assert.equal(get('ai-result-text').value, 'Bài mới');
   assert.equal(get('editor-panel').hidden, true);

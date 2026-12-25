@@ -48,6 +48,7 @@ async function suggestContent(imagePaths, contentGuide, exampleImagePaths = [], 
     story:    'Viết 1 bài viết theo phong cách KỂ CHUYỆN cảm xúc 5-7 dòng, tạo kết nối với người đọc + hashtag.',
     promo:    'Viết 1 bài viết QUẢNG CÁO mạnh, có call-to-action rõ ràng, tạo urgency (giảm giá/limited), 4-6 dòng + hashtag.',
     viral:    'Viết 1 bài viết theo phong cách VIRAL, độc đáo gây tò mò, dùng hook mạnh đầu tiên, 4-6 dòng + hashtag.',
+    custom:   'Viết 1 bài viết theo đúng "Phong cách riêng cần áp dụng" bên dưới — độ dài, giọng điệu, emoji và hashtag đều theo mô tả đó.',
   };
   const styleInstruction = isCategory && (style === 'promo' || style === 'detailed')
     ? 'Viết bài giới thiệu danh mục 4-6 dòng, có lời mời xem mẫu và tư vấn, kèm hashtag.'

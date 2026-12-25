@@ -398,3 +398,25 @@ test('thanh "Giá trong bài" (Giá cụ thể/Giá xx) chỉ hiện khi có gi�
   await new Promise(resolve => setTimeout(resolve, 20));
   w.close();
 });
+
+test('index.html: thanh AI ở tab Nội dung (sản phẩm lẫn danh mục) chỉ có Ngắn gọn/Chi tiết/Tùy chỉnh, bấm Tùy chỉnh gửi style=custom', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/', runScripts: 'outside-only' });
+  const w = dom.window;
+  const root = w.document.querySelector('[data-deal-app]');
+  const get = id => root.querySelector('[data-deal-id="' + id + '"]');
+  let suggestBody = null;
+  w.fetch = async (url, opts) => {
+    if (url.includes('/api/ai/suggest')) { suggestBody = opts.body; return { ok: true, json: async () => ({ suggestions: ['Nội dung AI'] }) }; }
+    return { ok: true, json: async () => [] };
+  };
+  w.eval(read('product-deal.js'));
+  const labels = ['Ngắn gọn', 'Chi tiết', 'Tùy chỉnh'];
+  for (const bar of [get('ai-styles'), w.document.querySelector('[data-category="editor-styles"]')]) {
+    assert.deepEqual([...bar.querySelectorAll('[data-style]')].map(b => b.textContent), labels);
+  }
+  get('ai-styles').querySelector('[data-style="custom"]').click();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(suggestBody.get('style'), 'custom');
+  assert.equal(get('ai-status').textContent, 'AI vừa viết · Tùy chỉnh');
+  w.close();
+});

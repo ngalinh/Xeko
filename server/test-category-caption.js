@@ -12,7 +12,7 @@ test('category prompt stays category-focused across styles; product prompt remai
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Caption' }] } }] }) };
   };
   try {
-    for (const style of ['short', 'detailed', 'story', 'promo', 'viral']) {
+    for (const style of ['short', 'detailed', 'story', 'promo', 'viral', 'custom']) {
       await suggestContent([], 'Giọng vui vẻ', [], style, '', 'Skechers Glide-Step', {
         type: 'category', categoryName: 'Womens Shoes', website: 'Macys',
       });
