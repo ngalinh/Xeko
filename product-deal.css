@@ -768,26 +768,41 @@
 .deal-workspace .ai-inline-label { font-size:14px; font-weight:600; color:var(--deal-text); }
 .deal-workspace .ai-inline-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--deal-muted); }
 .deal-workspace .ai-inline-status.is-error { color:#b91c1c; white-space:normal; }
-.deal-workspace .ai-inline-box { border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); overflow:hidden; }
+.deal-workspace .ai-inline-box { border:1px solid var(--deal-line); border-radius:12px; background:var(--deal-bg); overflow:hidden; transition:border-color .15s, box-shadow .15s; }
 .deal-workspace .ai-inline-box:focus-within { border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
-.deal-workspace .ai-inline-bar { display:flex; align-items:center; gap:4px; padding:5px 6px; border-bottom:1px solid var(--deal-line); background:var(--deal-soft); }
+/* Mỗi hàng: nhãn rộng bằng nhau + nhóm nút liền khối, nên hàng Phong cách và Giá thẳng cột. */
+.deal-workspace .ai-inline-bar { display:flex; align-items:center; gap:8px; padding:10px 12px 0; }
 .deal-workspace .ai-inline-bar[hidden] { display:none; }
-.deal-workspace .ai-inline-tag { flex:0 0 auto; padding:0 4px 0 2px; font-size:12.5px; font-weight:700; color:var(--xk-primary, #2563EB); white-space:nowrap; }
-.deal-workspace .ai-inline-styles { display:flex; flex:1 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none; }
-.deal-workspace .ai-inline-styles::-webkit-scrollbar { display:none; }
-.deal-workspace .ai-inline-bar button { flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; height:28px; min-height:0; margin:0; padding:0 9px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--deal-muted); font:inherit; font-size:12.5px; font-weight:600; white-space:nowrap; cursor:pointer; box-shadow:none; }
-.deal-workspace .ai-inline-bar button:hover:not(:disabled) { background:var(--deal-bg); color:var(--deal-text); }
-.deal-workspace .ai-inline-bar .ai-inline-style.active { border-color:var(--xk-brand-border, rgba(37,99,235,.35)); background:var(--deal-bg); color:var(--xk-primary, #2563EB); }
+.deal-workspace .ai-inline-tag { flex:0 0 118px; display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; color:var(--deal-text); white-space:nowrap; }
+.deal-workspace .ai-inline-icon { flex:0 0 auto; color:var(--xk-primary, #2563EB); }
+.deal-workspace .ai-inline-styles { display:inline-flex; flex:0 1 auto; min-width:0; gap:2px; padding:3px; border-radius:10px; background:var(--deal-soft); }
+.deal-workspace .ai-inline-bar button { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; min-height:0; margin:0; padding:0 12px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--deal-muted); font:inherit; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; box-shadow:none; transition:background-color .15s, color .15s; }
+.deal-workspace .ai-inline-bar .ai-inline-style { min-width:92px; height:30px; }
+.deal-workspace .ai-inline-bar button:hover:not(:disabled) { background:var(--deal-soft); color:var(--deal-text); }
+.deal-workspace .ai-inline-bar .ai-inline-style:hover:not(:disabled) { background:transparent; }
+.deal-workspace .ai-inline-bar .ai-inline-style.active, .deal-workspace .ai-inline-bar .ai-inline-style.active:hover:not(:disabled) { background:var(--deal-bg); color:var(--xk-primary, #2563EB); box-shadow:0 1px 3px rgba(15,23,42,.14); }
+[data-theme=dark] .deal-workspace .ai-inline-bar .ai-inline-style.active, [data-theme=dark] .deal-workspace .ai-inline-bar .ai-inline-style.active:hover:not(:disabled) { background:#334155; color:#93c5fd; }
+.deal-workspace .ai-inline-bar button:focus-visible { outline:2px solid var(--xk-primary, #2563EB); outline-offset:1px; }
 .deal-workspace .ai-inline-bar button:disabled { opacity:.5; cursor:not-allowed; }
-.deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { display:block; width:100%; margin:0; padding:10px 12px; border:0; border-radius:0; outline:none; box-shadow:none; background:transparent; box-sizing:border-box; font-size:14px; line-height:1.55; resize:vertical; }
+.deal-workspace .ai-inline-bar .ai-inline-retry { margin-left:auto; border-color:var(--deal-line); color:var(--deal-text); }
+.deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { display:block; width:100%; margin:0; padding:12px 14px; border:0; border-radius:0; outline:none; box-shadow:none; background:transparent; box-sizing:border-box; font-size:14px; line-height:1.55; resize:vertical; }
 .deal-workspace .ai-inline-input { position:relative; }
+.deal-workspace .ai-inline-bar:not([hidden]) ~ .ai-inline-input, .deal-workspace .ai-inline-bar:not([hidden]) + textarea { margin-top:10px; border-top:1px solid var(--deal-line); }
 .deal-workspace .ai-inline-input .ai-badge-btn { top:8px; transform:none; }
 .deal-workspace .ai-inline-input .ai-badge-btn:hover { transform:scale(1.04); }
-.deal-workspace .ai-inline-bar:not([hidden]) + .ai-inline-input .ai-badge-btn { display:none !important; }
-.deal-workspace .ai-inline-bar .ai-inline-close { width:28px; padding:0; justify-content:center; font-size:18px; line-height:1; }
+.deal-workspace [data-deal-id=ai-panel]:not([hidden]) ~ .ai-inline-input .ai-badge-btn { display:none !important; }
+.deal-workspace .ai-inline-bar .ai-inline-close { width:32px; padding:0; }
 .deal-workspace .ai-inline-box textarea.is-loading { background:linear-gradient(90deg, transparent 0%, rgba(37,99,235,.06) 50%, transparent 100%); background-size:200% 100%; animation:dealAiShimmer 1.3s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce) { .deal-workspace .ai-inline-box textarea.is-loading { animation:none; } }
-@media (max-width:600px) { .deal-workspace .ai-inline-tag, .deal-workspace .ai-inline-retry span { display:none; } .deal-workspace .ai-inline-bar .ai-inline-retry { padding:0 8px; } .deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { font-size:16px; } }
+@media (max-width:600px) { 
+  .deal-workspace .ai-inline-bar { gap:6px; padding:8px 8px 0; }
+  .deal-workspace .ai-inline-retry span, .deal-workspace [data-deal-id=ai-panel] .ai-inline-tag, .deal-workspace [data-category=editor-panel] .ai-inline-tag { display:none; }
+  .deal-workspace .ai-inline-tag { flex-basis:auto; padding-left:4px; }
+  .deal-workspace .ai-inline-styles { flex:1 1 auto; }
+  .deal-workspace .ai-inline-bar button { height:38px; }
+  .deal-workspace .ai-inline-bar .ai-inline-style { flex:1 1 0; min-width:0; height:36px; padding:0 4px; }
+  .deal-workspace .ai-inline-bar .ai-inline-retry, .deal-workspace .ai-inline-bar .ai-inline-close { width:38px; padding:0; }
+  .deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { font-size:16px; } }
 
 /* Cỡ chữ khớp phần còn lại của trang (chữ thường 14–15px, tiêu đề 15–16px). */
 .deal-workspace .deal-product-info > .field-label input { height:42px; font-size:15px; font-weight:500; }
@@ -952,7 +967,7 @@
 /* Nút Lưu bản nháp / Đăng bài dưới khung Nội dung */
 .deal-workspace .deal-draft-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; }
 .deal-workspace .deal-draft-actions button { display:inline-flex; align-items:center; gap:7px; height:40px; box-sizing:border-box; margin:0; padding:0 18px; border-radius:10px; font-size:14px; font-weight:600; transition:background .15s, border-color .15s, box-shadow .15s; }
-.deal-workspace .deal-draft-actions .deal-btn-secondary { background:#fff; color:var(--deal-text); border:1px solid var(--deal-line); }
+.deal-workspace .deal-draft-actions .deal-btn-secondary { background:var(--deal-bg); color:var(--deal-text); border:1px solid var(--deal-line); }
 .deal-workspace .deal-draft-actions .deal-btn-secondary:hover:not(:disabled) { background:var(--deal-soft); border-color:#cbd5e1; }
 .deal-workspace .deal-draft-actions .deal-btn-primary { background:var(--xk-primary, #2563EB); color:#fff; border:1px solid var(--xk-primary, #2563EB); box-shadow:0 1px 2px rgba(37,99,235,.25); }
 .deal-workspace .deal-draft-actions .deal-btn-primary:hover:not(:disabled) { background:var(--xk-primary-d, #1d4ed8); border-color:var(--xk-primary-d, #1d4ed8); }
