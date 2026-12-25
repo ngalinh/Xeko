@@ -983,18 +983,40 @@ function computeVndPrice() {
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
 // Tự fill ô Tỷ giá từ Basso Partner API (website đặt mua / fallback quốc gia
-// Mỹ) theo hostname của link vừa lấy deal — chỉ fill khi ô đang trống, không
-// đè giá trị người dùng đã nhập tay. Im lặng bỏ qua nếu tra không ra.
-async function autofillExchangeRate(url) {
-  if ($('exchange-rate').value.trim()) return;
+// Mỹ) theo hostname của link vừa lấy deal và Loại khách đang chọn. Lấy deal mới
+// không đè giá trị nhập tay; chủ động đổi Loại khách (force) thì luôn tra lại.
+const RATE_PLACEHOLDER = $('exchange-rate').placeholder;
+let _rateUrl = '';
+let _autoRate = '';
+let _rateRequest = 0;
+async function autofillExchangeRate(url, force = false) {
+  _rateUrl = url;
+  const request = ++_rateRequest;
+  const input = $('exchange-rate');
+  if (!force && input.value.trim() && input.value !== _autoRate) return;
   let hostname;
   try { hostname = new URL(url).hostname; } catch { return; }
+  const select = $('customer-group');
+  const groupLabel = select.selectedOptions[0].textContent;
+  // Xoá tỷ giá cũ ngay để không hiện giá của nhóm/website trước dưới nhãn mới.
+  input.value = _autoRate = '';
+  input.title = '';
+  input.placeholder = 'Đang tra tỷ giá...';
+  computeVndPrice();
+  let data = null;
   try {
-    const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname));
-    const data = await res.json();
-    if (data?.rate) $('exchange-rate').value = `1 USD = ${Number(data.rate).toLocaleString('en-US')} VND`;
-  } catch { /* bỏ qua, để nhập tay */ }
+    const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname) + '&group=' + select.value);
+    data = await res.json();
+  } catch { /* để nhập tay */ }
+  if (request !== _rateRequest) return; // đã đổi nhóm/lấy deal khác trong lúc chờ
+  input.placeholder = data?.rate ? RATE_PLACEHOLDER : 'Chưa có tỷ giá ' + groupLabel + ', nhập tay';
+  if (data?.availableGroups?.length) input.title = 'Website này chỉ có tỷ giá nhóm: ' + data.availableGroups.join(', ');
+  if (data?.rate && !input.value.trim()) {
+    input.value = _autoRate = `1 USD = ${Number(data.rate).toLocaleString('en-US')} VND`;
+  }
+  computeVndPrice();
 }
+$('customer-group').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); });
 
 // Lịch sử lấy deal — tên sản phẩm/link/website đã lấy gần đây, để biết ai đã lấy gì.
 const activityMode = !!root.querySelector('[data-activity-filter]');

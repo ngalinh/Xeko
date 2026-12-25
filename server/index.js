@@ -2418,7 +2418,7 @@ const bassoPartnerApi = require('./src/basso-partner-api');
 app.get('/api/exchange-rate', async (req, res) => {
   const website = String(req.query.website || '').trim();
   if (!website) return res.json({ rate: null });
-  const result = await bassoPartnerApi.getExchangeRateForWebsite(website);
+  const result = await bassoPartnerApi.getExchangeRateForWebsite(website, req.query.group === 'retail' ? 'retail' : 'ctv');
   res.json(result || { rate: null });
 });
 

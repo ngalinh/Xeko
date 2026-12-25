@@ -7,8 +7,11 @@ const API_KEY = process.env.BASSO_PARTNER_API_KEY || '';
 const EMAIL = process.env.BASSO_PARTNER_EMAIL || '';
 const PASSWORD = process.env.BASSO_PARTNER_PASSWORD || '';
 // Website_orders trả tỷ giá theo nhiều nhóm khách (CTV, Sỉ nhỏ, Sỉ vừa, Sỉ to...)
-// — Xeko luôn lấy đúng nhóm theo TÊN này (so khớp không phân biệt hoa/thường).
-const CUSTOMER_GROUP_NAME = (process.env.BASSO_PARTNER_CUSTOMER_GROUP_NAME || 'CTV').trim().toLowerCase();
+// — mặc định Xeko lấy đúng nhóm theo TÊN này (so khớp không phân biệt hoa/thường).
+const normalizeGroup = value => String(value || '').normalize('NFC').trim().toLowerCase();
+const CUSTOMER_GROUP_NAME = normalizeGroup(process.env.BASSO_PARTNER_CUSTOMER_GROUP_NAME || 'CTV');
+// Tên nhóm khách lẻ — có thể khai nhiều tên, cách nhau bằng dấu phẩy.
+const RETAIL_GROUP_NAMES = (process.env.BASSO_PARTNER_RETAIL_GROUP_NAME || 'Khách lẻ,Lẻ').split(',').map(normalizeGroup).filter(Boolean);
 // Brand dùng khi fallback tỷ giá quốc gia Mỹ (website không có tỷ giá riêng).
 const BRAND = process.env.BASSO_PARTNER_BRAND || 'shipus';
 const US_COUNTRY_ID = 1;
@@ -88,14 +91,20 @@ async function fetchCountryBrandRate(countryId, brand) {
   return rate;
 }
 
-function pickWebsiteRate(entry) {
+function pickWebsiteRate(entry, group) {
   if (!Array.isArray(entry.rates) || !entry.rates.length) return null;
-  const match = entry.rates.find(r => String(r.customer_group_name || '').trim().toLowerCase() === CUSTOMER_GROUP_NAME);
+  if (group === 'retail') {
+    // Không lấy đại nhóm khác: báo nhầm tỷ giá CTV/sỉ cho khách lẻ là sai giá.
+    return entry.rates.find(r => RETAIL_GROUP_NAMES.includes(normalizeGroup(r.customer_group_name)))?.rate ?? null;
+  }
+  const match = entry.rates.find(r => normalizeGroup(r.customer_group_name) === CUSTOMER_GROUP_NAME);
   return (match || entry.rates[0]).rate;
 }
 
 // Trả { rate, source: 'website'|'country', label } hoặc null nếu chưa cấu hình / không tra được.
-async function getExchangeRateForWebsite(urlOrHostname) {
+// group: 'ctv' (mặc định) | 'retail'. Website có bảng tỷ giá nhưng thiếu nhóm khách lẻ
+// → { rate: null, availableGroups } để giao diện báo rõ. Tỷ giá quốc gia không chia nhóm.
+async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv') {
   if (!configured()) return null;
   const hostname = normalizeHostname(urlOrHostname);
   if (!hostname) return null;
@@ -103,8 +112,13 @@ async function getExchangeRateForWebsite(urlOrHostname) {
     const websiteOrders = await fetchWebsiteOrders();
     const entry = websiteOrders.find(w => normalizeHostname(w.domain) === hostname);
     if (entry) {
-      const rate = pickWebsiteRate(entry);
+      const rate = pickWebsiteRate(entry, group);
       if (rate) return { rate, source: 'website', label: entry.name };
+      if (group === 'retail' && entry.rates?.length) {
+        const availableGroups = entry.rates.map(r => r.customer_group_name).filter(Boolean);
+        logger.warn(`[basso-partner-api] "${hostname}" không có nhóm khách lẻ (có: ${availableGroups.join(', ')})`);
+        return { rate: null, availableGroups };
+      }
     }
     const countryRate = await fetchCountryBrandRate(US_COUNTRY_ID, BRAND);
     if (countryRate) return { rate: countryRate, source: 'country', label: 'Mỹ' };

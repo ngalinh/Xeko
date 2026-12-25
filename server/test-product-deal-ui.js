@@ -63,7 +63,7 @@ for (const file of ['index.html', 'get-deal-test.html']) {
     assert.doesNotMatch(root.querySelector('.deal-image').textContent, /Dùng ảnh|Link ảnh/);
     assert.equal(get('images-select-all').type, 'checkbox');
     assert.equal(get('images-select-none'), null);
-    assert.equal(get('images-download-all').textContent.trim(), 'Download all');
+    assert.equal(get('images-download-all').textContent.trim(), 'Tải ảnh');
     assert.ok(get('images-download-all').querySelector('svg'));
     const secondChoice = root.querySelectorAll('.draft-image')[1];
     secondChoice.click();

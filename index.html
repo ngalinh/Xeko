@@ -4955,6 +4955,7 @@
         </section>
         <div class="deal-rate-row">
           <label class="field-label">Tỷ giá<input type="text" data-deal-id="exchange-rate" placeholder="Ví dụ: 1 USD = 25.500 VND"></label>
+          <label class="field-label">Loại khách<select data-deal-id="customer-group"><option value="retail">Khách lẻ</option><option value="ctv" selected>Khách CTV</option></select></label>
           <div class="field-label">Giá VNĐ<div class="price" data-deal-id="price-vnd">—</div></div>
         </div>
       </div>
@@ -4970,8 +4971,8 @@
           <p id="deal-images-status" data-deal-id="images-status" class="status"></p>
         </div>
         <div class="images-toolbar" data-deal-id="images-toolbar" hidden>
-          <button type="button" data-deal-id="images-download-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 19h16"/></svg> Download all</button>
-          <button type="button" class="deal-view-write" data-deal-id="view-write" title="Chuyển sang tab Nội dung và để AI viết bài từ ảnh đã chọn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M10 19l-4 1 1-4L18 5a2.1 2.1 0 0 1 3 3Z"/><path d="M3 4h9M3 8h6"/></svg>Viết nội dung</button>
+          <button type="button" data-deal-id="images-download-all" title="Tải tất cả ảnh sản phẩm về máy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 19h16"/></svg>Tải ảnh</button>
+          <button type="button" class="deal-view-write" data-deal-id="view-write" title="Chuyển sang tab Nội dung và để AI viết bài từ ảnh đã chọn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9Z"/><path d="M19 3v4M17 5h4M19 17v4M17 19h4"/></svg>Viết bài</button>
         </div>
       </div>
       <pre id="deal-gallery-diag" data-deal-id="gallery-diag" hidden style="white-space:pre-wrap; font-size:11px; color:#6b7280; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:8px 10px; margin-top:6px; max-height:200px; overflow:auto;"></pre>
