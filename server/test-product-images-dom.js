@@ -369,3 +369,23 @@ assert.deepEqual(collectProductImages().sort(), [
 delete global.document;
 cartersDom.window.close();
 console.log('Carter\'s product-tile-image-main regression checks passed');
+
+// Macy's media-column can hold thumbnails outside product-images, without
+// the picture-image class. Keep review/recommendation/swatch photos excluded.
+const mediaDom = new JSDOM(`
+  <h1>${name}</h1>
+  <div class="product-view"><div class="media-column">
+    <div class="product-images"><img src="${asset('main')}" alt="Front"></div>
+    <button id="media-detail"><img data-src="${asset('detail')}" alt=""></button>
+    <div class="swatches"><button><img src="${asset('color')}"></button></div>
+    <div id="review-section"><button><img src="${asset('review')}"></button></div>
+    <div class="recommendations"><img src="${asset('recommended')}"></div>
+  </div></div>
+  <header><img src="${asset('nav')}"></header>
+`, { url: 'https://www.macys.com/shop/product/test?ID=26088319' });
+global.document = mediaDom.window.document;
+assert.deepEqual(collectProductImages({ markThumbnails: true }).map(url => new URL(url).pathname),
+  ['main', 'detail'].map(id => new URL(asset(id)).pathname));
+assert.deepEqual([...document.querySelectorAll('[data-xeko-product-thumbnail]')].map(el => el.id), ['media-detail']);
+delete global.document;
+mediaDom.window.close();

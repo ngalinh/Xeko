@@ -69,13 +69,14 @@ function collectProductImages({ markThumbnails = false } = {}) {
     // a DIFFERENT product entirely — must never be collected as this product's photo.
     '[class*="complete" i], [id*="complete" i], [aria-label*="complete" i], [data-testid*="complete" i], ' +
     '[class*="shop-the-look" i], [class*="shopthelook" i], [aria-label*="shop the look" i], ' +
-    '[class*="stylitics" i]';
+    '[class*="stylitics" i], [id*="review-section" i], [class*="review-section" i]';
   if (markThumbnails) {
     for (const el of document.querySelectorAll('[data-xeko-product-thumbnail]')) {
       el.removeAttribute('data-xeko-product-thumbnail');
     }
   }
   const galleryRoots = [
+    ...(isMacys ? ['.product-view .media-column'] : []),
     '[class*="product-gallery"]', '[class*="product-images"]',
     '[id*="productImages"]', '[data-testid*="product-gallery"]',
     '[class*="image-grid"]', '[class*="imageGrid"]', '[class*="alt-img"]',
@@ -214,7 +215,7 @@ function collectProductImages({ markThumbnails = false } = {}) {
   // Macy's picture component can sit outside the named gallery containers.
   // Scope this fallback to Macy's; the class is generic on other storefronts.
   if (isMacys) {
-    selectors.push('img.picture-image');
+    selectors.push('img.picture-image', '.product-view .media-column img', '.product-view .media-column source');
   }
   for (const img of document.querySelectorAll(selectors.join(','))) {
     // Gallery thumbnails and picture sources often have no alt. Their gallery
@@ -331,8 +332,24 @@ const THUMBNAILS = [
 ]).join(',');
 
 async function collectGalleryImages(page, { maxClicks = 20, budgetMs = 15000 } = {}) {
-  const images = new Set(await page.evaluate(collectProductImages, { markThumbnails: true }));
   const started = Date.now();
+  // Macy's can defer mounting the thumbnail strip below the main photo until
+  // it enters the viewport. Warm only the PDP media area, never the reviews
+  // or recommendation sections, before discovering images/click targets.
+  if (typeof page.url === 'function' && /(^|\.)macys\.com$/.test(new URL(page.url()).hostname)) {
+    const media = page.locator('.product-view .media-column, [class*="main-image-and-alts"], [class*="product-images"]').first();
+    try {
+      if (await media.count()) {
+        for (const block of ['end', 'start']) {
+          if (Date.now() - started + 400 >= budgetMs) break;
+          await media.evaluate((el, block) => el.scrollIntoView({ block, behavior: 'instant' }), block,
+            { timeout: Math.min(1000, Math.max(1, budgetMs - (Date.now() - started))) });
+          await page.waitForTimeout(400);
+        }
+      }
+    } catch { /* A missing/detached media area must not prevent extraction. */ }
+  }
+  const images = new Set(await page.evaluate(collectProductImages, { markThumbnails: true }));
   let clicked = 0;
   let failed = 0;
   const thumbnails = page.locator(`${THUMBNAILS}, [data-xeko-product-thumbnail]`);
