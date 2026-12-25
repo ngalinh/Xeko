@@ -62,6 +62,7 @@
         </section>
         <div class="deal-rate-row">
           <label class="field-label">Tỷ giá<input type="text" data-deal-id="exchange-rate" placeholder="Ví dụ: 1 USD = 25.500 VND"></label>
+          <label class="field-label">Loại khách<select data-deal-id="customer-group"><option value="retail">Khách lẻ</option><option value="ctv" selected>Khách CTV</option></select></label>
           <div class="field-label">Giá VNĐ<div class="price" data-deal-id="price-vnd">—</div></div>
         </div>
       </div>
@@ -77,7 +78,7 @@
           <p id="deal-images-status" data-deal-id="images-status" class="status"></p>
         </div>
         <div class="images-toolbar" data-deal-id="images-toolbar" hidden>
-          <button type="button" data-deal-id="images-download-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 19h16"/></svg> Download all</button>
+          <button type="button" data-deal-id="images-download-all" title="Tải tất cả ảnh sản phẩm về máy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 19h16"/></svg>Tải ảnh</button>
         </div>
       </div>
       <pre id="deal-gallery-diag" data-deal-id="gallery-diag" hidden style="white-space:pre-wrap; font-size:11px; color:#6b7280; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:8px 10px; margin-top:6px; max-height:200px; overflow:auto;"></pre>
