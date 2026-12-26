@@ -991,15 +991,52 @@
 .deal-workspace [data-deal-id=draft-status] { margin-top:10px; font-size:13px; color:var(--deal-muted); }
 .deal-workspace [data-deal-id=draft-status]:empty { display:none; }
 
-/* Ô Loại khách cạnh Tỷ giá: khối giá thành 6 cột. */
-.deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); }
-.deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,1fr); }
-.deal-workspace .deal-price-card .deal-rate-row select { width:100%; height:32px; box-sizing:border-box; margin:0; padding:0 8px; font-size:14px; font-weight:400; text-transform:none; letter-spacing:0; cursor:pointer; }
-@media (max-width:900px) { .deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:minmax(0,1fr); } }
-@media (max-width:600px) {
-  .deal-workspace .deal-price-card .deal-rate-row { grid-template-columns:minmax(0,1fr); }
-  .deal-workspace .deal-price-card .deal-rate-row select { font-size:16px; }
+/* Khối giá: 1 thanh liền, các mục cách nhau bằng vạch mảnh, nhãn trên - giá trị dưới.
+   Giá sale → Brand → Loại khách → Tỷ giá → Giá VNĐ (chữ to nhất, màu xanh duy nhất).
+   Chia cột theo bề rộng khung (container) vì sidebar có thể mở/đóng. */
+.deal-workspace .deal-product-info { container-type:inline-size; }
+.deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto; gap:0; padding:0; background:var(--deal-bg); border:1px solid var(--deal-line); border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 14px rgba(15,23,42,.05); overflow:hidden; }
+.deal-workspace .deal-price-card .deal-rate-row { display:contents; }
+.deal-workspace .deal-price-card .field-label:nth-child(n) { font-size:12px; font-weight:500; letter-spacing:0; text-transform:none; }
+.deal-workspace .deal-price-card .deal-price-grid { display:flex; align-items:flex-end; gap:8px; height:auto; padding:12px 24px 12px 18px; }
+.deal-workspace .deal-price-card .deal-price-grid > div { flex:none; gap:2px; padding:0; }
+.deal-workspace .deal-price-card .deal-price-grid > div + div { border-left:0; }
+.deal-workspace .deal-price-card .deal-price-grid > div + div > .field-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.deal-workspace .deal-price-card .deal-price-grid .price { height:28px; font-size:16px; font-weight:700; }
+.deal-workspace .deal-price-card .deal-price-grid .price.is-empty { display:none; }
+.deal-workspace .deal-price-card .deal-price-grid .deal-original-price { font-size:14px; font-weight:500; }
+.deal-workspace .deal-price-card .deal-price-grid [data-deal-id=discount]:not(.is-empty) { height:28px; color:#dc2626; font-size:14px; font-weight:600; }
+.deal-workspace .deal-price-card .deal-price-grid [data-deal-id=discount]:not(.is-empty)::before { content:"-"; }
+[data-theme=dark] .deal-workspace .deal-price-card .deal-price-grid [data-deal-id=discount]:not(.is-empty) { color:#f87171; }
+.deal-workspace .deal-price-card .deal-rate-row > label.field-label:nth-of-type(n) { gap:2px; padding:12px 0 12px 18px; border:0; border-left:1px solid var(--deal-line); cursor:pointer; transition:background .15s; }
+.deal-workspace .deal-price-card .deal-rate-row > label.field-label:hover { background:var(--deal-soft); }
+.deal-workspace .deal-price-card .deal-rate-row > label.field-label:focus-within { box-shadow:inset 0 -2px 0 var(--xk-primary, #2563EB); }
+.deal-workspace .deal-price-card .deal-rate-row label :is(input, select):nth-child(n) { flex:none; width:100%; height:28px; box-sizing:border-box; margin:0; padding:0 14px 0 0; border:0; border-radius:0; outline:0; box-shadow:none; background-color:transparent; font-size:15px; font-weight:600; text-transform:none; letter-spacing:0; }
+.deal-workspace .deal-price-card .deal-rate-row label select:nth-child(n) { padding-right:34px; appearance:none; -webkit-appearance:none; cursor:pointer; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
+.deal-workspace .deal-price-card .deal-rate-row label select option { background:var(--deal-bg); color:var(--deal-text); }
+.deal-workspace .deal-price-card .deal-rate-row > div.field-label:nth-child(n) { gap:2px; padding:12px 22px; border-left:1px solid var(--deal-line); }
+.deal-workspace .deal-price-card .deal-rate-row [data-deal-id=price-vnd] { height:28px; font-size:24px; font-weight:800; letter-spacing:-.01em; }
+[data-theme=dark] .deal-workspace .deal-price-card .deal-rate-row [data-deal-id=price-vnd] { color:#60a5fa; }
+/* Khung hẹp: giá sale + giá VNĐ ở trên, 3 ô chỉnh ở dưới. */
+@container (max-width:940px) {
+  .deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .deal-workspace .deal-price-card .price-section { grid-column:span 3; }
+  .deal-workspace .deal-price-card .deal-rate-row > div.field-label:nth-child(n) { grid-column:span 3; order:1; padding-left:18px; }
+  .deal-workspace .deal-price-card .deal-rate-row > label.field-label:nth-of-type(n) { grid-column:span 2; order:2; border-top:1px solid var(--deal-line); }
+  .deal-workspace .deal-price-card .deal-rate-row > label.field-label:nth-of-type(1) { border-left:0; }
 }
+/* Điện thoại: Brand và Loại khách cạnh nhau, các mục khác mỗi mục một hàng. */
+@container (max-width:520px) {
+  .deal-workspace .deal-price-card .price-section { grid-column:1 / -1; }
+  .deal-workspace .deal-price-card .deal-price-grid { padding:12px 14px; }
+  .deal-workspace .deal-price-card .deal-rate-row > div.field-label:nth-child(n) { grid-column:1 / -1; flex-direction:column; align-items:flex-start; padding:12px 14px; border-left:0; border-top:1px solid var(--deal-line); }
+  .deal-workspace .deal-price-card .deal-rate-row > label.field-label:nth-of-type(n) { grid-column:span 3; padding-left:14px; }
+  .deal-workspace .deal-price-card .deal-rate-row > label.field-label:nth-of-type(3) { grid-column:1 / -1; border-left:0; }
+  .deal-workspace .deal-price-card .deal-rate-row label :is(input, select):nth-child(n) { font-size:16px; }
+}
+
+/* Ảnh không tải được bản xem trước: khung trống cùng tỉ lệ ảnh, chữ ở giữa. */
+.deal-workspace .deal-image > a.is-broken { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; aspect-ratio:3/4; box-sizing:border-box; padding:16px; background:var(--deal-soft); color:var(--deal-muted); font-size:12px; line-height:1.4; text-align:center; text-decoration:none; }
 
 /* Hai nút cạnh ảnh sản phẩm: cùng cỡ, nút phụ (tải ảnh) nhẹ, nút chính (AI viết) nổi. */
 .deal-workspace .images-toolbar [data-deal-id=images-download-all],
