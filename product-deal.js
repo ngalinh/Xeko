@@ -914,7 +914,14 @@ dealAiChips().forEach(chip => {
 });
 
 async function runDealAiGenerate() {
-  if (_dealAiGenerating || !confirmDealAiOverwrite()) return false;
+  if (_dealAiGenerating) return false;
+  const priceText = dealPriceText();
+  if (_dealPriceMode === 'final' && !priceText) {
+    setDealAiStatus('Nhập giá về tay trước, hoặc bấm lại "Giá về tay" để bỏ chọn', true);
+    $('final-price').focus();
+    return false;
+  }
+  if (!confirmDealAiOverwrite()) return false;
   _dealAiGenerating = true;
   const box = $('draft-description');
   const previous = box.value;
@@ -940,12 +947,7 @@ async function runDealAiGenerate() {
     form.append('style', style);
     const productName = $('draft-title').value.trim();
     if (productName) form.append('productName', productName);
-    const amount = vndAmount();
-    if (_dealPriceMode && amount !== null) {
-      const masked = _dealPriceMode === 'masked';
-      const grouped = groupVndDigits(amount, masked);
-      form.append('priceText', masked ? grouped : grouped + 'đ');
-    }
+    if (priceText) form.append('priceText', priceText);
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
@@ -997,27 +999,68 @@ function vndAmount() {
   const rate = rateMatch ? parseInt(rateMatch[1].replace(/[.,]/g, ''), 10) : null;
   return (sale && rate) ? Math.round(sale * rate) : null;
 }
-// null | 'exact' | 'masked' — AI có nhắc giá VNĐ trong bài không, và nhắc kiểu gì.
+// AI có nhắc giá trong bài không, và nhắc kiểu gì: null (không) | 'final' (Giá về
+// tay, số tự nhập) | 'kg' (giá VNĐ đã tính, "4.560K + kg") | 'masked' ("5.xxx").
 // get-deal-test.html không có price-mode-bar nên phải kiểm tra null (giống
 // quy ước chung của file này).
 let _dealPriceMode = null;
+// "4560000", "4.560.000đ", "4560", "4.560k" → "4.560K". Kiểu ghi khác ("4tr5",
+// "4.5 triệu") giữ nguyên chữ người dùng nhập, không đoán.
+function formatFinalPrice(raw) {
+  const text = String(raw || '').trim();
+  const match = text.match(/^(\d+|\d{1,3}(?:[.,]\d{3})+)\s*(k|đ|d|vnđ|vnd)?$/i);
+  if (!match) return text;
+  const number = parseInt(match[1].replace(/[.,]/g, ''), 10);
+  if (!number) return '';
+  const unit = (match[2] || '').toLowerCase();
+  // Không ghi đơn vị: dưới 100.000 thì hiểu là nghìn (không có giá 4.560 đồng).
+  if (unit === 'k' || (!unit && number < 100000)) return groupVndDigits(number) + 'K';
+  return number % 1000 ? groupVndDigits(number) + 'đ' : groupVndDigits(number / 1000) + 'K';
+}
+function dealPriceText() {
+  if (_dealPriceMode === 'final') {
+    const price = formatFinalPrice($('final-price').value);
+    return price && price + ' về tay';
+  }
+  const amount = vndAmount();
+  if (!_dealPriceMode || amount === null) return '';
+  return _dealPriceMode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
+}
+let _dealPriceShown = '';
 function updatePriceModeBar() {
   const bar = $('price-mode-bar');
   if (!bar) return;
-  const amount = vndAmount();
-  bar.hidden = amount === null;
-  if (amount === null) _dealPriceMode = null;
+  // Giá về tay là số tự nhập nên dùng được cả khi chưa có giá sale/tỷ giá.
+  const noAmount = vndAmount() === null;
+  bar.hidden = false;
+  if (noAmount && _dealPriceMode !== 'final') _dealPriceMode = null;
   bar.querySelectorAll('[data-price-mode]').forEach(b => {
     const active = b.dataset.priceMode === _dealPriceMode;
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', String(active));
+    if (b.dataset.priceMode === 'final') return;
+    b.disabled = noAmount;
+    b.title = noAmount ? 'Cần có giá sale và tỷ giá' : '';
   });
+  $('final-price').hidden = _dealPriceMode !== 'final';
+  const text = dealPriceText();
+  $('price-preview').hidden = !text;
+  $('price-preview').textContent = text;
+  if (text === _dealPriceShown) return;
+  _dealPriceShown = text;
+  _dealAiCache = {}; // bài đã viết theo giá cũ, không dùng lại khi đổi phong cách
+  if (_dealAiLast && !_dealAiGenerating) setDealAiStatus('Đã đổi giá · bấm Viết lại để đưa vào bài');
 }
 $('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
   b.addEventListener('click', () => {
     _dealPriceMode = _dealPriceMode === b.dataset.priceMode ? null : b.dataset.priceMode;
     updatePriceModeBar();
+    if (_dealPriceMode === 'final') $('final-price').focus();
   });
+});
+$('final-price')?.addEventListener('input', updatePriceModeBar);
+$('final-price')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('ai-panel').hidden = false; runDealAiGenerate(); }
 });
 // Đang tra tỷ giá mới: số cũ vẫn nằm nguyên chỗ nhưng mờ đi, để thanh giá không giật.
 function setRatePending(on) {
@@ -1535,7 +1578,7 @@ async function fetchDeal() {
   $('price').textContent = '';
   $('price-vnd').textContent = '—';
   _dealPriceMode = null;
-  if ($('price-mode-bar')) $('price-mode-bar').hidden = true;
+  if ($('price-mode-bar')) { $('final-price').value = ''; updatePriceModeBar(); }
   $('images-section').hidden = true;
   $('images-toolbar').hidden = true;
   $('images-selected-count').textContent = '';

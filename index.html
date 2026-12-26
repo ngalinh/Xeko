@@ -5004,9 +5004,12 @@
         <div class="ai-inline-bar" data-deal-id="price-mode-bar" hidden>
           <span class="ai-inline-tag" aria-hidden="true"><svg class="ai-inline-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z"/><path d="M7 7h.01"/></svg>Giá trong bài</span>
           <div class="ai-inline-styles" data-deal-id="price-mode" role="group" aria-label="Cách AI nhắc giá trong bài">
-            <button type="button" class="ai-inline-style" data-price-mode="exact" aria-pressed="false">Giá cụ thể</button>
-            <button type="button" class="ai-inline-style" data-price-mode="masked" aria-pressed="false">Giá xx</button>
+            <button type="button" class="ai-inline-style" data-price-mode="final" aria-pressed="false" title="Tự nhập con số">Giá về tay</button>
+            <button type="button" class="ai-inline-style" data-price-mode="kg" aria-pressed="false">Giá cụ thể + kg</button>
+            <button type="button" class="ai-inline-style" data-price-mode="masked" aria-pressed="false">Giá xxx</button>
           </div>
+          <input type="text" class="deal-final-price" data-deal-id="final-price" inputmode="decimal" autocomplete="off" maxlength="30" placeholder="Ví dụ: 4.560K" aria-label="Giá về tay" hidden>
+          <span class="deal-price-preview" data-deal-id="price-preview" aria-live="polite" hidden></span>
         </div>
         <div class="ai-inline-input"><textarea id="deal-draft-description" data-deal-id="draft-description" rows="7" placeholder="Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn"></textarea><button type="button" id="dealEmojiBtn" class="deal-emoji-btn" onclick="toggleExtrasPicker('emoji','deal-draft-description','dealEmojiBtn')" aria-label="Chèn emoji hoặc kiểu chữ" title="Emoji &amp; Kiểu chữ"><svg class="xi xi-md" aria-hidden="true"><use href="#ic-smile"/></svg></button><button type="button" id="dealAiSuggest" data-deal-id="ai-suggest" class="ai-badge-btn" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button></div>
       </div>
