@@ -179,6 +179,13 @@ test('POST /api/quick-post-start only forwards known price modes', () => {
   assert.equal(JSON.stringify(scanCalls.map(c => c.params.priceMode || null)), JSON.stringify(['exact', 'masked', null, null]));
 });
 
+test('POST /api/quick-post-start chuyển Brand + Loại khách để tra tỷ giá, bỏ giá trị lạ', () => {
+  const { startHandler } = extractHandlers(read('server/index.js'));
+  const { context, scanCalls } = makeContext();
+  for (const extra of [{ rateGroup: 'retail', rateBrand: ' checkout ' }, { rateGroup: 'bogus', rateBrand: {} }, {}]) runHandler(startHandler, context, { body: { url: 'https://a.example/p', ...extra } });
+  assert.equal(JSON.stringify(scanCalls.map(c => [c.params.rateGroup || null, c.params.rateBrand || null])), JSON.stringify([['retail', 'checkout'], [null, null], [null, null]]));
+});
+
 test('POST /api/quick-post-start: "Tùy chỉnh" chưa có giọng văn thì báo lỗi ngay, có rồi thì chạy', () => {
   const { startHandler } = extractHandlers(read('server/index.js'));
   const body = { url: 'https://shop.example/p', style: 'custom' };

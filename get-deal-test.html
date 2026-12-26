@@ -16,7 +16,7 @@
     </div>
       <div class="deal-dest" data-deal-id="dest">
         <select id="deal-post-profile" data-deal-id="post-profile" hidden aria-hidden="true" tabindex="-1"><option value="">Chọn tài khoản</option></select>
-        <button type="button" class="deal-quick-summary" data-deal-id="account-chip" aria-haspopup="dialog" aria-expanded="false" aria-controls="deal-quick-pop"><span class="deal-quick-bolt" aria-hidden="true">⚡</span><span class="deal-quick-who" data-deal-id="quick-who">Chọn tài khoản và nơi đăng</span><span class="deal-quick-opts"><span data-deal-id="quick-style-label">Ngắn gọn</span><span data-deal-id="quick-price-label">Không kèm giá</span></span></button>
+        <button type="button" class="deal-quick-summary" data-deal-id="account-chip" aria-haspopup="dialog" aria-expanded="false" aria-controls="deal-quick-pop"><span class="deal-quick-bolt" aria-hidden="true">⚡</span><span class="deal-quick-who" data-deal-id="quick-who">Chọn tài khoản và nơi đăng</span><span class="deal-quick-opts"><span data-deal-id="quick-style-label">Ngắn gọn</span><span data-deal-id="quick-price-label">Không kèm giá</span><span data-deal-id="quick-group-label" hidden></span></span></button>
         <div class="deal-pop deal-quick-pop" id="deal-quick-pop" data-deal-id="quick-pop" role="dialog" aria-label="Cài đặt Đăng nhanh" hidden>
           <div data-deal-id="quick-main">
             <div class="deal-quick-card">
@@ -27,6 +27,11 @@
             <div class="deal-quick-seg" data-deal-id="quick-style" role="group" aria-label="Kiểu nội dung AI viết"><button type="button" class="deal-quick-opt" data-quick-style="short" aria-pressed="false" title="Vài dòng, vào thẳng ý chính">Ngắn gọn</button><button type="button" class="deal-quick-opt" data-quick-style="detailed" aria-pressed="false" title="Nêu lợi ích, kêu gọi mua hàng">Chi tiết</button><button type="button" class="deal-quick-opt" data-quick-style="custom" aria-pressed="false" title="Theo Giọng văn AI trong Cài đặt">Tùy chỉnh</button></div>
             <div class="deal-quick-label">Giá trong bài</div>
             <div class="deal-quick-seg" data-deal-id="quick-price" role="group" aria-label="Giá trong bài đăng nhanh"><button type="button" class="deal-quick-opt" data-quick-price="" aria-pressed="false" title="Bài chỉ có nội dung">Không kèm</button><button type="button" class="deal-quick-opt" data-quick-price="exact" aria-pressed="false" title="Ví dụ: 4.150.000đ. Chỉ áp dụng cho link sản phẩm">Cụ thể</button><button type="button" class="deal-quick-opt" data-quick-price="masked" aria-pressed="false" title="Ví dụ: 4.xxx. Chỉ áp dụng cho link sản phẩm">Giá xx</button></div>
+            <div class="deal-quick-rate" data-deal-id="quick-rate" hidden>
+              <div class="deal-quick-line" data-deal-id="quick-brand-line" hidden><span>Brand</span><div class="deal-quick-seg" data-deal-id="quick-brand" role="group" aria-label="Brand tính tỷ giá"></div></div>
+              <div class="deal-quick-line"><span>Loại khách</span><div class="deal-quick-seg" data-deal-id="quick-group" role="group" aria-label="Loại khách tính tỷ giá"><button type="button" class="deal-quick-opt" data-quick-group="retail" aria-pressed="false">Khách lẻ</button><button type="button" class="deal-quick-opt" data-quick-group="ctv" aria-pressed="false">Khách CTV</button></div></div>
+              <div class="deal-quick-line" data-deal-id="quick-rate-line" hidden><span>Tỷ giá</span><div class="deal-quick-rate-value" aria-live="polite"><b data-deal-id="quick-rate-value"></b><small data-deal-id="quick-rate-source"></small></div></div>
+            </div>
             <button type="button" class="deal-quick-go" data-deal-id="quick-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-go-label">Đăng nhanh</span></button>
           </div>
           <div id="deal-account-pop" data-deal-id="account-pop" hidden>

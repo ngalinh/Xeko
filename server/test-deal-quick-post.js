@@ -10,7 +10,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 // test-quick-post-scan-job.js) rồi tự đăng khi job báo xong; các test ở đây
 // chỉ còn kiểm chứng phần CÒN LẠI trong trình duyệt: gọi đúng API bắt đầu
 // job, không khoá form trong lúc chờ, theo dõi đúng job rồi giành quyền đăng
-// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Hoạt động lấy deal".
+// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Lịch sử lấy deal".
 function successJob(overrides = {}) {
   return {
     id: 'job-1', url: 'https://shop.example/product', title: 'Áo khoác', status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
@@ -29,7 +29,7 @@ async function fixture(options = {}) {
   const calls = [];
   const reply = data => ({ ok: true, json: async () => data });
   // Mock có TRẠNG THÁI thật (giống server), không phải trả tĩnh mãi mãi — vì
-  // tab "Hoạt động lấy deal" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
+  // tab "Lịch sử lấy deal" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
   // không chuyển trạng thái sau khi claim/finish thì vòng tự-tải-lại sẽ lặp
   // vô hạn (không có gì báo "đã xong, đừng đăng lại nữa").
   const jobState = { ...(options.job || successJob()) };
@@ -38,6 +38,8 @@ async function fixture(options = {}) {
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
     if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: [], fbPages: [], zaloGroups: [], instagram: [] } }, fbGroups: [], fbPages: [], zaloGroups: [] });
     if (url.includes('/api/deal-history')) return reply({ page: 1, pages: 1, rows: (options.jobsList !== undefined ? options.jobsList : [{ ...jobState }]).map(j => ({ ...j, source: 'job', activityId: 'job-' + j.id })) });
+    if (url.includes('/api/exchange-rate-brands') && options.brands) return reply({ brands: options.brands, defaultBrand: 'shipus' });
+    if (url.includes('/api/exchange-rate?') && options.rate) return reply(options.rate(new URL(url, 'https://example.com').searchParams));
     if (url.endsWith('/api/quick-post-start')) {
       if (options.startError) return { ok: false, json: async () => ({ error: options.startError }) };
       return reply({ jobId: options.jobId || 'job-1' });
@@ -147,7 +149,7 @@ test('once the watched job reports success, the browser claims it and posts the 
   assert.equal(posts[0].body.get('profileDisplayName'), 'Chosen');
   assert.equal(posts[0].body.get('website'), job.url);
   assert.equal(posts[0].body.getAll('images').length, 1);
-  assert.match(get('status').textContent, /đang xử lý/);
+  assert.match(get('quick-jobs').textContent, /✓Đã gửi lên Profile/);
   dom.window.close();
 });
 
@@ -165,7 +167,7 @@ test('reports both failures when neither the saved copy nor the original source 
   const { dom, get } = await fixture({ job: successJob(), imageFetchFails: true, sourceFetchAlsoFails: true });
   dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();
-  assert.match(get('status').textContent, /Không tải lại được ảnh đã lưu.*cũng không tải lại được từ nguồn gốc/);
+  assert.match(get('quick-jobs').textContent, /Không đăng được.*Không tải lại được ảnh đã lưu.*cũng không tải lại được từ nguồn gốc/);
   dom.window.close();
 });
 
@@ -176,10 +178,11 @@ test('a job the browser lost the claim race for (already posting elsewhere) is n
   await new Promise(resolve => setTimeout(resolve, 1700));
   assert.ok(calls.some(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim')));
   assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 0);
+  assert.equal(get('quick-jobs').children.length, 0, 'nơi khác đã nhận đăng thì bỏ dòng tiến trình');
   dom.window.close();
 });
 
-test('the "Hoạt động lấy deal" tab lists jobs with a readable status label for each state', async () => {
+test('the "Lịch sử lấy deal" tab lists jobs with a readable status label for each state', async () => {
   const running = successJob({ id: 'job-2', status: 'running', stage: 'tải ảnh 1/3' });
   const posted = successJob({ id: 'job-3', status: 'posted', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
   const { dom, get } = await fixture({ jobsList: [running, posted] });
@@ -192,7 +195,7 @@ test('the "Hoạt động lấy deal" tab lists jobs with a readable status labe
   dom.window.close();
 });
 
-test('the "Hoạt động lấy deal" tab shows which account and where each job posts to', async () => {
+test('the "Lịch sử lấy deal" tab shows which account and where each job posts to', async () => {
   const multiTarget = successJob({
     id: 'job-4',
     targets: { profileName: 'Chosen', list: [
@@ -211,7 +214,7 @@ test('the "Hoạt động lấy deal" tab shows which account and where each job
   dom.window.close();
 });
 
-test('the "Hoạt động lấy deal" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
+test('the "Lịch sử lấy deal" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
   const posted = successJob({ id: 'job-6', status: 'posted', updatedAt: '2026-01-01T01:30:00.000Z', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
   const stillRunning = successJob({ id: 'job-7', status: 'success', updatedAt: '2026-01-01T00:05:00.000Z' });
   const { dom, get } = await fixture({ jobsList: [posted, stillRunning] });
@@ -223,7 +226,7 @@ test('the "Hoạt động lấy deal" tab shows the posting time only once a job
   dom.window.close();
 });
 
-test('opening the "Hoạt động lấy deal" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
+test('opening the "Lịch sử lấy deal" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
   const { dom, calls, get } = await fixture({ job: successJob() });
   dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();
@@ -366,5 +369,59 @@ test('bảng Đăng nhanh: nút trong bảng đăng luôn, bấm ra ngoài thì 
   await tick();
   assert.equal(starts(), 1);
   assert.equal(get('quick-pop').hidden, true);
+  dom.window.close();
+});
+
+test('dòng tiến trình Đăng nhanh: hiện ngay khi bấm, cập nhật bước, báo lỗi quét và ẩn được', async () => {
+  const pollResult = successJob({ status: 'running', stage: 'tải ảnh 2/5', url: 'https://www.macys.com/shop/product/versace-3-piece-set?ID=1' });
+  const { dom, get } = await fixture({ pollResult });
+  const jobs = get('quick-jobs');
+  get('quick-post').click();
+  await tick();
+  assert.equal(jobs.children.length, 1);
+  assert.match(jobs.textContent, /Đang đăng nhanh/);
+  assert.equal(get('status').textContent, '');
+  await new Promise(resolve => setTimeout(resolve, 1700));
+  assert.match(jobs.textContent, /Đang tải ảnh 2\/5versace 3 piece set/);
+  jobs.querySelector('.deal-quick-job-close').click();
+  assert.equal(jobs.children[0].hidden, true);
+  Object.assign(pollResult, { status: 'error', error: 'Trang chặn truy cập' });
+  await new Promise(resolve => setTimeout(resolve, 3100));
+  assert.equal(jobs.children[0].hidden, false, 'có lỗi thì hiện lại dù đã ẩn');
+  assert.match(jobs.textContent, /Không đăng được.*Trang chặn truy cập/);
+  jobs.querySelector('.deal-quick-job-more').click();
+  assert.equal(dom.window.document.querySelector('[data-deal-tab="history"]').getAttribute('aria-current'), 'page');
+  dom.window.close();
+});
+
+test('Đăng nhanh: chọn Brand + Loại khách khi kèm giá, hiện tỷ giá của link, gửi đi và nhớ lại', async () => {
+  const { dom, w, calls, get } = await fixture({
+    brands: [{ brand: 'checkout', name: 'Checkout' }, { brand: 'shipus', name: 'ShipUS' }],
+    rate: q => q.get('group') === 'retail' ? { rate: null } : { rate: q.get('brand') === 'checkout' ? 27600 : 27000, source: 'country' },
+  });
+  const start = async () => {
+    get('quick-post').click();
+    await tick();
+    return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
+  };
+  assert.equal(get('quick-rate').hidden, true);
+  assert.equal((await start()).rateGroup, undefined, 'không kèm giá thì không gửi');
+  get('quick-toggle').click();
+  get('quick-price').querySelector('[data-quick-price=exact]').click();
+  await tick();
+  assert.equal(get('quick-rate').hidden, false);
+  assert.equal(get('quick-brand').querySelector('.is-on').textContent, 'ShipUS', 'mặc định theo brand của server');
+  assert.equal(get('quick-group').querySelector('.is-on').textContent, 'Khách CTV');
+  assert.deepEqual([get('quick-rate-value').textContent, get('quick-rate-source').textContent], ['27.000đ', 'theo ShipUS']);
+  get('quick-brand').querySelector('[data-quick-brand=checkout]').click();
+  await tick();
+  assert.equal(get('quick-rate-value').textContent, '27.600đ');
+  get('quick-group').querySelector('[data-quick-group=retail]').click();
+  await tick();
+  assert.equal(get('quick-rate-value').textContent, 'Chưa có tỷ giá');
+  assert.equal(get('quick-group-label').textContent, 'Khách lẻ');
+  const body = await start();
+  assert.deepEqual([body.priceMode, body.rateGroup, body.rateBrand], ['exact', 'retail', 'checkout']);
+  assert.deepEqual([w.localStorage.getItem('xeko-deal-quick-group'), w.localStorage.getItem('xeko-deal-quick-brand')], ['retail', 'checkout']);
   dom.window.close();
 });

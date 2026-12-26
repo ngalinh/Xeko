@@ -148,4 +148,4 @@ async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv', brand = B
   }
 }
 
-module.exports = { getExchangeRateForWebsite, getCountryBrandOptions, configured };
+module.exports = { DEFAULT_BRAND: BRAND, getExchangeRateForWebsite, getCountryBrandOptions, configured };

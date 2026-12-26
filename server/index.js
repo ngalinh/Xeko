@@ -2374,7 +2374,7 @@ app.get('/api/deal-job/:jobId', (req, res) => proxyToLocal(req, res, 'GET', `/ap
   if (category) {
     try { categoryTitle = decodeURIComponent(new URL(info.url).pathname).split('/').filter(Boolean).join(' / ') || categoryTitle; } catch {}
   }
-  dealHistoryStore.create({ title: result.debug?.pageTitle || (category ? categoryTitle : ''), brand: result.brand || '', url: info.url, website, price: result.price || '', log: {
+  const record = dealHistoryStore.create({ title: result.debug?.pageTitle || (category ? categoryTitle : ''), brand: result.brand || '', url: info.url, website, price: result.price || '', log: {
     ...(category ? { action: 'category', products: result.products || [], productCount: result.products?.length || 0, nextUrl: result.nextUrl || null, diag: data.diag || null } : {}),
     status: data.ok ? 'success' : 'error',
     httpStatus: data.ok ? 200 : 500,
@@ -2383,6 +2383,7 @@ app.get('/api/deal-job/:jobId', (req, res) => proxyToLocal(req, res, 'GET', `/ap
     error: data.ok ? null : (data.error || null),
     debug: result.debug || null,
   } });
+  result.historyId = record.id; // để client ghi bổ sung tỷ giá/giá VNĐ đã chọn
 }));
 
 app.get('/api/deal-history', (req, res) => {
@@ -2390,6 +2391,12 @@ app.get('/api/deal-history', (req, res) => {
   res.json(req.query.page !== undefined
     ? dealHistoryStore.page({ page: req.query.page, limit: req.query.limit })
     : dealHistoryStore.list({ limit: req.query.limit }));
+});
+
+app.post('/api/deal-history/:id/pricing', (req, res) => {
+  const pricing = dealHistoryStore.setPricing(Number(req.params.id), req.body || {});
+  if (!pricing) return res.status(400).json({ error: 'Không lưu được tỷ giá cho lượt lấy deal này.' });
+  res.json({ ok: true });
 });
 
 app.get('/api/get-deal-image', async (req, res) => {
@@ -2427,7 +2434,7 @@ app.get('/api/exchange-rate', async (req, res) => {
 // Danh sách brand có tỷ giá riêng theo quốc gia Mỹ — để giao diện cho chọn brand kế bên "Loại khách".
 app.get('/api/exchange-rate-brands', async (req, res) => {
   const brands = await bassoPartnerApi.getCountryBrandOptions();
-  res.json({ brands });
+  res.json({ brands, defaultBrand: bassoPartnerApi.DEFAULT_BRAND });
 });
 
 // ===== KHO CONTENT =====
@@ -2650,6 +2657,8 @@ app.post('/api/quick-post-start', (req, res) => {
     allColors: !!req.body?.allColors,
     style: req.body?.style || 'short',
     priceMode: ['exact', 'masked'].includes(req.body?.priceMode) ? req.body.priceMode : undefined,
+    rateGroup: ['retail', 'ctv'].includes(req.body?.rateGroup) ? req.body.rateGroup : undefined,
+    rateBrand: typeof req.body?.rateBrand === 'string' && req.body.rateBrand.trim() ? req.body.rateBrand.trim() : undefined,
   }).catch(err => logger.error(`[quick-post-scan ${jobId}] lỗi không bắt được: ${err.message}`));
   res.json({ jobId });
 });

@@ -38,6 +38,16 @@ function getById(id) {
   return row ? deserialize(row) : null;
 }
 
+// Tỷ giá/giá VNĐ chỉ có sau khi nhân viên chọn Brand + Loại khách ở màn Lấy deal
+// nên được ghi bổ sung vào log của lượt đó (giữ lựa chọn cuối cùng).
+function setPricing(id, { rate, amount, group, brand = '', brandName = '' } = {}) {
+  const row = getById(id);
+  if (!row || !(Number(rate) > 0) || !(Number(amount) > 0)) return null;
+  const pricing = { rate: Number(rate), amount: Math.round(Number(amount)), group: group === 'retail' ? 'retail' : 'ctv', brand: String(brand || '').slice(0, 100), brandName: String(brandName || '').slice(0, 100) };
+  db.prepare('UPDATE deal_history SET log=? WHERE id=?').run(JSON.stringify({ ...(row.log || {}), pricing }), row.id);
+  return pricing;
+}
+
 function list({ limit = 50, offset = 0 } = {}) {
   const lim = Math.min(Math.max(Number(limit) || 50, 1), 200);
   return db.prepare(`SELECT * FROM deal_history ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).all(Math.floor(lim), Math.max(0, Math.floor(Number(offset) || 0))).map(deserialize);
@@ -55,4 +65,4 @@ function page({ page = 1, limit = 20 } = {}) {
   return { rows: list({ limit: size, offset: (current - 1) * size }), total, page: current, pages };
 }
 
-module.exports = { create, list, getById, page };
+module.exports = { create, setPricing, list, getById, page };

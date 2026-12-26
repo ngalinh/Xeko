@@ -39,7 +39,7 @@ function page({ page = 1, limit = 20, filter = 'all' } = {}) {
     const linked = db.prepare("SELECT id FROM deal_history WHERE json_extract(log, '$.quickPostJobId') = ? ORDER BY id DESC LIMIT 1").get(job.id);
     const record = linked ? history.getById(linked.id) : null;
     return { ...job, title: job.results?.title || job.title || record?.title,
-      activityId: 'job-' + job.id, source: 'job', log: record?.log,
+      price: job.results?.price || record?.price || '', activityId: 'job-' + job.id, source: 'job', log: record?.log,
       kind: job.results ? (job.results.category ? 'category' : 'product') :
         (record?.log?.action === 'category' ? 'category' : (job.status === 'running' ? 'unknown' : 'product')) };
   });
