@@ -71,3 +71,60 @@ test('activity filters reset pagination and render safe, readable category detai
     assert.equal(body.querySelector('script, img, a[href^="javascript:"]'), null);
   } finally { dom.window.close(); }
 });
+
+test('bảng lịch sử có đủ cột giá: lưu tỷ giá cho lượt lấy deal, đọc giá của lượt Đăng nhanh, dữ liệu cũ để trống', async () => {
+  const { db, history, jobs, activity } = fixture();
+  const old = history.create({ title: 'Cũ', price: 'Sale $39.75 Orig. $79.50 50% off', log: { status: 'success' } });
+  const deal = history.create({ title: 'Mới', price: '$10', log: { status: 'success', engine: 'chrome' } });
+  assert.equal(history.setPricing(deal.id, { rate: 0, amount: 1 }), null);
+  assert.equal(history.setPricing(999, { rate: 1, amount: 1 }), null);
+  history.setPricing(deal.id, { rate: 27000, amount: 270000, group: 'ctv', brand: 'shipus', brandName: 'ShipUS' });
+  history.setPricing(deal.id, { rate: 29000, amount: 290000, group: 'retail', brand: 'checkout', brandName: '<b>Checkout</b>' });
+  assert.equal(history.getById(deal.id).log.engine, 'chrome', 'giữ nguyên log cũ');
+  jobs.create({ id: 'q', url: 'https://shop.test/p' });
+  jobs.update('q', { status: 'posted', results: { title: 'Nhanh', images: [], price: '$20', pricing: { rate: 28300, amount: 566000, group: 'ctv', brand: 'shipus' } } });
+  const rows = JSON.parse(JSON.stringify(activity.page().rows));
+  db.close();
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.fetch = async url => ({ ok: true, json: async () => url.includes('deal-history') ? { page: 1, pages: 1, total: 3, rows } : url.includes('rate-brands') ? { brands: [{ brand: 'shipus', name: 'ShipUS' }] } : [] });
+  w.eval(read('product-deal.js'));
+  await new Promise(r => setTimeout(r, 20));
+  w.document.querySelector('[data-activity-filter="all"]').click();
+  await new Promise(r => setTimeout(r, 20));
+  const table = w.document.querySelector('[data-deal-id="history-body"]');
+  const heads = [...table.closest('table').querySelectorAll('th')].map(th => th.textContent);
+  const cells = id => [...table.querySelector('[data-activity-id="' + id + '"]').cells].slice(4, 11).map(td => td.textContent);
+  assert.equal(heads.length, table.rows[0].cells.length);
+  assert.deepEqual(heads.slice(4, 11), ['Giá sale', '% Sale off', 'Giá gốc', 'Brand', 'Loại khách', 'Tỷ giá', 'Giá VNĐ']);
+  assert.deepEqual(cells('history-' + old.id), ['$39.75', '50%', '$79.50', '—', '—', '—', '—']);
+  assert.deepEqual(cells('history-' + deal.id), ['$10', '—', '—', '<b>Checkout</b>', 'Khách lẻ', '29.000đ', '290.000đ']);
+  assert.deepEqual(cells('job-q'), ['$20', '—', '—', 'ShipUS', 'Khách CTV', '28.300đ', '566.000đ']);
+  dom.window.close();
+});
+
+test('lấy deal xong thì ghi tỷ giá + giá VNĐ đang hiện, đổi loại khách thì ghi lại', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window, saved = [];
+  const get = id => w.document.querySelector('[data-deal-app] [data-deal-id="' + id + '"]');
+  w.fetch = async (url, opts) => {
+    if (url.endsWith('/pricing')) saved.push([url, JSON.parse(opts.body)]);
+    return { ok: true, json: async () => url.includes('rate-brands') ? { brands: [{ brand: 'shipus', name: 'ShipUS' }] }
+      : url.includes('exchange-rate') ? { rate: url.includes('group=retail') ? 29000 : 28300 }
+      : url.includes('/api/deal-job/') ? { status: 'done', ok: true, result: { historyId: 5, price: '$10', images: [], debug: {} } }
+      : url.endsWith('/api/get-deal') ? { jobId: 'j' } : [] };
+  };
+  w.eval(read('product-deal.js'));
+  await new Promise(r => setTimeout(r, 20));
+  get('url').value = 'https://a.com/p';
+  get('go').click();
+  await new Promise(r => setTimeout(r, 1000));
+  get('customer-group').value = 'retail';
+  get('customer-group').dispatchEvent(new w.Event('change'));
+  await new Promise(r => setTimeout(r, 1000));
+  assert.deepEqual(saved, [
+    ['/api/deal-history/5/pricing', { rate: 28300, amount: 283000, group: 'ctv', brand: 'shipus', brandName: 'ShipUS' }],
+    ['/api/deal-history/5/pricing', { rate: 29000, amount: 290000, group: 'retail', brand: 'shipus', brandName: 'ShipUS' }],
+  ].map(([u, b]) => [saved[0][0].replace(/\/api.*/, '') + u, b]));
+  dom.window.close();
+});

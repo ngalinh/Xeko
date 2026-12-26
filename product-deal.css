@@ -699,16 +699,36 @@
 .deal-workspace .deal-activity-filters button { margin:0; padding:9px 14px; border:1px solid var(--deal-line); border-radius:8px; font-size:13px; line-height:1.4; background:transparent; color:var(--deal-muted); }
 .deal-workspace .deal-activity-filters button[aria-pressed="true"] { background:var(--deal-text); color:var(--deal-bg); border-color:var(--deal-text); }
 .deal-workspace .deal-activity-filters button:focus-visible { outline:2px solid #3b82f6; outline-offset:3px; }
-.deal-workspace .deal-activity-table { min-width:1160px; }
-.deal-workspace .deal-activity-table th:nth-child(1) { width:4%; }
-.deal-workspace .deal-activity-table th:nth-child(2) { width:21%; }
-.deal-workspace .deal-activity-table th:nth-child(3) { width:12%; }
-.deal-workspace .deal-activity-table th:nth-child(4) { width:8%; }
-.deal-workspace .deal-activity-table th:nth-child(5) { width:9%; }
-.deal-workspace .deal-activity-table th:nth-child(6) { width:10%; }
-.deal-workspace .deal-activity-table th:nth-child(7) { width:16%; }
-.deal-workspace .deal-activity-table th:nth-child(8) { width:10%; }
-.deal-workspace .deal-activity-table th:nth-child(9) { width:10%; }
+.deal-workspace .deal-activity-table { min-width:1612px; }
+.deal-workspace .deal-activity-table th:nth-child(1) { width:44px; }
+.deal-workspace .deal-activity-table th:nth-child(2) { width:220px; }
+.deal-workspace .deal-activity-table th:nth-child(3) { width:100px; }
+.deal-workspace .deal-activity-table th:nth-child(4) { width:92px; }
+.deal-workspace .deal-activity-table th:nth-child(5) { width:78px; }
+.deal-workspace .deal-activity-table th:nth-child(6) { width:84px; }
+.deal-workspace .deal-activity-table th:nth-child(7) { width:80px; }
+.deal-workspace .deal-activity-table th:nth-child(8) { width:84px; }
+.deal-workspace .deal-activity-table th:nth-child(9) { width:92px; }
+.deal-workspace .deal-activity-table th:nth-child(10) { width:76px; }
+.deal-workspace .deal-activity-table th:nth-child(11) { width:100px; }
+.deal-workspace .deal-activity-table th:nth-child(12) { width:108px; }
+.deal-workspace .deal-activity-table th:nth-child(13) { width:110px; }
+.deal-workspace .deal-activity-table th:nth-child(14) { width:160px; }
+.deal-workspace .deal-activity-table th:nth-child(15) { width:92px; }
+.deal-workspace .deal-activity-table th:nth-child(16) { width:92px; }
+.deal-workspace .deal-activity-table th:nth-child(n+15) { white-space:normal; }
+.deal-workspace .deal-activity-kind { white-space:nowrap; }
+.deal-workspace .deal-activity-table td.is-blank { color:var(--deal-muted); }
+.deal-workspace .deal-activity-num, .deal-workspace .deal-activity-sale, .deal-workspace .deal-activity-vnd { font-variant-numeric:tabular-nums; }
+.deal-workspace .deal-activity-sale, .deal-workspace .deal-activity-vnd { font-weight:600; }
+.deal-workspace .deal-activity-vnd { color:#2563eb; }
+[data-theme=dark] .deal-workspace .deal-activity-vnd { color:#93c5fd; }
+@media (min-width:901px) {
+  /* Cuộn ngang vẫn thấy đang xem sản phẩm nào. */
+  .deal-workspace .deal-activity-table th:nth-child(2), .deal-workspace .deal-activity-table td:nth-child(2) { position:sticky; left:0; z-index:1; }
+  .deal-workspace .deal-activity-table td:nth-child(2) { background:var(--deal-bg); }
+  .deal-workspace .deal-activity-table tbody tr:hover td:nth-child(2) { background:var(--deal-soft); }
+}
 .deal-workspace .deal-activity-table td { vertical-align:top; padding:14px 10px; white-space:normal; overflow-wrap:anywhere; }
 .deal-workspace .deal-activity-kind { font-size:12px; color:var(--deal-muted); }
 .deal-workspace .deal-activity-detail summary { padding:6px 0; }
@@ -732,8 +752,7 @@
 .deal-workspace a.deal-activity-title:hover { text-decoration:underline; }
 .deal-workspace .deal-activity-kind { display:inline-block; padding:3px 7px; border:1px solid var(--deal-line); border-radius:5px; line-height:1.4; }
 .deal-workspace .deal-activity-table td.deal-activity-website { overflow-wrap:normal; word-break:keep-all; }
-.deal-workspace .deal-activity-table td:nth-child(8),
-.deal-workspace .deal-activity-table td:last-child { font-size:12px; color:var(--deal-muted); font-variant-numeric:tabular-nums; overflow-wrap:normal; }
+.deal-workspace .deal-activity-table td.deal-activity-time { font-size:12px; color:var(--deal-muted); font-variant-numeric:tabular-nums; overflow-wrap:normal; }
 .deal-workspace .deal-activity-detail[open] { padding:8px 10px; border:1px solid var(--deal-line); border-radius:8px; background:var(--deal-bg); }
 .deal-workspace .deal-activity-detail summary { font-weight:500; }
 .deal-workspace .deal-activity-products li > div { min-width:0; }

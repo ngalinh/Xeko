@@ -130,12 +130,13 @@ function createQuickPostScanRunner(deps) {
 
   // Người dùng đã chọn đăng kèm giá mà không tính được thì dừng hẳn: bài lên
   // thẳng không qua duyệt, đăng thiếu giá sẽ không ai biết.
-  async function resolvePriceText(url, price, { priceMode, rateGroup, rateBrand }) {
+  async function resolvePricing(url, price, { priceMode, rateGroup, rateBrand }) {
     const usd = parseSaleUsd(price);
     if (!usd) throw new Error('Không đọc được giá sản phẩm nên chưa đăng. Chọn "Không kèm giá" hoặc dùng Lấy deal để nhập giá.');
     const rate = Number((await getExchangeRate(new URL(url).hostname, rateGroup, rateBrand))?.rate);
     if (!(rate > 0)) throw new Error('Không tra được tỷ giá nên chưa đăng. Chọn "Không kèm giá" hoặc dùng Lấy deal để nhập tỷ giá.');
-    return formatVnd(Math.round(usd * rate), priceMode === 'masked');
+    const amount = Math.round(usd * rate);
+    return { priceText: formatVnd(amount, priceMode === 'masked'), pricing: { rate, amount, group: rateGroup || 'ctv', brand: rateBrand || '' } };
   }
 
   async function downloadImage(jobId, imageUrl, index) {
@@ -196,10 +197,10 @@ function createQuickPostScanRunner(deps) {
       if (!deduped.length) throw new Error('Không tìm thấy ảnh nào để đăng.');
       if (!category && deduped.length > 30) throw new Error('Tìm thấy ' + deduped.length + ' ảnh. Đăng nhanh cần 1–30 ảnh; hãy đổi lựa chọn màu hoặc dùng luồng chọn ảnh thủ công.');
       // Danh mục có nhiều sản phẩm nhiều giá nên không áp dụng priceMode.
-      let priceText = '';
+      let priceText = '', pricing = null;
       if (priceMode && !category) {
         update({ stage: 'tính giá VNĐ' });
-        priceText = await resolvePriceText(url, detected.price, { priceMode, rateGroup, rateBrand });
+        ({ priceText, pricing } = await resolvePricing(url, detected.price, { priceMode, rateGroup, rateBrand }));
       }
       const urls = category ? deduped.slice(0, 30) : deduped;
 
@@ -225,6 +226,8 @@ function createQuickPostScanRunner(deps) {
         status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
         results: {
           title, message, images,
+          // Cho bảng Lịch sử lấy deal.
+          ...(category ? {} : { price: detected.price || '', pricing }),
           category: category ? { categoryName: category.categoryName, website: category.website } : null,
         },
       });

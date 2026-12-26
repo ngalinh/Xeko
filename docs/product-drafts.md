@@ -46,7 +46,7 @@ Mỗi lượt danh mục chỉ dùng kết quả lần quét hiện tại, chưa
 
 ## Lịch sử lấy deal
 
-Trong trang Lấy deal, tab **Lịch sử lấy deal** gộp cả tab Đang chạy trước đây. Bộ lọc Tất cả / Đang xử lý / Hoàn tất / Có lỗi áp dụng trước phân trang (20 lượt/trang). Job đang xử lý được xếp trước; bảng tự cập nhật khi mở tab. Lấy deal xong chưa đồng nghĩa với Đã đăng. Mở Chi tiết để xem sản phẩm, giá, ảnh, log và thời gian đăng.
+Trong trang Lấy deal, tab **Lịch sử lấy deal** gộp cả tab Đang chạy trước đây. Bộ lọc Tất cả / Đang xử lý / Hoàn tất / Có lỗi áp dụng trước phân trang (20 lượt/trang). Job đang xử lý được xếp trước; bảng tự cập nhật khi mở tab. Lấy deal xong chưa đồng nghĩa với Đã đăng. Mở Chi tiết để xem sản phẩm, giá, ảnh, log và thời gian đăng. Bảng có đủ cột giá như màn Lấy deal (Giá sale, % Sale off, Giá gốc, Brand, Loại khách, Tỷ giá, Giá VNĐ); tỷ giá được lưu theo lượt; lượt cũ chưa lưu thì hiện “—”.
 
 Lịch sử category của job Đăng nhanh mới được liên kết bằng `log.quickPostJobId`, chỉ hiển thị một dòng cùng job. Không đoán liên kết theo URL/thời gian cho lịch sử cũ vì cùng URL có thể được quét nhiều lần. Các lượt lấy deal thông thường xuất hiện khi quét hoàn tất; job Đăng nhanh xuất hiện ngay khi bắt đầu. Trang thử `get-deal-test.html` vẫn dùng lịch sử cũ.
 

@@ -1122,11 +1122,36 @@ function groupVndDigits(amount, mask) {
   if (groups.length === 2) return groups[0][0] + 'x'.repeat(groups[0].length - 1);
   return groups.join('.');
 }
+// Only split explicitly labelled prices; missing values remain unknown.
+function splitDealPrice(price) {
+  const raw = String(price || '');
+  const money = '(?:US\\$|\\$|€|£)?\\s*\\d[\\d,.]*';
+  const sale = raw.match(new RegExp('(?:sale|now|giá sale)\\s*:?\\s*(' + money + ')', 'i'));
+  const original = raw.match(new RegExp('(?:orig(?:inal)?\\.?|regular|was|giá gốc)\\s*:?\\s*(' + money + ')', 'i'));
+  const discount = raw.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:off|giảm)/i);
+  return { sale: sale ? sale[1].trim() : raw, original: original ? original[1].trim() : '', discount: discount ? discount[1] + '%' : '' };
+}
+function dealRate() {
+  const match = ($('exchange-rate').value || '').match(/([\d.,]+)\s*(?:vnd|đ)?\s*$/i);
+  return match ? parseInt(match[1].replace(/[.,]/g, ''), 10) : null;
+}
+// Ghi tỷ giá + giá VNĐ đang hiện vào lượt lấy deal này để bảng Lịch sử có đủ cột.
+// Đổi Brand/Loại khách/tỷ giá thì ghi lại, giữ lựa chọn cuối cùng.
+let _dealHistoryId = null;
+let _pricingTimer = null;
+function saveDealPricing(amount) {
+  clearTimeout(_pricingTimer);
+  if (!_dealHistoryId || amount === null) return;
+  const id = _dealHistoryId;
+  const body = JSON.stringify({ rate: dealRate(), amount, group: $('customer-group').value, brand: $('brand').value, brandName: $('brand').selectedOptions[0]?.textContent || '' });
+  _pricingTimer = setTimeout(() => {
+    fetch(BASE_URL + '/api/deal-history/' + id + '/pricing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
+  }, 800);
+}
 function vndAmount() {
   const saleMatch = ($('price').textContent || '').match(/[\d.,]+/);
   const sale = saleMatch ? parseFloat(saleMatch[0].replace(/,/g, '')) : null;
-  const rateMatch = ($('exchange-rate').value || '').match(/([\d.,]+)\s*(?:vnd|đ)?\s*$/i);
-  const rate = rateMatch ? parseInt(rateMatch[1].replace(/[.,]/g, ''), 10) : null;
+  const rate = dealRate();
   return (sale && rate) ? Math.round(sale * rate) : null;
 }
 // AI có nhắc giá trong bài không, và nhắc kiểu gì: null (không) | 'final' (Giá về
@@ -1249,6 +1274,7 @@ function computeVndPrice() {
   $('price-vnd').textContent = amount !== null ? groupVndDigits(amount) + ' VNĐ' : '—';
   setRatePending(false);
   updatePriceModeBar();
+  saveDealPricing(amount);
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
@@ -1329,6 +1355,16 @@ function activityDetails(row) {
     ${log || row.results ? `<details class="deal-activity-log"><summary>Thông tin kỹ thuật</summary><pre>${escapeHtml(JSON.stringify(log && row.results ? { ...log, results: row.results } : log || row.results, null, 2))}</pre></details>` : '<div class="status">Chưa có log</div>'}
   </details>`;
 }
+// Cột giá giống màn Lấy deal. Danh mục có nhiều sản phẩm nên giá nằm ở "Chi tiết".
+function activityPriceCells(row) {
+  const { sale, original, discount } = row.kind === 'category' ? {} : splitDealPrice(row.price);
+  const pricing = row.results?.pricing || row.log?.pricing;
+  const brand = pricing?.brandName || _dealQuickBrands.find(b => b.brand === pricing?.brand)?.name || pricing?.brand;
+  const vnd = value => Number(value) > 0 ? Number(value).toLocaleString('vi-VN') + 'đ' : '';
+  const cell = (value, cls = '') => `<td class="${value ? cls : 'is-blank'}">${escapeHtml(value || '—')}</td>`;
+  return cell(sale, 'deal-activity-sale') + cell(discount) + cell(original, 'deal-activity-num') + cell(brand)
+    + cell(pricing && DEAL_QUICK_GROUP_LABELS[pricing.group]) + cell(vnd(pricing?.rate), 'deal-activity-num') + cell(vnd(pricing?.amount), 'deal-activity-vnd');
+}
 function renderActivity(row, index) {
   const url = /^https?:\/\//i.test(row.url || '') ? row.url : '';
   const label = escapeHtml(row.title || row.url || '(không có tên)');
@@ -1338,13 +1374,14 @@ function renderActivity(row, index) {
   return `<tr data-activity-id="${escapeHtml(row.activityId || '')}">
     <td>${(historyPage - 1) * 20 + index + 1}</td>
     <td>${url ? `<a class="deal-activity-title" title="${label}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="deal-activity-title" title="${label}">${label}</span>`}${activityDetails(row)}</td>
-    <td class="deal-activity-website" title="${escapeHtml(site)}">${escapeHtml(site || '—')}</td>
+    <td class="deal-activity-website" title="${escapeHtml(site)}">${escapeHtml(site.replace(/^www\./, '') || '—')}</td>
     <td><span class="deal-activity-kind">${row.kind === 'category' ? 'Danh mục' : row.kind === 'unknown' ? 'Đang xác định' : 'Sản phẩm'}</span></td>
+    ${activityPriceCells(row)}
     <td>${escapeHtml(row.targets?.profileName || '—')}</td>
     <td>${escapeHtml(row.targets?.list?.map(t => t.label).join(', ') || '—')}</td>
     <td>${renderRunningStatus(row)}</td>
-    <td>${row.createdAt ? escapeHtml(new Date(row.createdAt).toLocaleString('vi-VN')) : '—'}</td>
-    <td>${postedAt ? escapeHtml(new Date(postedAt).toLocaleString('vi-VN')) : '—'}</td>
+    <td class="deal-activity-time">${row.createdAt ? escapeHtml(new Date(row.createdAt).toLocaleString('vi-VN')) : '—'}</td>
+    <td class="deal-activity-time">${postedAt ? escapeHtml(new Date(postedAt).toLocaleString('vi-VN')) : '—'}</td>
   </tr>`;
 }
 for (const button of root.querySelectorAll('[data-activity-filter]')) {
@@ -1420,7 +1457,7 @@ async function loadDealHistory(page = historyPage) {
       addButton('Sau ›', historyPage + 1, historyPage === pages);
     }
     if (!Array.isArray(rows) || !rows.length) {
-      body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${activityMode ? 16 : 6}" class="deal-history-empty">${activityMode && activityFilter !== 'all' ? 'Không có lượt nào ở trạng thái này.' : 'Chưa có lịch sử lấy deal.'}</td></tr>`;
       return;
     }
     if (activityMode) {
@@ -1447,7 +1484,7 @@ async function loadDealHistory(page = historyPage) {
   } catch {
     if (request !== historyRequest || !document) return;
     if (pager) pager.hidden = true;
-    body.innerHTML = `<tr><td colspan="${activityMode ? 9 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="${activityMode ? 16 : 6}" class="deal-history-empty">Không tải được lịch sử. Hãy mở lại tab để thử lại.</td></tr>`;
     if (activityMode && document.querySelector('[data-deal-tab="history"][aria-current="page"]')) {
       _runningPollTimer = setTimeout(() => loadDealHistory(), 5000);
     }
@@ -1738,6 +1775,7 @@ async function fetchDeal() {
   const engine = selectedEngine.value;
   const engineLabel = selectedEngine.parentElement.textContent.trim();
   currentDeal = null;
+  _dealHistoryId = null;
   $('draft-panel').hidden = true;
   resetDealAiPanel();
   if ($('view-tabs')) $('view-tabs').hidden = true;
@@ -1782,6 +1820,7 @@ async function fetchDeal() {
     }
     if (!startRes.ok || !start.jobId) throw new Error(start.error || 'Lỗi không rõ');
     const data = await pollDealJob(start.jobId);
+    _dealHistoryId = data.historyId || null;
 
     const colorNote = Array.isArray(data.debug?.colors) && data.debug.colors.length > 1
       ? ' Đã lấy ' + data.debug.colors.length + ' màu.'
@@ -1792,15 +1831,11 @@ async function fetchDeal() {
     $('product-info').hidden = false;
     if ($('view-tabs')) $('view-tabs').hidden = false;
     root.dataset.dealLastResult = 'product'; // nhớ để tab "Lấy deal" quay lại đúng kết quả thay vì xoá trắng
-    // Only split explicitly labelled prices; missing values remain unknown.
-    const rawPrice = String(data.price || '');
-    const money = '(?:US\\$|\\$|€|£)?\\s*\\d[\\d,.]*';
-    const sale = rawPrice.match(new RegExp('(?:sale|now|giá sale)\\s*:?\\s*(' + money + ')', 'i'));
-    const original = rawPrice.match(new RegExp('(?:orig(?:inal)?\\.?|regular|was|giá gốc)\\s*:?\\s*(' + money + ')', 'i'));
-    const discount = rawPrice.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:off|giảm)/i);
-    $('price').textContent = sale ? sale[1].trim() : (rawPrice || 'Chưa có giá');
-    $('original-price').textContent = original ? original[1].trim() : '—';
-    $('discount').textContent = discount ? discount[1] + '%' : '—';
+    const parts = splitDealPrice(data.price);
+    const { original, discount } = parts;
+    $('price').textContent = parts.sale || 'Chưa có giá';
+    $('original-price').textContent = original || '—';
+    $('discount').textContent = discount || '—';
     $('original-price').classList.toggle('is-empty', !original);
     $('discount').classList.toggle('is-empty', !discount);
     await autofillExchangeRate(url);
