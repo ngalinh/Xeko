@@ -130,10 +130,10 @@ function createQuickPostScanRunner(deps) {
 
   // Người dùng đã chọn đăng kèm giá mà không tính được thì dừng hẳn: bài lên
   // thẳng không qua duyệt, đăng thiếu giá sẽ không ai biết.
-  async function resolvePriceText(url, price, priceMode) {
+  async function resolvePriceText(url, price, { priceMode, rateGroup, rateBrand }) {
     const usd = parseSaleUsd(price);
     if (!usd) throw new Error('Không đọc được giá sản phẩm nên chưa đăng. Chọn "Không kèm giá" hoặc dùng Lấy deal để nhập giá.');
-    const rate = Number((await getExchangeRate(new URL(url).hostname))?.rate);
+    const rate = Number((await getExchangeRate(new URL(url).hostname, rateGroup, rateBrand))?.rate);
     if (!(rate > 0)) throw new Error('Không tra được tỷ giá nên chưa đăng. Chọn "Không kèm giá" hoặc dùng Lấy deal để nhập tỷ giá.');
     return formatVnd(Math.round(usd * rate), priceMode === 'masked');
   }
@@ -182,7 +182,7 @@ function createQuickPostScanRunner(deps) {
     return priceText && !message.includes(priceText) ? message + '\n\n💰 Giá: ' + priceText : message;
   }
 
-  async function run(jobId, { url, engine, proxy, allColors, style = 'short', priceMode }) {
+  async function run(jobId, { url, engine, proxy, allColors, style = 'short', priceMode, rateGroup, rateBrand }) {
     const update = fields => store.update(jobId, fields);
     const tempFiles = [];
     try {
@@ -199,7 +199,7 @@ function createQuickPostScanRunner(deps) {
       let priceText = '';
       if (priceMode && !category) {
         update({ stage: 'tính giá VNĐ' });
-        priceText = await resolvePriceText(url, detected.price, priceMode);
+        priceText = await resolvePriceText(url, detected.price, { priceMode, rateGroup, rateBrand });
       }
       const urls = category ? deduped.slice(0, 30) : deduped;
 

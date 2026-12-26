@@ -2427,7 +2427,7 @@ app.get('/api/exchange-rate', async (req, res) => {
 // Danh sách brand có tỷ giá riêng theo quốc gia Mỹ — để giao diện cho chọn brand kế bên "Loại khách".
 app.get('/api/exchange-rate-brands', async (req, res) => {
   const brands = await bassoPartnerApi.getCountryBrandOptions();
-  res.json({ brands });
+  res.json({ brands, defaultBrand: bassoPartnerApi.DEFAULT_BRAND });
 });
 
 // ===== KHO CONTENT =====
@@ -2650,6 +2650,8 @@ app.post('/api/quick-post-start', (req, res) => {
     allColors: !!req.body?.allColors,
     style: req.body?.style || 'short',
     priceMode: ['exact', 'masked'].includes(req.body?.priceMode) ? req.body.priceMode : undefined,
+    rateGroup: ['retail', 'ctv'].includes(req.body?.rateGroup) ? req.body.rateGroup : undefined,
+    rateBrand: typeof req.body?.rateBrand === 'string' && req.body.rateBrand.trim() ? req.body.rateBrand.trim() : undefined,
   }).catch(err => logger.error(`[quick-post-scan ${jobId}] lỗi không bắt được: ${err.message}`));
   res.json({ jobId });
 });

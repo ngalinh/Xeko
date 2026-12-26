@@ -66,6 +66,8 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
         allColors: $('all-colors')?.checked === true,
         style: _dealQuickStyle,
         priceMode: _dealQuickPrice || undefined,
+        rateGroup: _dealQuickPrice ? _dealQuickGroup : undefined,
+        rateBrand: (_dealQuickPrice && _dealQuickBrand) || undefined,
         targets, profileName,
       }),
     });
@@ -564,6 +566,7 @@ function showDealQuick(view) {
 function closeDealPops() { showDealQuick(null); }
 function openDealQuickMain(focusId = 'quick-account') {
   showDealQuick('quick-main');
+  loadDealQuickRate();
   $(focusId).focus();
 }
 function openDealAccountPop() {
@@ -594,6 +597,75 @@ const DEAL_QUICK_PRICE_LABELS = { '': 'Không kèm giá', exact: 'Giá cụ th�
 let _dealQuickPrice = '';
 try { _dealQuickPrice = localStorage.getItem(DEAL_QUICK_PRICE_KEY) || ''; } catch {}
 if (!Object.hasOwn(DEAL_QUICK_PRICE_LABELS, _dealQuickPrice)) _dealQuickPrice = '';
+// Brand + Loại khách để tra tỷ giá cho giá trong bài Đăng nhanh; nhớ theo trình
+// duyệt, tách riêng 2 ô ở thẻ giá vì các ô đó chỉ áp dụng cho deal đang mở.
+const DEAL_QUICK_GROUP_KEY = 'xeko-deal-quick-group';
+const DEAL_QUICK_BRAND_KEY = 'xeko-deal-quick-brand';
+const DEAL_QUICK_GROUP_LABELS = { retail: 'Khách lẻ', ctv: 'Khách CTV' };
+let _dealQuickGroup = 'ctv';
+let _dealQuickBrand = '';
+let _dealQuickBrands = [];
+let _dealQuickRateRequest = 0;
+try {
+  _dealQuickGroup = localStorage.getItem(DEAL_QUICK_GROUP_KEY) || 'ctv';
+  _dealQuickBrand = localStorage.getItem(DEAL_QUICK_BRAND_KEY) || '';
+} catch {}
+if (!Object.hasOwn(DEAL_QUICK_GROUP_LABELS, _dealQuickGroup)) _dealQuickGroup = 'ctv';
+function setDealQuickBrands(brands, defaultBrand) {
+  _dealQuickBrands = brands;
+  // Chưa chọn (hoặc brand đã bị bỏ) → đúng brand mặc định của server.
+  if (!brands.some(b => b.brand === _dealQuickBrand)) _dealQuickBrand = (brands.find(b => b.brand === defaultBrand) || brands[0]).brand;
+  $('quick-brand').innerHTML = brands.map(b => `<button type="button" class="deal-quick-opt" data-quick-brand="${dealEsc(b.brand)}" title="${dealEsc(b.name)}">${dealEsc(b.name)}</button>`).join('');
+  $('quick-brand-line').hidden = false;
+  renderDealQuickRate();
+  if (!$('quick-main').hidden) loadDealQuickRate();
+}
+function renderDealQuickRate() {
+  $('quick-rate').hidden = !_dealQuickPrice;
+  $('quick-group-label').hidden = !_dealQuickPrice;
+  $('quick-group-label').textContent = DEAL_QUICK_GROUP_LABELS[_dealQuickGroup];
+  $('quick-rate').querySelectorAll('[data-quick-group], [data-quick-brand]').forEach(b => {
+    const on = b.dataset.quickGroup ? b.dataset.quickGroup === _dealQuickGroup : b.dataset.quickBrand === _dealQuickBrand;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+// Tỷ giá sẽ dùng cho link đang dán, để biết trước giá tính theo số nào.
+async function loadDealQuickRate() {
+  const request = ++_dealQuickRateRequest;
+  let hostname = '';
+  try {
+    const u = new URL($('url').value.trim());
+    if (/^https?:$/.test(u.protocol) && u.hostname.includes('.')) hostname = u.hostname;
+  } catch { /* chưa dán link */ }
+  $('quick-rate-line').hidden = !hostname;
+  if (!_dealQuickPrice || !hostname) return;
+  const show = (value, source, missing = false) => {
+    $('quick-rate-value').textContent = value;
+    $('quick-rate-value').classList.toggle('is-missing', missing);
+    $('quick-rate-source').textContent = source;
+  };
+  show('…', '');
+  let data = null, failed = false;
+  try {
+    const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname) + '&group=' + _dealQuickGroup
+      + (_dealQuickBrand ? '&brand=' + encodeURIComponent(_dealQuickBrand) : ''));
+    data = await res.json();
+  } catch { failed = true; }
+  if (request !== _dealQuickRateRequest) return; // đã đổi lựa chọn/link trong lúc chờ
+  if (!data?.rate) { show(failed ? 'Chưa tra được' : 'Chưa có tỷ giá', '', true); return; }
+  const brandName = _dealQuickBrands.find(b => b.brand === _dealQuickBrand)?.name;
+  // Website có bảng tỷ giá riêng thì đổi Brand không làm đổi số.
+  show(Number(data.rate).toLocaleString('vi-VN') + 'đ', data.source === 'website' ? 'riêng của ' + (data.label || hostname) : (brandName ? 'theo ' + brandName : ''));
+}
+$('quick-rate').addEventListener('click', e => {
+  const b = e.target.closest('[data-quick-group], [data-quick-brand]');
+  if (!b) return;
+  if (b.dataset.quickGroup) _dealQuickGroup = b.dataset.quickGroup; else _dealQuickBrand = b.dataset.quickBrand;
+  try { localStorage.setItem(b.dataset.quickGroup ? DEAL_QUICK_GROUP_KEY : DEAL_QUICK_BRAND_KEY, b.dataset.quickGroup || b.dataset.quickBrand); } catch {}
+  renderDealQuickRate();
+  loadDealQuickRate();
+});
 const dealQuickPriceItems = $('quick-price').querySelectorAll('[data-quick-price]');
 function renderDealQuickPrice() {
   $('quick-price-label').textContent = DEAL_QUICK_PRICE_LABELS[_dealQuickPrice];
@@ -602,11 +674,14 @@ function renderDealQuickPrice() {
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  renderDealQuickRate();
 }
 dealQuickPriceItems.forEach(b => b.addEventListener('click', () => {
   _dealQuickPrice = b.dataset.quickPrice;
   try { localStorage.setItem(DEAL_QUICK_PRICE_KEY, _dealQuickPrice); } catch {}
   renderDealQuickPrice();
+  loadDealQuickRate();
+  $('quick-pop').scrollIntoView?.({ block: 'nearest' }); // bảng vừa cao thêm phần tỷ giá
 }));
 renderDealQuickPrice();
 
@@ -1186,9 +1261,10 @@ const RATE_PLACEHOLDER = $('exchange-rate').placeholder;
 let _rateUrl = '';
 let _autoRate = '';
 let _rateRequest = 0;
-fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands }) => {
+fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands, defaultBrand }) => {
   const select = $('brand');
   if (!Array.isArray(brands) || !brands.length) return;
+  setDealQuickBrands(brands, defaultBrand);
   select.innerHTML = brands.map(b => `<option value="${b.brand}">${b.name}</option>`).join('');
   if (_rateUrl) autofillExchangeRate(_rateUrl, true);
 }).catch(() => {});

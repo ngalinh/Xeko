@@ -38,6 +38,8 @@ async function fixture(options = {}) {
     if (url.endsWith('/api/accounts')) return reply({ facebook: [{ key: 'chosen', name: 'Chosen' }] });
     if (url.endsWith('/api/channels')) return reply({ profileChannels: { chosen: { fbGroups: [], fbPages: [], zaloGroups: [], instagram: [] } }, fbGroups: [], fbPages: [], zaloGroups: [] });
     if (url.includes('/api/deal-history')) return reply({ page: 1, pages: 1, rows: (options.jobsList !== undefined ? options.jobsList : [{ ...jobState }]).map(j => ({ ...j, source: 'job', activityId: 'job-' + j.id })) });
+    if (url.includes('/api/exchange-rate-brands') && options.brands) return reply({ brands: options.brands, defaultBrand: 'shipus' });
+    if (url.includes('/api/exchange-rate?') && options.rate) return reply(options.rate(new URL(url, 'https://example.com').searchParams));
     if (url.endsWith('/api/quick-post-start')) {
       if (options.startError) return { ok: false, json: async () => ({ error: options.startError }) };
       return reply({ jobId: options.jobId || 'job-1' });
@@ -389,5 +391,37 @@ test('dòng tiến trình Đăng nhanh: hiện ngay khi bấm, cập nhật bư�
   assert.match(jobs.textContent, /Không đăng được.*Trang chặn truy cập/);
   jobs.querySelector('.deal-quick-job-more').click();
   assert.equal(dom.window.document.querySelector('[data-deal-tab="history"]').getAttribute('aria-current'), 'page');
+  dom.window.close();
+});
+
+test('Đăng nhanh: chọn Brand + Loại khách khi kèm giá, hiện tỷ giá của link, gửi đi và nhớ lại', async () => {
+  const { dom, w, calls, get } = await fixture({
+    brands: [{ brand: 'checkout', name: 'Checkout' }, { brand: 'shipus', name: 'ShipUS' }],
+    rate: q => q.get('group') === 'retail' ? { rate: null } : { rate: q.get('brand') === 'checkout' ? 27600 : 27000, source: 'country' },
+  });
+  const start = async () => {
+    get('quick-post').click();
+    await tick();
+    return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
+  };
+  assert.equal(get('quick-rate').hidden, true);
+  assert.equal((await start()).rateGroup, undefined, 'không kèm giá thì không gửi');
+  get('quick-toggle').click();
+  get('quick-price').querySelector('[data-quick-price=exact]').click();
+  await tick();
+  assert.equal(get('quick-rate').hidden, false);
+  assert.equal(get('quick-brand').querySelector('.is-on').textContent, 'ShipUS', 'mặc định theo brand của server');
+  assert.equal(get('quick-group').querySelector('.is-on').textContent, 'Khách CTV');
+  assert.deepEqual([get('quick-rate-value').textContent, get('quick-rate-source').textContent], ['27.000đ', 'theo ShipUS']);
+  get('quick-brand').querySelector('[data-quick-brand=checkout]').click();
+  await tick();
+  assert.equal(get('quick-rate-value').textContent, '27.600đ');
+  get('quick-group').querySelector('[data-quick-group=retail]').click();
+  await tick();
+  assert.equal(get('quick-rate-value').textContent, 'Chưa có tỷ giá');
+  assert.equal(get('quick-group-label').textContent, 'Khách lẻ');
+  const body = await start();
+  assert.deepEqual([body.priceMode, body.rateGroup, body.rateBrand], ['exact', 'retail', 'checkout']);
+  assert.deepEqual([w.localStorage.getItem('xeko-deal-quick-group'), w.localStorage.getItem('xeko-deal-quick-brand')], ['retail', 'checkout']);
   dom.window.close();
 });

@@ -285,17 +285,17 @@ for (const failedScan of [false, true]) {
 
 test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ sót, dừng khi thiếu giá/tỷ giá', async () => {
   const scan = async ({ price = 'Sale $165.50 Orig. $200.00', priceMode, caption, rate = 26000, products = [] }) => {
-    const contexts = [];
+    const contexts = [], rateArgs = [];
     const { deps, store } = baseDeps({
       localJobs: {
         'cat-job': { status: 'done', ok: true, result: { products } },
         'deal-job': { status: 'done', ok: true, result: { price, images: ['https://img.test/1.jpg'], debug: { pageTitle: 'Dress' } } },
       },
-      getExchangeRate: async () => (rate ? { rate } : null),
+      getExchangeRate: async (...args) => { rateArgs.push(args); return rate ? { rate } : null; },
       suggestContent: async (...args) => { contexts.push(args[6]); return [caption || 'Caption']; },
     });
-    await createQuickPostScanRunner(deps)('job-1', { url: 'https://shop.example/product', engine: 'firefox', priceMode });
-    return { job: store.jobs.get('job-1'), context: contexts[0] };
+    await createQuickPostScanRunner(deps)('job-1', { url: 'https://shop.example/product', engine: 'firefox', priceMode, rateGroup: 'retail', rateBrand: 'checkout' });
+    return { job: store.jobs.get('job-1'), context: contexts[0], rateArgs };
   };
   let r = await scan({});
   assert.equal(r.context, null);
@@ -303,6 +303,7 @@ test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ só
 
   r = await scan({ priceMode: 'exact', caption: 'Chỉ 4.303.000đ thôi' });
   assert.deepEqual(r.context, { type: 'product', priceText: '4.303.000đ' });
+  assert.deepEqual(r.rateArgs, [['shop.example', 'retail', 'checkout']]);
   assert.equal(r.job.results.message, 'Chỉ 4.303.000đ thôi');
 
   r = await scan({ priceMode: 'masked' });
