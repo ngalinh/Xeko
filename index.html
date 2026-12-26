@@ -4815,47 +4815,41 @@
           </div>
           <div class="deal-url-actions deal-row-actions" data-deal-panel="auto product category">
             <button type="button" class="deal-get-btn" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
-            <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button>
+            <span class="deal-split"><button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button><button type="button" class="deal-split-more" data-deal-id="quick-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="deal-quick-pop" aria-label="Cài đặt Đăng nhanh" title="Đổi tài khoản, nơi đăng, nội dung, giá"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
           </div>
         </div>
-        <div class="deal-sites-hint" data-deal-sites-hint aria-live="polite">Checked: Macy's, Tommy Hilfiger, Belk, Calvin Klein, Sephora, Amazon, Stanley 1913</div>
       </div>
+      <div class="deal-under">
+        <div class="deal-sites-hint" data-deal-sites-hint aria-live="polite">Checked: Macy's, Tommy Hilfiger, Belk, Calvin Klein, Sephora, Amazon, Stanley 1913</div>
       <div class="deal-dest" data-deal-id="dest" data-deal-panel="auto product category">
-        <span class="deal-dest-label"><span aria-hidden="true">⚡</span> Đăng nhanh tới</span>
         <select id="deal-post-profile" data-deal-id="post-profile" hidden aria-hidden="true" tabindex="-1"><option value="">Chọn tài khoản</option></select>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-account" data-deal-id="account-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-account-pop deal-add-pop">Chọn tài khoản và nơi đăng</button>
-          <div class="deal-pop" id="deal-account-pop" data-deal-id="account-pop" hidden>
-            <div class="deal-pop-head">Đăng bằng tài khoản</div>
+        <button type="button" class="deal-quick-summary" data-deal-id="account-chip" aria-haspopup="dialog" aria-expanded="false" aria-controls="deal-quick-pop"><span class="deal-quick-bolt" aria-hidden="true">⚡</span><span class="deal-quick-who" data-deal-id="quick-who">Chọn tài khoản và nơi đăng</span><span class="deal-quick-opts"><span data-deal-id="quick-style-label">Ngắn gọn</span><span data-deal-id="quick-price-label">Không kèm giá</span></span></button>
+        <div class="deal-pop deal-quick-pop" id="deal-quick-pop" data-deal-id="quick-pop" role="dialog" aria-label="Cài đặt Đăng nhanh" hidden>
+          <div data-deal-id="quick-main">
+            <div class="deal-quick-card">
+              <button type="button" class="deal-quick-row" data-deal-id="quick-account"></button>
+              <button type="button" class="deal-quick-row" data-deal-id="quick-places"></button>
+            </div>
+            <div class="deal-quick-label">Nội dung</div>
+            <div class="deal-quick-seg" data-deal-id="quick-style" role="group" aria-label="Kiểu nội dung AI viết"><button type="button" class="deal-quick-opt" data-quick-style="short" aria-pressed="false" title="Vài dòng, vào thẳng ý chính">Ngắn gọn</button><button type="button" class="deal-quick-opt" data-quick-style="detailed" aria-pressed="false" title="Nêu lợi ích, kêu gọi mua hàng">Chi tiết</button><button type="button" class="deal-quick-opt" data-quick-style="custom" aria-pressed="false" title="Theo Giọng văn AI trong Cài đặt">Tùy chỉnh</button></div>
+            <div class="deal-quick-label">Giá trong bài</div>
+            <div class="deal-quick-seg" data-deal-id="quick-price" role="group" aria-label="Giá trong bài đăng nhanh"><button type="button" class="deal-quick-opt" data-quick-price="" aria-pressed="false" title="Bài chỉ có nội dung">Không kèm</button><button type="button" class="deal-quick-opt" data-quick-price="exact" aria-pressed="false" title="Ví dụ: 4.150.000đ. Chỉ áp dụng cho link sản phẩm">Cụ thể</button><button type="button" class="deal-quick-opt" data-quick-price="masked" aria-pressed="false" title="Ví dụ: 4.xxx. Chỉ áp dụng cho link sản phẩm">Giá xx</button></div>
+            <button type="button" class="deal-quick-go" data-deal-id="quick-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-go-label">Đăng nhanh</span></button>
+          </div>
+          <div id="deal-account-pop" data-deal-id="account-pop" hidden>
+            <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Đăng bằng tài khoản</b><button type="button" class="deal-quick-done" data-quick-back>Xong</button></div>
             <div class="deal-pop-list" data-deal-id="account-list" role="listbox" aria-label="Tài khoản"></div>
             <div class="deal-pop-note" data-deal-id="account-note" hidden>Đổi tài khoản sẽ xoá nơi đăng đã chọn</div>
           </div>
-          <div class="deal-pop deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
-            <button type="button" class="deal-pop-account" data-deal-id="switch-account"></button>
+          <div class="deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
+            <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Nơi đăng</b><button type="button" class="deal-quick-done" data-quick-back>Xong</button></div>
             <label class="deal-pop-search" data-deal-id="add-search-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-deal-id="add-search" placeholder="Tìm nhóm, trang…" aria-label="Tìm nơi đăng" autocomplete="off"></label>
             <div class="deal-pop-tabs" data-deal-id="add-tabs" role="group" aria-label="Nền tảng"></div>
             <div class="deal-pop-list" data-deal-id="add-list" role="listbox" aria-label="Nơi đăng" aria-multiselectable="true"></div>
             <div class="deal-pop-foot"><span data-deal-id="add-count" aria-live="polite"></span><button type="button" class="deal-pop-clear" data-deal-id="add-clear" hidden>Bỏ chọn hết</button></div>
           </div>
         </div>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-price is-set" data-deal-id="quick-style-chip" aria-haspopup="menu" aria-expanded="false" aria-controls="deal-quick-style-pop"><span data-deal-id="quick-style-label">Nội dung: Ngắn gọn</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="deal-pop deal-pop-price" id="deal-quick-style-pop" data-deal-id="quick-style-pop" role="menu" aria-label="Kiểu nội dung AI viết" hidden>
-            <button type="button" class="deal-pop-item" data-quick-style="short" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Ngắn gọn</b><small>Vài dòng, vào thẳng ý chính</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-style="detailed" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Chi tiết</b><small>Nêu lợi ích, kêu gọi mua hàng</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-style="custom" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Tùy chỉnh</b><small>Theo Giọng văn AI trong Cài đặt</small></span></button>
-            <div class="deal-pop-note">Dùng cho Đăng nhanh và khi bấm Viết bài.</div>
-          </div>
-        </div>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-price" data-deal-id="quick-price-chip" aria-haspopup="menu" aria-expanded="false" aria-controls="deal-quick-price-pop"><span data-deal-id="quick-price-label">Giá: không kèm</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="deal-pop deal-pop-price" id="deal-quick-price-pop" data-deal-id="quick-price-pop" role="menu" aria-label="Giá trong bài đăng nhanh" hidden>
-            <button type="button" class="deal-pop-item" data-quick-price="" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Không kèm giá</b><small>Bài chỉ có nội dung</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-price="exact" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Giá cụ thể</b><small>Ví dụ: 4.150.000đ</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-price="masked" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Giá xx</b><small>Ví dụ: 4.xxx</small></span></button>
-            <div class="deal-pop-note">Giá sale × tỷ giá theo website. Chỉ áp dụng cho link sản phẩm.</div>
-          </div>
-        </div>
+      </div>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go" hidden>Lấy danh sách</button>
@@ -4873,7 +4867,7 @@
   </div>
   <div class="deal-empty" data-deal-panel="auto">
     <p class="deal-empty-title">Chưa có deal nào</p>
-    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc bấm <strong>Đăng nhanh</strong> để tự lấy ảnh, viết caption và đăng luôn tới nơi đã chọn ở dòng <strong>⚡ Đăng nhanh tới</strong> (1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
+    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc bấm <strong>Đăng nhanh</strong> để tự lấy ảnh, viết caption và đăng luôn (đổi nơi đăng bằng mũi tên cạnh nút; 1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp. <span class="category-help">Dùng trình duyệt và proxy trong Cài đặt.</span></p></header>
@@ -5228,19 +5222,32 @@
     #contentModal .cm-drop { display:flex; flex-direction:column; align-items:center; gap:8px; min-height:72px; padding:12px; border:1.5px dashed #CBD5E1; border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; }
     #contentModal .cm-drop:hover { border-color:#93C5FD; background:#F8FAFF; }
     #contentModal #contentImgPreview img, #contentModal #contentImgPreview > div > span { width:76px !important; height:76px !important; border-radius:10px !important; }
-    #contentModal .cm-dest { margin-bottom:12px; }
-    #contentModal .cm-field-sm { margin-bottom:14px; }
-    #contentModal #contentAccountSelect { width:100%; height:42px; padding:0 14px; border:1px solid #E2E8F0; border-radius:10px; background:#fff; font:inherit; font-size:14px; color:#0f172a; cursor:pointer; outline:none; box-sizing:border-box; }
-    #contentModal #contentAccountSelect:focus { border-color:#3B82F6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    #contentModal .cm-dest { position:relative; display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+    #contentModal .cm-dest-av { flex:none; width:46px; height:46px; border-radius:50%; background:var(--av, #cbd5e1); color:#fff; font-size:18px; font-weight:700; line-height:46px; text-align:center; }
+    #contentModal .cm-dest-main { flex:1; min-width:0; }
+    #contentModal #contentAccountSelect { appearance:none; field-sizing:content; max-width:100%; height:28px; margin:0 0 4px -6px; padding:0 24px 0 6px; border:0; border-radius:7px; background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center; font:inherit; font-size:15px; font-weight:700; color:#0f172a; cursor:pointer; outline:none; box-sizing:border-box; text-overflow:ellipsis; }
+    #contentModal #contentAccountSelect:hover { background-color:#F1F5F9; }
+    #contentModal #contentAccountSelect:focus-visible { box-shadow:0 0 0 2px #3B82F6; }
+    #contentModal .cm-dest-row, #contentModal .cm-dest-tags { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+    #contentModal .cm-dest-tags:empty { display:none; }
+    #contentModal .cm-dest-to { font-size:13px; color:#64748b; }
+    #contentModal .cm-tag, #contentModal .cm-dest-add { display:inline-flex; align-items:center; gap:5px; height:28px; max-width:100%; box-sizing:border-box; border:0; border-radius:7px; font:inherit; font-size:13px; font-weight:600; }
+    #contentModal .cm-tag { padding:0 4px 0 9px; background:#EFF6FF; color:#1D4ED8; }
+    #contentModal .cm-tag > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #contentModal .cm-tag button { flex:none; width:20px; height:20px; padding:0; border:0; border-radius:5px; background:transparent; color:#60A5FA; font-size:15px; line-height:1; cursor:pointer; }
+    #contentModal .cm-tag button:hover { background:#DBEAFE; color:#1D4ED8; }
+    #contentModal .cm-dest-add { padding:0 10px; background:#F1F5F9; color:#475569; cursor:pointer; }
+    #contentModal .cm-dest-add:hover:not(:disabled), #contentModal .cm-dest-add[aria-expanded=true] { background:#E2E8F0; color:#0f172a; }
+    #contentModal .cm-dest-add:disabled { opacity:.6; cursor:not-allowed; }
     /* Danh sách tài khoản gọn: chia Facebook / Zalo, 2 cột, có avatar chữ cái (Chrome/Edge 135+).
        Trình duyệt khác và điện thoại vẫn dùng menu gốc, chia nhóm bằng optgroup. */
     @supports (appearance:base-select) {
       @media (hover:hover) and (pointer:fine) {
         #contentModal #contentAccountSelect, #contentModal #contentAccountSelect::picker(select) { appearance:base-select; }
-        #contentModal #contentAccountSelect { display:flex; align-items:center; gap:10px; }
-        #contentModal #contentAccountSelect::picker-icon { content:""; width:7px; height:7px; margin:-4px 3px 0 auto; border:solid #64748b; border-width:0 2px 2px 0; transform:rotate(45deg); }
-        #contentModal #contentAccountSelect[data-letter]::before, #contentModal #contentAccountSelect option[data-letter]::before { content:attr(data-letter); flex:none; width:24px; height:24px; border-radius:50%; background:var(--av, #94a3b8); color:#fff; font-size:11px; font-weight:700; line-height:24px; text-align:center; }
-        #contentModal #contentAccountSelect::picker(select) { box-sizing:border-box; width:anchor-size(width); max-height:min(380px, 60vh); margin:6px 0; padding:8px; border:1px solid #E2E8F0; border-radius:12px; background:#fff; color:#0f172a; box-shadow:0 4px 8px rgba(15,23,42,.06), 0 16px 36px rgba(15,23,42,.18); }
+        #contentModal #contentAccountSelect { display:inline-flex; align-items:center; gap:8px; padding-right:8px; background-image:none; }
+        #contentModal #contentAccountSelect::picker-icon { content:""; width:6px; height:6px; margin:-4px 2px 0 2px; border:solid #64748b; border-width:0 2px 2px 0; transform:rotate(45deg); }
+        #contentModal #contentAccountSelect option[data-letter]::before { content:attr(data-letter); flex:none; width:24px; height:24px; border-radius:50%; background:var(--av, #94a3b8); color:#fff; font-size:11px; font-weight:700; line-height:24px; text-align:center; }
+        #contentModal #contentAccountSelect::picker(select) { box-sizing:border-box; width:min(560px, calc(100vw - 48px)); max-height:min(400px, 60vh); margin:6px 0; padding:8px; border:1px solid #E2E8F0; border-radius:12px; background:#fff; color:#0f172a; box-shadow:0 4px 8px rgba(15,23,42,.06), 0 16px 36px rgba(15,23,42,.18); }
         #contentModal #contentAccountSelect optgroup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; }
         #contentModal #contentAccountSelect optgroup + optgroup { margin-top:6px; padding-top:6px; border-top:1px solid #EEF2F7; }
         #contentModal #contentAccountSelect optgroup > option:first-of-type { grid-column:1; } /* tên nhóm chiếm riêng hàng đầu */
@@ -5254,10 +5261,12 @@
         @media (max-width:600px) { #contentModal #contentAccountSelect optgroup { grid-template-columns:minmax(0,1fr); } }
       }
     }
-    #contentModal .cm-dest-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+    #contentModal .cm-dest-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 6px 6px 14px; border-bottom:1px solid #EEF2F7; background:#fff; }
+    #contentModal .cm-dest-done { height:30px; padding:0 12px; border:0; border-radius:7px; background:transparent; color:#2563EB; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+    #contentModal .cm-dest-done:hover { background:#EFF6FF; }
     #contentModal .cm-dest-summary { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#64748b !important; }
     #contentModal .cm-dest-summary.has-sel { color:#2563EB !important; font-weight:600; }
-    #contentModal #contentDestDropPanel { display:block !important; position:static !important; max-height:260px; overflow-y:auto; border:1px solid #E2E8F0; border-radius:10px; background:#fff; }
+    #contentModal #contentDestDropPanel { position:absolute; top:calc(100% + 6px); left:58px; z-index:5; width:min(440px, calc(100% - 58px)); max-height:min(320px, 50vh); overflow-y:auto; border:1px solid #E2E8F0; border-radius:12px; background:#fff; box-shadow:0 4px 8px rgba(15,23,42,.06), 0 16px 36px rgba(15,23,42,.18); }
     #contentModal .cm-dest-empty { padding:12px 14px; font-size:13px; color:#94a3b8; }
     #contentModal .cm-drow { display:flex; align-items:center; gap:10px; margin:0; padding:9px 14px; border-bottom:1px solid #F1F5F9; font-size:13px; font-weight:400; color:#1f2937; cursor:pointer; user-select:none; transition:background .1s; }
     #contentModal .cm-drow:hover { background:#FAFAFA; }
@@ -5283,7 +5292,7 @@
     #contentModal .cm-btn-secondary:hover:not(:disabled) { background:#f8fafc; border-color:#cbd5e1; }
     #contentModal .cm-btn-primary { min-width:96px; border:1px solid #2563EB; background:#2563EB; color:#fff; box-shadow:0 1px 2px rgba(37,99,235,.25); }
     #contentModal .cm-btn-primary:hover:not(:disabled) { background:#1d4ed8; border-color:#1d4ed8; }
-    @media (max-width:600px) { #contentModal .cm-head, #contentModal .cm-body, #contentModal .cm-foot { padding-left:16px; padding-right:16px; } #contentModal .cm-foot .cm-btn { flex:1; padding:0 10px; } }
+    @media (max-width:600px) { #contentModal #contentDestDropPanel { left:0; width:100%; } #contentModal #contentAccountSelect { font-size:16px; } #contentModal .cm-head, #contentModal .cm-body, #contentModal .cm-foot { padding-left:16px; padding-right:16px; } #contentModal .cm-foot .cm-btn { flex:1; padding:0 10px; } }
   </style>
   <div id="contentModal" class="cm-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1000; align-items:center; justify-content:center;">
     <div class="cm-dialog">
@@ -5298,6 +5307,32 @@
       </div>
       <div class="cm-body">
       <input type="hidden" id="contentEditId">
+
+      <!-- Đăng bằng tài khoản nào, lên đâu: đặt trên cùng như khung soạn bài Facebook. -->
+      <div class="cm-dest">
+        <span id="contentDestAvatar" class="cm-dest-av" aria-hidden="true">?</span>
+        <div class="cm-dest-main">
+          <select id="contentAccountSelect" onchange="_onContentAccountChange()" aria-label="Tài khoản">
+            <option value="">Chọn tài khoản</option>
+          </select>
+          <div id="contentDestDropWrap">
+            <div class="cm-dest-row">
+              <span class="cm-dest-to">Đăng lên</span>
+              <span id="contentDestTags" class="cm-dest-tags"></span>
+              <button type="button" id="contentDestDropBtn" class="cm-dest-add" onclick="toggleContentDestDrop()" aria-expanded="false" aria-controls="contentDestDropPanel">+ Thêm nơi đăng</button>
+            </div>
+            <div id="contentDestDropPanel" class="cm-dest-list" style="display:none">
+              <div class="cm-dest-head">
+                <span id="contentDestDropLabel" class="cm-dest-summary" aria-live="polite">Chọn tài khoản trước</span>
+                <button type="button" class="cm-dest-done" onclick="_setContentDestPanel(false)">Xong</button>
+              </div>
+              <div id="contentDestCheckboxes">
+                <div class="cm-dest-empty">Chọn tài khoản trước</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="cm-field">
         <label class="cm-label" for="contentBodyInput">Nội dung bài viết <span class="cm-req">*</span></label>
@@ -5323,33 +5358,10 @@
         <span style="font-size:12px; color:#aaa; display:block; margin-top:4px;" id="contentImgCount"></span>
       </div>
 
-      <div class="cm-dest">
-        <div class="cm-field-sm">
-          <label class="cm-label" for="contentAccountSelect">Tài khoản <span class="cm-opt">(tuỳ chọn)</span></label>
-          <select id="contentAccountSelect" onchange="_onContentAccountChange()"
-            style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none; background:#fff; cursor:pointer;">
-            <option value="">Chọn tài khoản</option>
-          </select>
-        </div>
-        <div id="contentDestDropWrap">
-          <div class="cm-dest-head">
-            <span class="cm-label" style="margin:0">Nơi đăng <span class="cm-opt">(tuỳ chọn)</span></span>
-            <span id="contentDestDropLabel" class="cm-dest-summary">Chọn tài khoản trước</span>
-          </div>
-          <!-- Giữ nút cũ (ẩn) để code mở/đóng dropdown cũ vẫn chạy; danh sách giờ luôn hiện như popup Repost. -->
-          <button type="button" id="contentDestDropBtn" hidden tabindex="-1"></button>
-          <div id="contentDestDropPanel" class="cm-dest-list">
-            <div id="contentDestCheckboxes">
-              <div class="cm-dest-empty">Chọn tài khoản trước</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <input type="hidden" id="contentTagsInput" value="">
 
-      <div id="contentModalError" style="display:none; background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:10px 14px; color:#DC2626; font-size:13px; margin-bottom:4px;"></div>
       </div>
+      <div id="contentModalError" role="alert" style="display:none; background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:10px 14px; color:#DC2626; font-size:13px; margin:0 24px 12px;"></div>
 
       <div class="cm-foot">
         <button type="button" class="cm-btn cm-btn-ghost" onclick="closeContentModal()">Huỷ</button>
@@ -9945,12 +9957,19 @@
       } else {
         delete sel.dataset.letter;
       }
+      const avatar = document.getElementById('contentDestAvatar');
+      avatar.textContent = sel.dataset.letter || '?';
+      avatar.style.setProperty('--av', sel.dataset.letter ? sel.style.getPropertyValue('--av') : '#cbd5e1');
     }
 
     function _onContentAccountChange() {
       const sel = document.getElementById('contentAccountSelect');
       _syncAccountAvatar();
       _renderDestinationCheckboxes(sel.value, []);
+      // Đổi tài khoản thì nơi đăng cũ không còn dùng được: mở luôn danh sách để chọn lại.
+      // setTimeout: chờ click hiện tại đi hết, không thì bị coi là bấm ra ngoài và đóng ngay.
+      if (sel.value) setTimeout(() => _setContentDestPanel(true), 0);
+      else _setContentDestPanel(false);
     }
 
     // Danh sách Nơi đăng hiển thị giống popup Repost: "Profile" trên cùng, các nhóm FB
@@ -9987,7 +10006,7 @@
       for (const [cat, list] of cats) {
         // Mở sẵn phân loại đang có nhóm được chọn, hoặc khi chỉ có 1 phân loại.
         const open = cats.length === 1 || list.some(g => selectedKeys.includes(g.key));
-        html += `<div class="cm-dsec${open ? ' open' : ''}">
+        html += `<div class="cm-dsec${open ? ' open' : ''}" data-cat="${escapeHtml(cat)}">
           <div class="cm-dsec-head" onclick="_toggleContentDestSection(this)">
             <input type="checkbox" class="cm-dsec-all" title="Chọn / bỏ tất cả trong nhóm" onclick="event.stopPropagation()" onchange="_toggleContentDestSectionAll(this)">
             <span class="cm-dname">${icon('users')}${escapeHtml(cat)} <span class="cm-dcount"></span></span>
@@ -10012,6 +10031,7 @@
     }
 
     function _onContentDestChange() {
+      document.getElementById('contentModalError').style.display = 'none';
       _updateContentDestLabel();
     }
 
@@ -10025,24 +10045,60 @@
         const countEl = sec.querySelector('.cm-dcount');
         if (countEl) countEl.textContent = '(' + (n ? n + '/' : '') + items.length + ')';
       });
+      _renderContentDestTags();
       const checked = document.querySelectorAll('#contentDestCheckboxes input[name="contentDest"]:checked');
       const label = document.getElementById('contentDestDropLabel');
       if (!label) return;
       const hasAccount = !!document.getElementById('contentAccountSelect')?.value;
       label.classList.toggle('has-sel', checked.length > 0);
       if (checked.length === 0) label.textContent = hasAccount ? 'Chưa chọn' : 'Chọn tài khoản trước';
-      else if (checked.length === 1) label.textContent = checked[0].dataset.name || checked[0].value;
       else label.textContent = 'Đã chọn ' + checked.length + ' nơi đăng';
     }
 
-    function toggleContentDestDrop() {
-      const panel = document.getElementById('contentDestDropPanel');
+    // Thẻ các nơi đã chọn, cạnh chữ "Đăng lên". Chọn đủ cả phân loại (từ 2 nhóm) thì gộp 1 thẻ.
+    function _renderContentDestTags() {
+      const wrap = document.getElementById('contentDestCheckboxes');
+      const tags = [];
+      wrap.querySelectorAll(':scope > .cm-drow input:checked').forEach(i => tags.push({ name: i.dataset.name, inputs: [i] }));
+      wrap.querySelectorAll('.cm-dsec').forEach(sec => {
+        const items = [...sec.querySelectorAll('input[name="contentDest"]')];
+        const on = items.filter(i => i.checked);
+        if (on.length > 1 && on.length === items.length) tags.push({ name: sec.dataset.cat + ' (' + on.length + ' nhóm)', inputs: on });
+        else on.forEach(i => tags.push({ name: i.dataset.name, inputs: [i] }));
+      });
+      const MAX = 6;
+      const box = document.getElementById('contentDestTags');
+      box.replaceChildren(...tags.slice(0, MAX).map(tag => {
+        const el = document.createElement('span');
+        el.className = 'cm-tag';
+        const text = document.createElement('span');
+        text.textContent = tag.name;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Bỏ ' + tag.name);
+        remove.onclick = e => {
+          e.stopPropagation(); // thẻ bị vẽ lại, tránh bị coi là bấm ra ngoài danh sách
+          tag.inputs.forEach(i => { i.checked = false; });
+          _updateContentDestLabel();
+          document.getElementById('contentDestDropBtn').focus();
+        };
+        el.append(text, remove);
+        return el;
+      }));
       const btn = document.getElementById('contentDestDropBtn');
-      if (!panel || btn.disabled) return;
-      const isOpen = panel.style.display === 'block';
-      panel.style.display = isOpen ? 'none' : 'block';
-      if (btn) btn.style.borderColor = isOpen ? '#ddd' : '#3B82F6';
-      if (!isOpen && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      btn.textContent = !tags.length ? '+ Chọn nơi đăng' : tags.length > MAX ? '+' + (tags.length - MAX) + ' nơi khác' : '+ Thêm nơi đăng';
+    }
+
+    function _setContentDestPanel(open) {
+      const btn = document.getElementById('contentDestDropBtn');
+      if (open && btn.disabled) return;
+      document.getElementById('contentDestDropPanel').style.display = open ? 'block' : 'none';
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) btn.closest('.cm-dest').scrollIntoView?.({ block: 'nearest' });
+    }
+    function toggleContentDestDrop() {
+      _setContentDestPanel(document.getElementById('contentDestDropPanel').style.display !== 'block');
     }
 
     // preset { account, keys }: tài khoản/nơi đăng đã chọn sẵn ở trang Lấy deal, chỉ dùng
@@ -10056,6 +10112,7 @@
       const errEl = document.getElementById('contentModalError');
 
       errEl.style.display = 'none';
+      _setContentDestPanel(false);
       document.getElementById('contentImgInput').value = '';
 
       await _loadContentProfiles();
@@ -10203,9 +10260,7 @@
         if (!accountKey) {
           document.getElementById('contentAccountSelect').focus();
         } else {
-          const panel = document.getElementById('contentDestDropPanel');
-          const destBtn = document.getElementById('contentDestDropBtn');
-          if (panel && destBtn && !destBtn.disabled) { panel.style.display = 'block'; destBtn.style.borderColor = '#3B82F6'; }
+          setTimeout(() => _setContentDestPanel(true), 0); // sau khi click "Đăng" đi hết
         }
         return;
       }
@@ -12992,12 +13047,7 @@
         document.querySelectorAll('.msel-panel').forEach(p => p.classList.remove('open'));
       }
       if (!e.target.closest('#contentDestDropWrap')) {
-        const panel = document.getElementById('contentDestDropPanel');
-        const btn = document.getElementById('contentDestDropBtn');
-        if (panel && panel.style.display === 'block') {
-          panel.style.display = 'none';
-          if (btn) btn.style.borderColor = '#ddd';
-        }
+        if (document.getElementById('contentDestDropPanel')?.style.display === 'block') _setContentDestPanel(false);
       }
       const popup = document.getElementById('groupPickerPopup');
       if (popup && popup.style.display !== 'none') {

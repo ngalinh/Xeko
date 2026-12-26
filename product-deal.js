@@ -44,7 +44,8 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPostStarting) return;
   const profile = $('post-profile').value;
   const website = $('url').value.trim();
-  // Tài khoản/nơi đăng nằm trong khung "⚡ Đăng nhanh tới" → mở khung để chọn.
+  closeDealPops();
+  // Thiếu tài khoản/nơi đăng → mở bảng cài đặt Đăng nhanh đúng bước còn thiếu.
   if (!profile) openDealAccountPop();
   else if (!_dealSelectedChannels.length) openDealAddPop();
   if (!website || !profile || !_dealSelectedChannels.length) { setError('Nhập link, chọn tài khoản và ít nhất một nơi đăng trước.'); return; }
@@ -328,8 +329,8 @@ function buildDealChannelOptions(profileKey) {
   return opts;
 }
 
-// Dòng "⚡ Đăng nhanh tới": 1 nút chung cho tài khoản + nơi đăng (chưa có tài
-// khoản thì mở danh sách tài khoản trước) và 1 nút chọn kiểu giá. Ô <select> tài khoản vẫn là nguồn dữ liệu (ẩn), _dealSelectedChannels giữ các
+// Cài đặt Đăng nhanh: mũi tên cạnh nút (hoặc dòng tóm tắt dưới ô link) mở 1 bảng
+// gồm màn chính và 2 màn con chọn tài khoản / nơi đăng. Ô <select> tài khoản vẫn là nguồn dữ liệu (ẩn), _dealSelectedChannels giữ các
 // nơi đăng đã chọn.
 const DEAL_AVATAR_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#0ea5e9', '#ec4899'];
 const dealEsc = s => (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -354,16 +355,19 @@ function renderDealDest() {
   const names = _dealSelectedChannels.map(o => o.label);
   const places = !names.length ? 'Chọn nơi đăng' : names.length === 1 ? names[0] : names.length + ' nơi đăng';
   const chip = $('account-chip');
-  chip.innerHTML = dealAvatar(profileKey, profileName || '?')
-    + (profileKey
-      ? `<span class="deal-chip-name">${dealEsc(profileName)}</span><span class="deal-chip-places">${dealEsc(places)}</span>`
-      : '<span>Chọn tài khoản và nơi đăng</span>')
-    + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  $('quick-who').innerHTML = profileKey
+    ? dealAvatar(profileKey, profileName) + `<span class="deal-chip-name">${dealEsc(profileName)}</span><span class="deal-chip-places">${dealEsc(places)}</span>`
+    : 'Chọn tài khoản và nơi đăng';
   chip.classList.toggle('is-empty', !names.length);
   chip.title = names.join(', ');
-  chip.setAttribute('aria-label', profileKey ? 'Đăng bằng ' + profileName + ', nơi đăng: ' + (names.join(', ') || 'chưa chọn') + '. Bấm để đổi' : 'Chọn tài khoản và nơi đăng');
-  $('switch-account').innerHTML = dealAvatar(profileKey, profileName || '?')
-    + `<span class="deal-pop-label">${dealEsc(profileName)}</span><span class="deal-pop-switch">Đổi tài khoản</span>`;
+  chip.setAttribute('aria-label', 'Cài đặt Đăng nhanh. ' + (profileKey ? 'Đăng bằng ' + profileName + ', nơi đăng: ' + (names.join(', ') || 'chưa chọn') : 'Chưa chọn tài khoản'));
+  const chev = '<svg class="deal-quick-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const row = (icon, label, value, empty) => icon + `<span class="deal-quick-text"><small>${label}</small><b${empty ? ' class="is-empty"' : ''}>${dealEsc(value)}</b></span>` + chev;
+  $('quick-account').innerHTML = row(dealAvatar(profileKey, profileName || '?'), 'Tài khoản', profileName || 'Chọn tài khoản', !profileKey);
+  $('quick-places').innerHTML = row(`<span class="deal-quick-icon">${dealIcon('send') || '↗'}</span>`, 'Nơi đăng', names.length ? names.join(', ') : 'Chọn nơi đăng', !names.length);
+  $('quick-places').disabled = !profileKey;
+  $('quick-go-label').textContent = names.length ? 'Đăng nhanh lên ' + names.length + ' nơi' : 'Đăng nhanh';
+  $('quick-go').disabled = !names.length;
   if (!$('add-pop').hidden) renderDealAddList();
   if (!$('account-pop').hidden) renderDealAccountList();
   saveDealQuickDest();
@@ -496,63 +500,59 @@ function toggleDealChannel(key) {
   renderDealDest();
 }
 
-function closeDealPops(except) {
-  for (const id of ['account-pop', 'add-pop', 'quick-style-pop', 'quick-price-pop']) {
-    if (id === except) continue;
-    $(id).hidden = true;
-  }
-  $('account-chip').setAttribute('aria-expanded', String(except === 'account-pop' || except === 'add-pop'));
-  for (const name of ['quick-style', 'quick-price']) $(name + '-chip').setAttribute('aria-expanded', String(except === name + '-pop'));
+const DEAL_QUICK_VIEWS = ['quick-main', 'account-pop', 'add-pop'];
+function showDealQuick(view) {
+  $('quick-pop').hidden = !view;
+  for (const id of DEAL_QUICK_VIEWS) $(id).hidden = id !== view;
+  for (const id of ['account-chip', 'quick-toggle']) $(id)?.setAttribute('aria-expanded', String(!!view));
+  if (view) $('quick-pop').scrollIntoView?.({ block: 'nearest' }); // màn hình thấp: cuộn cho thấy đủ bảng
+}
+function closeDealPops() { showDealQuick(null); }
+function openDealQuickMain(focusId = 'quick-account') {
+  showDealQuick('quick-main');
+  $(focusId).focus();
 }
 function openDealAccountPop() {
-  closeDealPops('account-pop');
   renderDealAccountList();
-  $('account-pop').hidden = false;
+  showDealQuick('account-pop');
   ($('account-list').querySelector('.is-on') || $('account-list').querySelector('button'))?.focus();
 }
 function openDealAddPop() {
   if (!$('post-profile').value) { openDealAccountPop(); return; }
-  closeDealPops('add-pop');
   $('add-search').value = '';
   renderDealAddList();
-  $('add-pop').hidden = false;
+  showDealQuick('add-pop');
   ($('add-search-box').hidden ? $('add-list').querySelector('button') : $('add-search'))?.focus();
 }
-
-$('account-chip').addEventListener('click', () => ($('account-pop').hidden && $('add-pop').hidden ? openDealAddPop() : closeDealPops()));
-$('switch-account').addEventListener('click', openDealAccountPop);
+for (const id of ['account-chip', 'quick-toggle']) {
+  $(id)?.addEventListener('click', () => ($('quick-pop').hidden ? openDealQuickMain() : closeDealPops()));
+}
+$('quick-account').addEventListener('click', openDealAccountPop);
+$('quick-places').addEventListener('click', openDealAddPop);
+$('quick-pop').querySelectorAll('[data-quick-back]').forEach(b => b.addEventListener('click', () =>
+  openDealQuickMain($('add-pop').hidden ? 'quick-account' : 'quick-places')));
+$('quick-go').addEventListener('click', () => quickPostBtn?.click());
 
 // Kiểu giá của Đăng nhanh: '' (không kèm) | 'exact' | 'masked', nhớ theo trình
 // duyệt. Tách riêng _dealPriceMode vì nút đó chỉ áp dụng cho bài đang soạn.
 const DEAL_QUICK_PRICE_KEY = 'xeko-deal-quick-price';
-const DEAL_QUICK_PRICE_LABELS = { '': 'Giá: không kèm', exact: 'Giá: cụ thể', masked: 'Giá: kiểu xx' };
+const DEAL_QUICK_PRICE_LABELS = { '': 'Không kèm giá', exact: 'Giá cụ thể', masked: 'Giá xx' };
 let _dealQuickPrice = '';
 try { _dealQuickPrice = localStorage.getItem(DEAL_QUICK_PRICE_KEY) || ''; } catch {}
 if (!Object.hasOwn(DEAL_QUICK_PRICE_LABELS, _dealQuickPrice)) _dealQuickPrice = '';
-const dealQuickPriceItems = $('quick-price-pop').querySelectorAll('[data-quick-price]');
+const dealQuickPriceItems = $('quick-price').querySelectorAll('[data-quick-price]');
 function renderDealQuickPrice() {
   $('quick-price-label').textContent = DEAL_QUICK_PRICE_LABELS[_dealQuickPrice];
-  $('quick-price-chip').classList.toggle('is-set', !!_dealQuickPrice);
   dealQuickPriceItems.forEach(b => {
     const on = b.dataset.quickPrice === _dealQuickPrice;
     b.classList.toggle('is-on', on);
-    b.setAttribute('aria-checked', String(on));
-  });
-}
-for (const name of ['quick-style', 'quick-price']) {
-  $(name + '-chip').addEventListener('click', () => {
-    if (!$(name + '-pop').hidden) { closeDealPops(); return; }
-    closeDealPops(name + '-pop');
-    $(name + '-pop').hidden = false;
-    $(name + '-pop').querySelector('.is-on')?.focus();
+    b.setAttribute('aria-pressed', String(on));
   });
 }
 dealQuickPriceItems.forEach(b => b.addEventListener('click', () => {
   _dealQuickPrice = b.dataset.quickPrice;
   try { localStorage.setItem(DEAL_QUICK_PRICE_KEY, _dealQuickPrice); } catch {}
   renderDealQuickPrice();
-  closeDealPops();
-  $('quick-price-chip').focus();
 }));
 renderDealQuickPrice();
 
@@ -564,13 +564,13 @@ let _dealQuickStyle = 'short';
 try { _dealQuickStyle = localStorage.getItem(DEAL_QUICK_STYLE_KEY) || 'short'; } catch {}
 if (!Object.hasOwn(DEAL_QUICK_STYLE_LABELS, _dealQuickStyle)) _dealQuickStyle = 'short';
 window.dealDefaultStyle = () => _dealQuickStyle;
-const dealQuickStyleItems = $('quick-style-pop').querySelectorAll('[data-quick-style]');
+const dealQuickStyleItems = $('quick-style').querySelectorAll('[data-quick-style]');
 function renderDealQuickStyle() {
-  $('quick-style-label').textContent = 'Nội dung: ' + DEAL_QUICK_STYLE_LABELS[_dealQuickStyle];
+  $('quick-style-label').textContent = DEAL_QUICK_STYLE_LABELS[_dealQuickStyle];
   dealQuickStyleItems.forEach(b => {
     const on = b.dataset.quickStyle === _dealQuickStyle;
     b.classList.toggle('is-on', on);
-    b.setAttribute('aria-checked', String(on));
+    b.setAttribute('aria-pressed', String(on));
   });
 }
 dealQuickStyleItems.forEach(b => b.addEventListener('click', () => {
@@ -579,8 +579,6 @@ dealQuickStyleItems.forEach(b => b.addEventListener('click', () => {
   renderDealQuickStyle();
   // Deal đang mở mà AI chưa viết gì thì đổi theo luôn; đã viết rồi thì giữ nguyên bài.
   if (!_dealAiLast && !_dealAiGenerating) { _dealAiStyle = _dealQuickStyle; markDealAiStyle(_dealAiStyle); }
-  closeDealPops();
-  $('quick-style-chip').focus();
 }));
 renderDealQuickStyle();
 $('account-list').addEventListener('click', e => {
@@ -626,17 +624,15 @@ $('add-clear').addEventListener('click', () => {
 });
 document.addEventListener('click', e => {
   // composedPath: phần tử vừa bấm có thể đã bị vẽ lại (bỏ khỏi DOM) trước khi tới đây.
-  if (e.composedPath().some(n => n === $('dest') || n === quickPostBtn)) return;
-  if (['account-pop', 'add-pop', 'quick-style-pop', 'quick-price-pop'].some(id => !$(id).hidden)) closeDealPops();
+  if (e.composedPath().some(n => n === $('dest') || n === quickPostBtn || n === $('quick-toggle'))) return;
+  if (!$('quick-pop').hidden) closeDealPops();
 });
 $('dest').addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  const opener = !$('quick-style-pop').hidden ? $('quick-style-chip')
-    : !$('quick-price-pop').hidden ? $('quick-price-chip')
-    : (!$('add-pop').hidden || !$('account-pop').hidden ? $('account-chip') : null);
-  if (!opener) return;
+  if (e.key !== 'Escape' || $('quick-pop').hidden) return;
+  // Đang ở màn con thì lùi về màn chính, đang ở màn chính thì đóng bảng.
+  if ($('quick-main').hidden) { openDealQuickMain($('add-pop').hidden ? 'quick-account' : 'quick-places'); return; }
   closeDealPops();
-  opener.focus();
+  ($('quick-toggle') || $('account-chip')).focus();
 });
 
 $('post-profile').addEventListener('change', () => {
@@ -910,6 +906,7 @@ dealAiChips().forEach(chip => {
     if (!confirmDealAiOverwrite()) return;
     _dealAiStyle = style; markDealAiStyle(style);
     putDealAiText(cached, style);
+    _dealPriceInText = dealPriceText();
   });
 });
 
@@ -953,8 +950,11 @@ async function runDealAiGenerate() {
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
     const text = (data.suggestions || [])[0] || '';
     if (!text) throw new Error('AI không trả về nội dung');
-    _dealAiCache[style] = text;
-    putDealAiText(text, style);
+    // AI đôi khi bỏ sót giá: thiếu thì tự thêm.
+    _dealPriceInText = '';
+    const full = applyDealPrice(text, priceText, true);
+    _dealAiCache[style] = full;
+    putDealAiText(full, style);
     ok = true;
   } catch (err) {
     box.value = previous;
@@ -962,6 +962,7 @@ async function runDealAiGenerate() {
   } finally {
     _dealAiGenerating = false;
     setBusy(false);
+    if (dealPriceText() !== priceText) syncDealPriceToContent(true); // đổi giá trong lúc AI viết
   }
   return ok;
 }
@@ -1027,7 +1028,48 @@ function dealPriceText() {
   return _dealPriceMode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
 }
 let _dealPriceShown = '';
-function updatePriceModeBar() {
+let _dealPriceInText = ''; // chuỗi giá đang nằm trong ô Nội dung, để đổi/bỏ đúng chỗ
+const DEAL_PRICE_LABEL = '💰 Giá: ';
+// Đưa giá đang chọn vào bài: đã có giá cũ thì thay tại chỗ, chưa có thì (khi
+// insert) thêm một dòng ngay trên cụm hashtag cuối bài; bỏ chọn thì xoá dòng đó.
+// Trả về false nếu không bỏ được giá vì AI đã viết nó liền trong câu.
+function applyDealPrice(content, next, insert) {
+  const prev = _dealPriceInText;
+  const at = prev ? new RegExp('(?<![\\d.,])' + prev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\dx])', 'g') : null;
+  if (at && content.search(at) >= 0) {
+    if (next) { _dealPriceInText = next; return content.replace(at, () => next); }
+    const lines = content.split('\n');
+    const kept = lines.filter(line => line.trim() !== DEAL_PRICE_LABEL + prev);
+    if (kept.length === lines.length) return false;
+    _dealPriceInText = '';
+    return kept.join('\n');
+  }
+  _dealPriceInText = '';
+  if (!next || !content.trim()) return content;
+  if (content.includes(next)) { _dealPriceInText = next; return content; }
+  if (!insert) return content;
+  _dealPriceInText = next;
+  const lines = content.trimEnd().split('\n');
+  let i = lines.length;
+  while (i > 0 && (!lines[i - 1].trim() || /^#\S/.test(lines[i - 1].trim()))) i--;
+  if (i === 0) i = lines.length; // cả bài chỉ có hashtag
+  lines.splice(i, 0, DEAL_PRICE_LABEL + next);
+  return lines.join('\n');
+}
+function syncDealPriceToContent(insert) {
+  if (_dealAiGenerating) return; // AI viết xong sẽ tự đồng bộ theo giá mới nhất
+  const box = $('draft-description');
+  const before = box.value;
+  const next = dealPriceText();
+  const after = applyDealPrice(before, next, insert);
+  if (after === false) { setDealAiStatus('Giá nằm liền trong câu · sửa tay hoặc bấm Viết lại để bỏ'); return; }
+  if (after === before) return;
+  box.value = after;
+  // Chỉ thêm giá thì chưa tính là người dùng sửa tay, không hỏi lại khi AI viết đè.
+  if (before === _dealAiLast) _dealAiLast = after;
+  setDealAiStatus(next ? 'Đã đưa giá vào bài' : 'Đã bỏ giá khỏi bài');
+}
+function updatePriceModeBar(insert = false) {
   const bar = $('price-mode-bar');
   if (!bar) return;
   // Giá về tay là số tự nhập nên dùng được cả khi chưa có giá sale/tỷ giá.
@@ -1046,21 +1088,25 @@ function updatePriceModeBar() {
   const text = dealPriceText();
   $('price-preview').hidden = !text;
   $('price-preview').textContent = text;
-  if (text === _dealPriceShown) return;
+  if (text !== _dealPriceShown) _dealAiCache = {}; // bài đã viết theo giá cũ, không dùng lại khi đổi phong cách
+  else if (!insert) return;
   _dealPriceShown = text;
-  _dealAiCache = {}; // bài đã viết theo giá cũ, không dùng lại khi đổi phong cách
-  if (_dealAiLast && !_dealAiGenerating) setDealAiStatus('Đã đổi giá · bấm Viết lại để đưa vào bài');
+  syncDealPriceToContent(insert);
 }
 $('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
   b.addEventListener('click', () => {
     _dealPriceMode = _dealPriceMode === b.dataset.priceMode ? null : b.dataset.priceMode;
-    updatePriceModeBar();
+    updatePriceModeBar(true);
     if (_dealPriceMode === 'final') $('final-price').focus();
   });
 });
-$('final-price')?.addEventListener('input', updatePriceModeBar);
+$('final-price')?.addEventListener('input', () => updatePriceModeBar(true));
 $('final-price')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('ai-panel').hidden = false; runDealAiGenerate(); }
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    // Giá đã tự vào bài khi gõ; chỉ gọi AI nếu chưa có bài.
+    if (!$('draft-description').value.trim()) { $('ai-panel').hidden = false; runDealAiGenerate(); }
+  }
 });
 // Đang tra tỷ giá mới: số cũ vẫn nằm nguyên chỗ nhưng mờ đi, để thanh giá không giật.
 function setRatePending(on) {
@@ -1578,7 +1624,7 @@ async function fetchDeal() {
   $('price').textContent = '';
   $('price-vnd').textContent = '—';
   _dealPriceMode = null;
-  if ($('price-mode-bar')) { $('final-price').value = ''; updatePriceModeBar(); }
+  if ($('price-mode-bar')) { $('final-price').value = ''; _dealPriceInText = ''; updatePriceModeBar(); }
   $('images-section').hidden = true;
   $('images-toolbar').hidden = true;
   $('images-selected-count').textContent = '';
