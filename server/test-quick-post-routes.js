@@ -178,3 +178,18 @@ test('POST /api/quick-post-start only forwards known price modes', () => {
   for (const priceMode of ['exact', 'masked', 'bogus', undefined]) runHandler(startHandler, context, { body: { url: 'https://a.example/p', priceMode } });
   assert.equal(JSON.stringify(scanCalls.map(c => c.params.priceMode || null)), JSON.stringify(['exact', 'masked', null, null]));
 });
+
+test('POST /api/quick-post-start: "Tùy chỉnh" chưa có giọng văn thì báo lỗi ngay, có rồi thì chạy', () => {
+  const { startHandler } = extractHandlers(read('server/index.js'));
+  const body = { url: 'https://shop.example/p', style: 'custom' };
+  let guides = JSON.stringify({ 'short|': 'mẫu ngắn' });
+  const { context, created, scanCalls } = makeContext();
+  context.settingsStore = { get: (key, fallback) => key === 'ai_content_guides' ? guides : fallback };
+  const { res } = runHandler(startHandler, context, { body });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.data.error, /Giọng văn AI/);
+  assert.equal(created.length, 0);
+  guides = JSON.stringify({ '': 'Xưng mình' });
+  runHandler(startHandler, context, { body });
+  assert.equal(scanCalls[0].params.style, 'custom');
+});

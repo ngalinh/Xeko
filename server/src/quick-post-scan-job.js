@@ -163,10 +163,13 @@ function createQuickPostScanRunner(deps) {
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
     const guide = guides[`${style}|${guideCategory}`]
       || guides[`${style}|`]
-      || guides[`short|${guideCategory}`]
-      || guides[`short|`]
+      // "Tùy chỉnh" viết theo Giọng văn AI đã lưu, không mượn guide của "Ngắn gọn".
+      || (style !== 'custom' && (guides[`short|${guideCategory}`] || guides[`short|`]))
       || guides['']
       || settingsStore.get('ai_content_guide', '');
+    if (style === 'custom' && !String(guide || '').trim()) {
+      throw new Error('Chưa có giọng văn tùy chỉnh. Vào Lấy deal → Cài đặt → Giọng văn AI để nhập và lưu trước.');
+    }
     const examplesStore = JSON.parse(settingsStore.get('ai_guide_examples_v2', '{}'));
     const examples = examplesStore[guideCategory]?.length ? examplesStore[guideCategory] : (examplesStore[''] || []);
     const examplePaths = examples.map(e => localUrlToPath(e.imageUrl)).filter(p => p && fs.existsSync(p));

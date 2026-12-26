@@ -2628,6 +2628,14 @@ app.post('/api/quick-post-start', (req, res) => {
   if (!url) return res.status(400).json({ error: 'Thiếu link sản phẩm/danh mục.' });
   let website = '';
   try { website = new URL(url).hostname; } catch { return res.status(400).json({ error: 'Link không hợp lệ.' }); }
+  // Báo ngay khi chọn "Tùy chỉnh" mà chưa lưu giọng văn, khỏi quét xong mới lỗi.
+  if (req.body?.style === 'custom') {
+    const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
+    const voice = guides['custom|'] || guides[''] || settingsStore.get('ai_content_guide', '');
+    if (!String(voice || '').trim()) {
+      return res.status(400).json({ error: 'Chưa có giọng văn tùy chỉnh. Vào Lấy deal → Cài đặt → Giọng văn AI để nhập và lưu trước.' });
+    }
+  }
   const jobId = crypto.randomBytes(8).toString('hex');
   // targets/profileName: client đã tự chọn profile + nơi đăng TRƯỚC khi bấm
   // "Đăng nhanh" (như luồng cũ) — lưu lại theo job để tab "Đang chạy" vẫn

@@ -420,3 +420,27 @@ test('index.html: thanh AI ở tab Nội dung (sản phẩm lẫn danh mục) ch
   assert.equal(get('ai-status').textContent, 'AI vừa viết · Tùy chỉnh');
   w.close();
 });
+
+test('"Đăng bài" mang theo tài khoản và nơi đăng đã chọn ở dòng Đăng nhanh tới', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/index.html', runScripts: 'outside-only' });
+  const w = dom.window;
+  const root = w.document.querySelector('[data-deal-app]');
+  const get = id => root.querySelector('[data-deal-id="' + id + '"]');
+  const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setImmediate(resolve)); };
+  w.localStorage.setItem('xeko-deal-quick-dest', JSON.stringify({ profile: 'linh', channels: ['personal', 'group:Mỹ'] }));
+  w.fetch = async url => ({ ok: true, json: async () => url.includes('/api/accounts') ? { facebook: [{ key: 'linh', name: 'Linh' }] }
+    : url.includes('/api/channels') ? { fbGroups: [{ key: 'g1', name: 'A', category: 'Mỹ' }, { key: 'g2', name: 'B', category: 'Mỹ' }, { key: 'g3', name: 'C', category: 'Nhật' }], profileChannels: { linh: { fbGroups: ['g1', 'g2', 'g3'] } } }
+    : url.includes('/api/deal-job/') ? { status: 'done', ok: true, result: { price: '$9', images: ['https://example.com/1.jpg'], debug: { pageTitle: 'P' } } }
+    : url.includes('/api/get-deal') ? { jobId: 'j' }
+    : url.includes('/api/product-drafts') ? { item: { id: 7, body: 'x', images: ['https://example.com/1.jpg'] } } : [] });
+  const opened = [];
+  w.openContentModal = async (...args) => opened.push(args);
+  w.eval(read('product-deal.js'));
+  await tick();
+  get('url').value = 'https://www.macys.com/p';
+  get('go').click(); await tick();
+  get('draft-description').value = 'x';
+  get('post-now').click(); await tick();
+  assert.equal(JSON.stringify(opened), JSON.stringify([[7, true, { account: 'linh', keys: ['linh', 'g1', 'g2'] }]]));
+  w.close();
+});

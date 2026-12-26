@@ -63,7 +63,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
         engine: root.querySelector('input[name="engine"]:checked')?.value || 'firefox',
         proxy: $('proxy').value.trim() || undefined,
         allColors: $('all-colors')?.checked === true,
-        style: _dealAiStyle,
+        style: _dealQuickStyle,
         priceMode: _dealQuickPrice || undefined,
         targets, profileName,
       }),
@@ -259,6 +259,19 @@ function saveDealQuickDest() {
       channels: _dealSelectedChannels.map(dealChannelKey),
     }));
   } catch {}
+}
+
+// Tài khoản + nơi đăng đang chọn ở dòng "Đăng nhanh tới", đổi sang khoá của popup Đăng bài
+// (Profile = khoá tài khoản, phân loại = mọi nhóm bên trong). Popup chưa hỗ trợ Page/Zalo/Instagram.
+function dealPostPreset() {
+  const account = $('post-profile')?.value;
+  if (!account) return null;
+  const opts = buildDealChannelOptions(account);
+  const keys = _dealSelectedChannels.flatMap(o => o.type === 'personal' ? [account]
+    : o.type === 'fbgroup' ? [o.key]
+    : o.type === 'group' ? opts.filter(g => g.type === 'fbgroup' && g.category === o.category).map(g => g.key)
+    : []);
+  return { account, keys: [...new Set(keys)] };
 }
 
 // Danh sách kênh có thể tick cho profile đang chọn. Nhóm FB chọn được cả
@@ -484,12 +497,12 @@ function toggleDealChannel(key) {
 }
 
 function closeDealPops(except) {
-  for (const id of ['account-pop', 'add-pop', 'quick-price-pop']) {
+  for (const id of ['account-pop', 'add-pop', 'quick-style-pop', 'quick-price-pop']) {
     if (id === except) continue;
     $(id).hidden = true;
   }
   $('account-chip').setAttribute('aria-expanded', String(except === 'account-pop' || except === 'add-pop'));
-  $('quick-price-chip').setAttribute('aria-expanded', String(except === 'quick-price-pop'));
+  for (const name of ['quick-style', 'quick-price']) $(name + '-chip').setAttribute('aria-expanded', String(except === name + '-pop'));
 }
 function openDealAccountPop() {
   closeDealPops('account-pop');
@@ -526,12 +539,14 @@ function renderDealQuickPrice() {
     b.setAttribute('aria-checked', String(on));
   });
 }
-$('quick-price-chip').addEventListener('click', () => {
-  if (!$('quick-price-pop').hidden) { closeDealPops(); return; }
-  closeDealPops('quick-price-pop');
-  $('quick-price-pop').hidden = false;
-  $('quick-price-pop').querySelector('.is-on')?.focus();
-});
+for (const name of ['quick-style', 'quick-price']) {
+  $(name + '-chip').addEventListener('click', () => {
+    if (!$(name + '-pop').hidden) { closeDealPops(); return; }
+    closeDealPops(name + '-pop');
+    $(name + '-pop').hidden = false;
+    $(name + '-pop').querySelector('.is-on')?.focus();
+  });
+}
 dealQuickPriceItems.forEach(b => b.addEventListener('click', () => {
   _dealQuickPrice = b.dataset.quickPrice;
   try { localStorage.setItem(DEAL_QUICK_PRICE_KEY, _dealQuickPrice); } catch {}
@@ -540,6 +555,34 @@ dealQuickPriceItems.forEach(b => b.addEventListener('click', () => {
   $('quick-price-chip').focus();
 }));
 renderDealQuickPrice();
+
+// Kiểu nội dung AI viết: dùng cho Đăng nhanh và là kiểu mặc định khi bấm "Viết bài"
+// (sản phẩm lẫn danh mục). Nhớ theo trình duyệt.
+const DEAL_QUICK_STYLE_KEY = 'xeko-deal-quick-style';
+const DEAL_QUICK_STYLE_LABELS = { short: 'Ngắn gọn', detailed: 'Chi tiết', custom: 'Tùy chỉnh' };
+let _dealQuickStyle = 'short';
+try { _dealQuickStyle = localStorage.getItem(DEAL_QUICK_STYLE_KEY) || 'short'; } catch {}
+if (!Object.hasOwn(DEAL_QUICK_STYLE_LABELS, _dealQuickStyle)) _dealQuickStyle = 'short';
+window.dealDefaultStyle = () => _dealQuickStyle;
+const dealQuickStyleItems = $('quick-style-pop').querySelectorAll('[data-quick-style]');
+function renderDealQuickStyle() {
+  $('quick-style-label').textContent = 'Nội dung: ' + DEAL_QUICK_STYLE_LABELS[_dealQuickStyle];
+  dealQuickStyleItems.forEach(b => {
+    const on = b.dataset.quickStyle === _dealQuickStyle;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+}
+dealQuickStyleItems.forEach(b => b.addEventListener('click', () => {
+  _dealQuickStyle = b.dataset.quickStyle;
+  try { localStorage.setItem(DEAL_QUICK_STYLE_KEY, _dealQuickStyle); } catch {}
+  renderDealQuickStyle();
+  // Deal đang mở mà AI chưa viết gì thì đổi theo luôn; đã viết rồi thì giữ nguyên bài.
+  if (!_dealAiLast && !_dealAiGenerating) { _dealAiStyle = _dealQuickStyle; markDealAiStyle(_dealAiStyle); }
+  closeDealPops();
+  $('quick-style-chip').focus();
+}));
+renderDealQuickStyle();
 $('account-list').addEventListener('click', e => {
   const btn = e.target.closest('[data-profile]');
   if (!btn) return;
@@ -584,11 +627,12 @@ $('add-clear').addEventListener('click', () => {
 document.addEventListener('click', e => {
   // composedPath: phần tử vừa bấm có thể đã bị vẽ lại (bỏ khỏi DOM) trước khi tới đây.
   if (e.composedPath().some(n => n === $('dest') || n === quickPostBtn)) return;
-  if (!$('account-pop').hidden || !$('add-pop').hidden || !$('quick-price-pop').hidden) closeDealPops();
+  if (['account-pop', 'add-pop', 'quick-style-pop', 'quick-price-pop'].some(id => !$(id).hidden)) closeDealPops();
 });
 $('dest').addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const opener = !$('quick-price-pop').hidden ? $('quick-price-chip')
+  const opener = !$('quick-style-pop').hidden ? $('quick-style-chip')
+    : !$('quick-price-pop').hidden ? $('quick-price-chip')
     : (!$('add-pop').hidden || !$('account-pop').hidden ? $('account-chip') : null);
   if (!opener) return;
   closeDealPops();
@@ -802,7 +846,7 @@ $('images').addEventListener('change', (e) => {
 // Thanh công cụ AI (phong cách + Viết lại) nằm trên đầu ô, không còn khung kết
 // quả riêng / nút "Dùng nội dung này". Tự chứa, không đụng sheet AI Editor
 // dùng chung ở tab Đăng bài.
-let _dealAiStyle = 'short';
+let _dealAiStyle = _dealQuickStyle;
 let _dealAiCache = {}; // style -> nội dung đã tạo, dùng lại khi đổi qua lại phong cách
 let _dealAiGenerating = false;
 let _dealAiLast = ''; // nội dung AI ghi vào ô gần nhất, để biết người dùng đã sửa tay chưa
@@ -838,8 +882,8 @@ function resetDealAiPanel() {
   $('ai-panel').hidden = true;
   _dealAiCache = {};
   _dealAiLast = '';
-  _dealAiStyle = 'short';
-  markDealAiStyle('short');
+  _dealAiStyle = _dealQuickStyle;
+  markDealAiStyle(_dealAiStyle);
   setDealAiStatus('');
 }
 
@@ -1830,7 +1874,7 @@ $('post-now').addEventListener('click', async () => {
   $('post-now').disabled = false;
   try {
     if (typeof openContentModal !== 'function') throw new Error('Không có popup đăng bài');
-    await openContentModal(item.id, true);
+    await openContentModal(item.id, true, dealPostPreset());
     $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + '. Chọn nơi đăng trong cửa sổ đăng bài; lỡ đóng thì bấm "Đăng bài" để mở lại.';
   } catch (error) {
     $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + ' nhưng chưa mở được cửa sổ đăng bài. Mở bản nháp để tiếp tục, không cần tạo lại.';
