@@ -1624,7 +1624,8 @@ async function fetchDeal() {
         img.loading = 'lazy';
         img.addEventListener('error', () => {
           img.remove();
-          link.append(document.createTextNode(' (không tải được bản xem trước)'));
+          link.classList.add('is-broken');
+          link.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 3.5-3.5L21 17"/></svg><span>Không tải được bản xem trước</span>';
         });
         link.append(img);
         link.setAttribute('aria-label', 'Mở ảnh ' + (index + 1) + ' trong tab mới');
