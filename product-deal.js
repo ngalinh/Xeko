@@ -1508,6 +1508,8 @@ async function fetchDeal() {
     $('price').textContent = sale ? sale[1].trim() : (rawPrice || 'Chưa có giá');
     $('original-price').textContent = original ? original[1].trim() : '—';
     $('discount').textContent = discount ? discount[1] + '%' : '—';
+    $('original-price').classList.toggle('is-empty', !original);
+    $('discount').classList.toggle('is-empty', !discount);
     await autofillExchangeRate(url);
     computeVndPrice();
 
