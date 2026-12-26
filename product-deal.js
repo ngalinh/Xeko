@@ -261,6 +261,19 @@ function saveDealQuickDest() {
   } catch {}
 }
 
+// Tài khoản + nơi đăng đang chọn ở dòng "Đăng nhanh tới", đổi sang khoá của popup Đăng bài
+// (Profile = khoá tài khoản, phân loại = mọi nhóm bên trong). Popup chưa hỗ trợ Page/Zalo/Instagram.
+function dealPostPreset() {
+  const account = $('post-profile')?.value;
+  if (!account) return null;
+  const opts = buildDealChannelOptions(account);
+  const keys = _dealSelectedChannels.flatMap(o => o.type === 'personal' ? [account]
+    : o.type === 'fbgroup' ? [o.key]
+    : o.type === 'group' ? opts.filter(g => g.type === 'fbgroup' && g.category === o.category).map(g => g.key)
+    : []);
+  return { account, keys: [...new Set(keys)] };
+}
+
 // Danh sách kênh có thể tick cho profile đang chọn. Nhóm FB chọn được cả
 // phân loại ('group', bó chung) hoặc từng nhóm lẻ ('fbgroup'). Chọn đủ mọi
 // nhóm lẻ của 1 phân loại thì tự gộp lại thành cả phân loại.
@@ -1830,7 +1843,7 @@ $('post-now').addEventListener('click', async () => {
   $('post-now').disabled = false;
   try {
     if (typeof openContentModal !== 'function') throw new Error('Không có popup đăng bài');
-    await openContentModal(item.id, true);
+    await openContentModal(item.id, true, dealPostPreset());
     $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + '. Chọn nơi đăng trong cửa sổ đăng bài; lỡ đóng thì bấm "Đăng bài" để mở lại.';
   } catch (error) {
     $('draft-status').textContent = 'Đã lưu bản nháp #' + item.id + ' nhưng chưa mở được cửa sổ đăng bài. Mở bản nháp để tiếp tục, không cần tạo lại.';

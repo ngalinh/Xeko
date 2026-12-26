@@ -5220,6 +5220,28 @@
     #contentModal .cm-field-sm { margin-bottom:14px; }
     #contentModal #contentAccountSelect { width:100%; height:42px; padding:0 14px; border:1px solid #E2E8F0; border-radius:10px; background:#fff; font:inherit; font-size:14px; color:#0f172a; cursor:pointer; outline:none; box-sizing:border-box; }
     #contentModal #contentAccountSelect:focus { border-color:#3B82F6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    /* Danh sách tài khoản gọn: chia Facebook / Zalo, 2 cột, có avatar chữ cái (Chrome/Edge 135+).
+       Trình duyệt khác và điện thoại vẫn dùng menu gốc, chia nhóm bằng optgroup. */
+    @supports (appearance:base-select) {
+      @media (hover:hover) and (pointer:fine) {
+        #contentModal #contentAccountSelect, #contentModal #contentAccountSelect::picker(select) { appearance:base-select; }
+        #contentModal #contentAccountSelect { display:flex; align-items:center; gap:10px; }
+        #contentModal #contentAccountSelect::picker-icon { content:""; width:7px; height:7px; margin:-4px 3px 0 auto; border:solid #64748b; border-width:0 2px 2px 0; transform:rotate(45deg); }
+        #contentModal #contentAccountSelect[data-letter]::before, #contentModal #contentAccountSelect option[data-letter]::before { content:attr(data-letter); flex:none; width:24px; height:24px; border-radius:50%; background:var(--av, #94a3b8); color:#fff; font-size:11px; font-weight:700; line-height:24px; text-align:center; }
+        #contentModal #contentAccountSelect::picker(select) { box-sizing:border-box; width:anchor-size(width); max-height:min(380px, 60vh); margin:6px 0; padding:8px; border:1px solid #E2E8F0; border-radius:12px; background:#fff; color:#0f172a; box-shadow:0 4px 8px rgba(15,23,42,.06), 0 16px 36px rgba(15,23,42,.18); }
+        #contentModal #contentAccountSelect optgroup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; }
+        #contentModal #contentAccountSelect optgroup + optgroup { margin-top:6px; padding-top:6px; border-top:1px solid #EEF2F7; }
+        #contentModal #contentAccountSelect optgroup > option:first-of-type { grid-column:1; } /* tên nhóm chiếm riêng hàng đầu */
+        #contentModal #contentAccountSelect option { display:flex; align-items:center; gap:10px; min-width:0; min-height:36px; box-sizing:border-box; padding:0 10px 0 8px; border-radius:8px; background:transparent; color:#0f172a; font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; outline:0; cursor:pointer; }
+        #contentModal #contentAccountSelect option[value=""] { color:#64748b; }
+        #contentModal.is-posting #contentAccountSelect option[value=""] { display:none; }
+        #contentModal #contentAccountSelect option:hover, #contentModal #contentAccountSelect option:focus-visible { background:#F1F5F9; }
+        #contentModal #contentAccountSelect option:checked { background:#EFF6FF; color:#2563EB; font-weight:600; }
+        #contentModal #contentAccountSelect option::checkmark { order:1; margin-left:auto; content:"✓"; font-weight:700; }
+        #contentModal #contentAccountSelect option:not(:checked)::checkmark { display:none; }
+        @media (max-width:600px) { #contentModal #contentAccountSelect optgroup { grid-template-columns:minmax(0,1fr); } }
+      }
+    }
     #contentModal .cm-dest-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
     #contentModal .cm-dest-summary { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#64748b !important; }
     #contentModal .cm-dest-summary.has-sel { color:#2563EB !important; font-weight:600; }
@@ -5294,7 +5316,7 @@
           <label class="cm-label" for="contentAccountSelect">Tài khoản <span class="cm-opt">(tuỳ chọn)</span></label>
           <select id="contentAccountSelect" onchange="_onContentAccountChange()"
             style="width:100%; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none; background:#fff; cursor:pointer;">
-            <option value="">-- Chọn tài khoản --</option>
+            <option value="">Chọn tài khoản</option>
           </select>
         </div>
         <div id="contentDestDropWrap">
@@ -9880,12 +9902,42 @@
     function _renderAccountOptions(selectedKey) {
       const sel = document.getElementById('contentAccountSelect');
       const accounts = _contentAccounts();
-      sel.innerHTML = '<option value="">-- Chọn tài khoản --</option>' +
-        accounts.map(a => `<option value="${escapeHtml(a.key)}" ${a.key === selectedKey ? 'selected' : ''}>${escapeHtml(a.name || a.key)}${a.type === 'zalo' ? ' (Zalo)' : ''}</option>`).join('');
+      const option = a => {
+        const name = a.name || a.key;
+        return `<option value="${escapeHtml(a.key)}" data-letter="${escapeHtml(_accountLetter(name))}" style="--av:${_accountColor(a.key)}" ${a.key === selectedKey ? 'selected' : ''}>${escapeHtml(name)}${a.type === 'zalo' ? ' (Zalo)' : ''}</option>`;
+      };
+      sel.innerHTML = '<option value="">Chọn tài khoản</option>' +
+        [['facebook', 'Facebook'], ['zalo', 'Zalo']].map(([type, label]) => {
+          const list = accounts.filter(a => a.type === type);
+          return list.length ? `<optgroup label="${label}">${list.map(option).join('')}</optgroup>` : '';
+        }).join('');
+      _syncAccountAvatar();
+    }
+
+    function _accountLetter(name) {
+      return ([...String(name || '?').trim()][0] || '?').toUpperCase();
+    }
+    // Cùng cách chọn màu với avatar ở dòng "Đăng nhanh tới" (dealAvatar) để 1 tài khoản luôn 1 màu.
+    function _accountColor(key) {
+      const colors = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#0ea5e9', '#ec4899'];
+      let h = 0;
+      for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      return colors[h % colors.length];
+    }
+    function _syncAccountAvatar() {
+      const sel = document.getElementById('contentAccountSelect');
+      const opt = sel.selectedOptions[0];
+      if (sel.value && opt?.dataset.letter) {
+        sel.dataset.letter = opt.dataset.letter;
+        sel.style.setProperty('--av', opt.style.getPropertyValue('--av'));
+      } else {
+        delete sel.dataset.letter;
+      }
     }
 
     function _onContentAccountChange() {
       const sel = document.getElementById('contentAccountSelect');
+      _syncAccountAvatar();
       _renderDestinationCheckboxes(sel.value, []);
     }
 
@@ -9981,7 +10033,9 @@
       if (!isOpen && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
-    async function openContentModal(id, forPosting = false) {
+    // preset { account, keys }: tài khoản/nơi đăng đã chọn sẵn ở trang Lấy deal, chỉ dùng
+    // khi bản nháp chưa lưu nơi đăng nào.
+    async function openContentModal(id, forPosting = false, preset = null) {
       const modal = document.getElementById('contentModal');
       const titleEl = document.getElementById('contentModalTitle');
       const editId = document.getElementById('contentEditId');
@@ -10001,7 +10055,13 @@
         editId.value = id;
         bodyInput.value = item.body;
         tagsInput.value = (item.tags || []).join(', ');
-        _initContentDestinationPicker(item.profiles || []);
+        const usePreset = preset && !(item.profiles || []).length && _contentAccounts().some(a => a.key === preset.account);
+        if (usePreset) {
+          _renderAccountOptions(preset.account);
+          _renderDestinationCheckboxes(preset.account, preset.keys || []);
+        } else {
+          _initContentDestinationPicker(item.profiles || []);
+        }
         _contentImageList = (item.images || []).map(url => ({ kind: 'existing', url }));
         renderContentImgPreview();
       } else {

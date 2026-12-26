@@ -49,3 +49,20 @@ test('Review saves edited text before posting and uses selected account for grou
   assert.equal(requests[1].opts.body.get('message'), 'Đã chỉnh sửa');
   w.close();
 });
+
+test('Mở từ Lấy deal thì chọn sẵn tài khoản và nơi đăng; bản nháp đã lưu nơi đăng thì giữ nguyên', async () => {
+  const w = setup();
+  const checked = () => [...w.document.querySelectorAll('input[name="contentDest"]:checked')].map(i => i.value);
+  const sel = w.document.getElementById('contentAccountSelect');
+  await w.openContentModal(1, true, { account: 'fb', keys: ['group'] });
+  assert.equal(sel.value, 'fb');
+  assert.equal(sel.dataset.letter, 'P');
+  assert.deepEqual(checked(), ['group']);
+  await w.openContentModal(1, true, { account: 'da-xoa', keys: ['da-xoa'] });
+  assert.equal(sel.value, '');
+  assert.equal(sel.dataset.letter, undefined);
+  w.eval(`_contentItems[0].profiles = ['fb'];`);
+  await w.openContentModal(1, true, { account: 'fb', keys: ['group'] });
+  assert.deepEqual(checked(), ['fb']);
+  w.close();
+});
