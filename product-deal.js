@@ -910,6 +910,7 @@ dealAiChips().forEach(chip => {
     if (!confirmDealAiOverwrite()) return;
     _dealAiStyle = style; markDealAiStyle(style);
     putDealAiText(cached, style);
+    _dealPriceInText = dealPriceText();
   });
 });
 
@@ -953,8 +954,11 @@ async function runDealAiGenerate() {
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
     const text = (data.suggestions || [])[0] || '';
     if (!text) throw new Error('AI không trả về nội dung');
-    _dealAiCache[style] = text;
-    putDealAiText(text, style);
+    // AI đôi khi bỏ sót giá: thiếu thì tự thêm.
+    _dealPriceInText = '';
+    const full = applyDealPrice(text, priceText, true);
+    _dealAiCache[style] = full;
+    putDealAiText(full, style);
     ok = true;
   } catch (err) {
     box.value = previous;
@@ -962,6 +966,7 @@ async function runDealAiGenerate() {
   } finally {
     _dealAiGenerating = false;
     setBusy(false);
+    if (dealPriceText() !== priceText) syncDealPriceToContent(true); // đổi giá trong lúc AI viết
   }
   return ok;
 }
@@ -1027,7 +1032,48 @@ function dealPriceText() {
   return _dealPriceMode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
 }
 let _dealPriceShown = '';
-function updatePriceModeBar() {
+let _dealPriceInText = ''; // chuỗi giá đang nằm trong ô Nội dung, để đổi/bỏ đúng chỗ
+const DEAL_PRICE_LABEL = '💰 Giá: ';
+// Đưa giá đang chọn vào bài: đã có giá cũ thì thay tại chỗ, chưa có thì (khi
+// insert) thêm một dòng ngay trên cụm hashtag cuối bài; bỏ chọn thì xoá dòng đó.
+// Trả về false nếu không bỏ được giá vì AI đã viết nó liền trong câu.
+function applyDealPrice(content, next, insert) {
+  const prev = _dealPriceInText;
+  const at = prev ? new RegExp('(?<![\\d.,])' + prev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\dx])', 'g') : null;
+  if (at && content.search(at) >= 0) {
+    if (next) { _dealPriceInText = next; return content.replace(at, () => next); }
+    const lines = content.split('\n');
+    const kept = lines.filter(line => line.trim() !== DEAL_PRICE_LABEL + prev);
+    if (kept.length === lines.length) return false;
+    _dealPriceInText = '';
+    return kept.join('\n');
+  }
+  _dealPriceInText = '';
+  if (!next || !content.trim()) return content;
+  if (content.includes(next)) { _dealPriceInText = next; return content; }
+  if (!insert) return content;
+  _dealPriceInText = next;
+  const lines = content.trimEnd().split('\n');
+  let i = lines.length;
+  while (i > 0 && (!lines[i - 1].trim() || /^#\S/.test(lines[i - 1].trim()))) i--;
+  if (i === 0) i = lines.length; // cả bài chỉ có hashtag
+  lines.splice(i, 0, DEAL_PRICE_LABEL + next);
+  return lines.join('\n');
+}
+function syncDealPriceToContent(insert) {
+  if (_dealAiGenerating) return; // AI viết xong sẽ tự đồng bộ theo giá mới nhất
+  const box = $('draft-description');
+  const before = box.value;
+  const next = dealPriceText();
+  const after = applyDealPrice(before, next, insert);
+  if (after === false) { setDealAiStatus('Giá nằm liền trong câu · sửa tay hoặc bấm Viết lại để bỏ'); return; }
+  if (after === before) return;
+  box.value = after;
+  // Chỉ thêm giá thì chưa tính là người dùng sửa tay, không hỏi lại khi AI viết đè.
+  if (before === _dealAiLast) _dealAiLast = after;
+  setDealAiStatus(next ? 'Đã đưa giá vào bài' : 'Đã bỏ giá khỏi bài');
+}
+function updatePriceModeBar(insert = false) {
   const bar = $('price-mode-bar');
   if (!bar) return;
   // Giá về tay là số tự nhập nên dùng được cả khi chưa có giá sale/tỷ giá.
@@ -1046,21 +1092,25 @@ function updatePriceModeBar() {
   const text = dealPriceText();
   $('price-preview').hidden = !text;
   $('price-preview').textContent = text;
-  if (text === _dealPriceShown) return;
+  if (text !== _dealPriceShown) _dealAiCache = {}; // bài đã viết theo giá cũ, không dùng lại khi đổi phong cách
+  else if (!insert) return;
   _dealPriceShown = text;
-  _dealAiCache = {}; // bài đã viết theo giá cũ, không dùng lại khi đổi phong cách
-  if (_dealAiLast && !_dealAiGenerating) setDealAiStatus('Đã đổi giá · bấm Viết lại để đưa vào bài');
+  syncDealPriceToContent(insert);
 }
 $('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
   b.addEventListener('click', () => {
     _dealPriceMode = _dealPriceMode === b.dataset.priceMode ? null : b.dataset.priceMode;
-    updatePriceModeBar();
+    updatePriceModeBar(true);
     if (_dealPriceMode === 'final') $('final-price').focus();
   });
 });
-$('final-price')?.addEventListener('input', updatePriceModeBar);
+$('final-price')?.addEventListener('input', () => updatePriceModeBar(true));
 $('final-price')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('ai-panel').hidden = false; runDealAiGenerate(); }
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    // Giá đã tự vào bài khi gõ; chỉ gọi AI nếu chưa có bài.
+    if (!$('draft-description').value.trim()) { $('ai-panel').hidden = false; runDealAiGenerate(); }
+  }
 });
 // Đang tra tỷ giá mới: số cũ vẫn nằm nguyên chỗ nhưng mờ đi, để thanh giá không giật.
 function setRatePending(on) {
@@ -1578,7 +1628,7 @@ async function fetchDeal() {
   $('price').textContent = '';
   $('price-vnd').textContent = '—';
   _dealPriceMode = null;
-  if ($('price-mode-bar')) { $('final-price').value = ''; updatePriceModeBar(); }
+  if ($('price-mode-bar')) { $('final-price').value = ''; _dealPriceInText = ''; updatePriceModeBar(); }
   $('images-section').hidden = true;
   $('images-toolbar').hidden = true;
   $('images-selected-count').textContent = '';

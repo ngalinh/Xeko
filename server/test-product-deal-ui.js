@@ -412,6 +412,51 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(suggestBody.has('priceText'), false);
 
+  // Chọn giá là vào bài ngay, không gọi lại AI: thêm dòng trên hashtag, đổi tại chỗ, bỏ chọn thì xoá.
+  const box = get('draft-description');
+  suggestBody = null;
+  box.value = 'Bộ 4 món.\nInbox nhé.\n#A #B';
+  priceMode('kg').click();
+  assert.equal(box.value, 'Bộ 4 món.\nInbox nhé.\n💰 Giá: 4.335K + kg\n#A #B');
+  priceMode('masked').click();
+  assert.equal(box.value, 'Bộ 4 món.\nInbox nhé.\n💰 Giá: 4.xxx\n#A #B');
+  get('final-price').value = '';
+  priceMode('final').click();
+  assert.equal(box.value, 'Bộ 4 món.\nInbox nhé.\n#A #B');
+  for (const typed of ['4', '45', '4560']) {
+    get('final-price').value = typed;
+    get('final-price').dispatchEvent(new w.Event('input'));
+  }
+  assert.equal(box.value, 'Bộ 4 món.\nInbox nhé.\n💰 Giá: 4.560K về tay\n#A #B');
+  priceMode('final').click();
+  assert.equal(box.value, 'Bộ 4 món.\nInbox nhé.\n#A #B');
+  // Giá nằm trong câu: đổi loại giá thì thay tại chỗ; bỏ chọn thì giữ câu và nhắc.
+  box.value = 'Chỉ 4.335K + kg thôi nhé.';
+  priceMode('kg').click();
+  priceMode('masked').click();
+  assert.equal(box.value, 'Chỉ 4.xxx thôi nhé.');
+  priceMode('masked').click();
+  assert.equal(box.value, 'Chỉ 4.xxx thôi nhé.');
+  assert.match(get('ai-status').textContent, /Viết lại để bỏ/);
+  priceMode('kg').click();
+  assert.equal(box.value, 'Chỉ 4.335K + kg thôi nhé.');
+  // Đổi tỷ giá: giá trong bài đổi theo.
+  get('exchange-rate').value = '1 USD = 26.000 VND';
+  get('exchange-rate').dispatchEvent(new w.Event('input'));
+  assert.equal(box.value, 'Chỉ 4.420K + kg thôi nhé.');
+  assert.equal(suggestBody, null);
+
+  // AI bỏ sót giá thì tự thêm; không hỏi ghi đè khi chỉ có giá thay đổi.
+  w.confirm = () => { throw new Error('không được hỏi ghi đè'); };
+  box.value = '';
+  get('ai-retry').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(box.value, 'Nội dung AI\n💰 Giá: 4.420K + kg');
+  priceMode('masked').click();
+  get('ai-retry').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(box.value, 'Nội dung AI\n💰 Giá: 4.xxx');
+
   await new Promise(resolve => setTimeout(resolve, 20));
   w.close();
 });
