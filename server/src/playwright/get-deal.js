@@ -200,6 +200,18 @@ async function attemptGetDeal(url, opts, engine, proxy) {
     // nào (found=0) nhưng vẫn ra ảnh — xem ghi chú ở inspectPictureImages.
     const pictureImages = await page.evaluate(inspectPictureImages).catch(() => []);
     const jsonLdProducts = await page.evaluate(inspectJsonLd).catch(() => []);
+
+    // Soft block: trang HTML chính trả về HTTP 200 bình thường (nên không rơi
+    // vào cơ chế đổi proxy/engine ở trên) nhưng toàn bộ nội dung sản phẩm lại
+    // trống — thường do 1 lệnh gọi dữ liệu riêng bên trong trang bị site chặn
+    // theo IP mà page.goto không thấy lỗi gì. Khi CẢ 3 nguồn độc lập (giá,
+    // ảnh, JSON-LD) đều không có gì, coi như bị chặn bot để được tự đổi
+    // proxy/engine giống hệt lỗi HTTP 403/503, thay vì trả kết quả rỗng kèm
+    // dòng chẩn đoán gây hiểu nhầm là site đổi khung ảnh.
+    if (!price && !images.length && !jsonLdProducts.length) {
+      throw new Error('Trang không có nội dung sản phẩm nào (giá/ảnh/JSON-LD đều trống) — có thể bị chặn bot, hãy thử lại sau.');
+    }
+
     // Chỉ chạy khi gallery thật sự tìm được quá ít ảnh (site mới, khung ảnh
     // không khớp pattern nào đang có) — tránh tốn thời gian quét DOM không
     // cần thiết trên các site đã chạy ổn.
