@@ -71,6 +71,18 @@ for (const file of ['index.html', 'get-deal-test.html']) test(file + ': đổi l
   pick('retail'); pick('ctv'); await tick(); release(); await tick(); gate = null;
   assert.equal(get('price-vnd').textContent, '283.000 VNĐ');
 
+  // Trong lúc chờ: giá cũ vẫn nằm yên (mờ đi) để thanh giá không giật, nhưng ô tỷ giá đã trống.
+  gate = new Promise(r => { release = r; });
+  pick('retail'); await tick();
+  assert.equal(get('price-vnd').textContent, '283.000 VNĐ');
+  assert.ok(get('price-vnd').classList.contains('is-pending'));
+  assert.equal(get('exchange-rate').value, '');
+  assert.equal(get('exchange-rate').placeholder, '1 USD = 28,300 VND');
+  release(); gate = null; await tick(); await tick();
+  assert.equal(get('price-vnd').textContent, '290.000 VNĐ');
+  assert.equal(get('price-vnd').classList.contains('is-pending'), false);
+  assert.equal(get('exchange-rate').classList.contains('is-pending'), false);
+
   // Nhập tay được giữ khi lấy deal mới.
   get('exchange-rate').value = '1 USD = 25.000 VND';
   await deal();

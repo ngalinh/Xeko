@@ -975,9 +975,17 @@ $('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
     updatePriceModeBar();
   });
 });
+// Đang tra tỷ giá mới: số cũ vẫn nằm nguyên chỗ nhưng mờ đi, để thanh giá không giật.
+function setRatePending(on) {
+  for (const id of ['exchange-rate', 'price-vnd']) {
+    $(id).classList.toggle('is-pending', on);
+    $(id).setAttribute('aria-busy', String(on));
+  }
+}
 function computeVndPrice() {
   const amount = vndAmount();
   $('price-vnd').textContent = amount !== null ? groupVndDigits(amount) + ' VNĐ' : '—';
+  setRatePending(false);
   updatePriceModeBar();
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
@@ -1007,11 +1015,18 @@ async function autofillExchangeRate(url, force = false) {
   const select = $('customer-group');
   const groupLabel = select.selectedOptions[0].textContent;
   const brand = $('brand').value;
-  // Xoá tỷ giá cũ ngay để không hiện giá của nhóm/website trước dưới nhãn mới.
+  // Xoá tỷ giá cũ ngay để không ai dùng nhầm giá của nhóm/website trước. Khi chỉ đổi
+  // Loại khách/Brand thì số cũ vẫn hiện mờ (qua placeholder) tới lúc có số mới.
+  const shownRate = input.value || (input.classList.contains('is-pending') ? input.placeholder : '');
   input.value = _autoRate = '';
   input.title = '';
-  input.placeholder = 'Đang tra tỷ giá...';
-  computeVndPrice();
+  if (force && shownRate) {
+    input.placeholder = shownRate;
+    setRatePending(true);
+  } else {
+    input.placeholder = 'Đang tra tỷ giá...';
+    computeVndPrice();
+  }
   let data = null;
   try {
     const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname) + '&group=' + select.value
@@ -1382,7 +1397,19 @@ const DEAL_VOICE_PRESETS = {
 };
 const voiceInput = $('ai-voice');
 let _dealVoiceSaved = '';
+let _voicePicked = '';
+// Mẫu đang khớp với nội dung ô; đã sửa khác mẫu thì tính là "Tùy chỉnh".
+function currentVoicePreset() {
+  const text = voiceInput.value.trim();
+  if (!text) return _voicePicked === 'custom' ? 'custom' : '';
+  return Object.keys(DEAL_VOICE_PRESETS).find(key => DEAL_VOICE_PRESETS[key] === text) || 'custom';
+}
 function updateVoiceUi(message = '', tone = '') {
+  const preset = currentVoicePreset();
+  root.querySelectorAll('[data-voice-preset]').forEach(b => {
+    b.classList.toggle('active', b.dataset.voicePreset === preset);
+    b.setAttribute('aria-pressed', String(b.dataset.voicePreset === preset));
+  });
   $('ai-voice-count').textContent = voiceInput.value.length + '/2000';
   const dirty = voiceInput.value.trim() !== _dealVoiceSaved;
   $('ai-voice-save').disabled = !dirty;
@@ -1425,11 +1452,14 @@ if (voiceInput) {
   $('ai-voice-save').addEventListener('click', () => saveDealVoice(voiceInput.value.trim()));
   $('ai-voice-reset').addEventListener('click', () => {
     if (_dealVoiceSaved && !confirm('Xoá giọng văn đã lưu và dùng lại phong cách AI mặc định?')) return;
-    voiceInput.value = '';
+    voiceInput.value = _voicePicked = '';
     saveDealVoice('');
   });
   root.querySelectorAll('[data-voice-preset]').forEach(button => button.addEventListener('click', () => {
-    voiceInput.value = DEAL_VOICE_PRESETS[button.dataset.voicePreset] || '';
+    const preset = button.dataset.voicePreset;
+    // Đang ở "Tùy chỉnh" mà bấm lại thì giữ nguyên chữ đã viết, không xoá trắng.
+    if (preset !== 'custom' || currentVoicePreset() !== 'custom') voiceInput.value = DEAL_VOICE_PRESETS[preset] || '';
+    _voicePicked = preset;
     voiceInput.focus();
     updateVoiceUi();
   }));

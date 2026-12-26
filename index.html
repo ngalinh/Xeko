@@ -4999,7 +4999,7 @@
             <button type="button" class="ai-inline-style" data-price-mode="masked" aria-pressed="false">Giá xx</button>
           </div>
         </div>
-        <div class="ai-inline-input"><textarea id="deal-draft-description" data-deal-id="draft-description" rows="7" placeholder="Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn"></textarea><button type="button" id="dealAiSuggest" data-deal-id="ai-suggest" class="ai-badge-btn" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button></div>
+        <div class="ai-inline-input"><textarea id="deal-draft-description" data-deal-id="draft-description" rows="7" placeholder="Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn"></textarea><button type="button" id="dealEmojiBtn" class="deal-emoji-btn" onclick="toggleExtrasPicker('emoji','deal-draft-description','dealEmojiBtn')" aria-label="Chèn emoji hoặc kiểu chữ" title="Emoji &amp; Kiểu chữ"><svg class="xi xi-md" aria-hidden="true"><use href="#ic-smile"/></svg></button><button type="button" id="dealAiSuggest" data-deal-id="ai-suggest" class="ai-badge-btn" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button></div>
       </div>
       <div class="deal-draft-actions">
         <button id="deal-create-draft" data-deal-id="create-draft" type="button" class="deal-btn-secondary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Lưu bản nháp</button>
@@ -5062,15 +5062,20 @@
     <div class="deal-ai-voice deal-setting-block">
       <div class="deal-ai-voice-head">
         <label class="deal-setting-title" for="deal-ai-voice">Giọng văn AI</label>
-        <span class="deal-ai-voice-count" data-deal-id="ai-voice-count">0/2000</span>
       </div>
       <div class="deal-setting-desc">Mô tả cách AI viết caption: xưng hô, giọng điệu, độ dài, emoji, hashtag, câu kết… Đây là cùng phần <b>Mô tả phong cách viết</b> trong AI Editor (nút ⚙), sửa ở đâu cũng áp dụng cho mọi caption AI. Nút <b>Tùy chỉnh</b> khi viết bài sẽ viết hoàn toàn theo mô tả này. Để trống để dùng phong cách mặc định.</div>
-      <div class="deal-ai-voice-presets" data-deal-id="ai-voice-presets" aria-label="Mẫu giọng văn gợi ý">
-        <button type="button" data-voice-preset="minimal">Ngắn gọn</button>
-        <button type="button" data-voice-preset="detailed">Chi tiết</button>
-        <button type="button" data-voice-preset="custom">Tùy chỉnh</button>
+      <div class="ai-inline-box">
+        <div class="ai-inline-bar deal-ai-voice-bar">
+          <span class="ai-inline-tag" aria-hidden="true"><svg class="ai-inline-icon" width="14" height="14" viewBox="0 0 14 13" aria-hidden="true"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="currentColor"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="currentColor"/></svg>Mẫu giọng văn</span>
+          <div class="ai-inline-styles" data-deal-id="ai-voice-presets" role="group" aria-label="Mẫu giọng văn gợi ý">
+            <button type="button" class="ai-inline-style" data-voice-preset="minimal" aria-pressed="false">Ngắn gọn</button>
+            <button type="button" class="ai-inline-style" data-voice-preset="detailed" aria-pressed="false">Chi tiết</button>
+            <button type="button" class="ai-inline-style" data-voice-preset="custom" aria-pressed="false">Tùy chỉnh</button>
+          </div>
+          <span class="deal-ai-voice-count" data-deal-id="ai-voice-count">0/2000</span>
+        </div>
+        <div class="ai-inline-input"><textarea id="deal-ai-voice" data-deal-id="ai-voice" rows="6" maxlength="2000" placeholder="Ví dụ: Xưng &quot;mình&quot;, gọi khách là &quot;các nàng&quot;. Giọng vui vẻ, gần gũi. Mở đầu bằng giá sale và % giảm, 3-4 dòng, 2-3 emoji, kết bằng &quot;Inbox mình order nha!&quot; và 3 hashtag."></textarea><button type="button" id="dealVoiceEmojiBtn" class="deal-emoji-btn" onclick="toggleExtrasPicker('emoji','deal-ai-voice','dealVoiceEmojiBtn')" aria-label="Chèn emoji hoặc kiểu chữ" title="Emoji &amp; Kiểu chữ"><svg class="xi xi-md" aria-hidden="true"><use href="#ic-smile"/></svg></button></div>
       </div>
-      <textarea id="deal-ai-voice" data-deal-id="ai-voice" rows="6" maxlength="2000" placeholder="Ví dụ: Xưng &quot;mình&quot;, gọi khách là &quot;các nàng&quot;. Giọng vui vẻ, gần gũi. Mở đầu bằng giá sale và % giảm, 3-4 dòng, 2-3 emoji, kết bằng &quot;Inbox mình order nha!&quot; và 3 hashtag."></textarea>
       <div class="deal-ai-voice-actions">
         <button type="button" class="deal-ai-voice-save" data-deal-id="ai-voice-save">Lưu giọng văn</button>
         <button type="button" class="deal-ai-voice-reset" data-deal-id="ai-voice-reset">Khôi phục mặc định</button>
@@ -6565,10 +6570,12 @@
       if (!ta) return;
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
+      if (ta.maxLength > 0 && ta.value.length - (end - start) + emoji.length > ta.maxLength) return;
       ta.value = ta.value.slice(0, start) + emoji + ta.value.slice(end);
-      ta.selectionStart = ta.selectionEnd = start + [...emoji].length;
+      // .length (UTF-16) chứ không phải số ký tự: selectionStart tính theo UTF-16, lệch là emoji sau cắt đôi emoji trước.
+      ta.selectionStart = ta.selectionEnd = start + emoji.length;
       ta.focus();
-      if (ta.id === 'msgInput') autoGrowMsgInput(ta);
+      ta.dispatchEvent(new Event('input', { bubbles: true })); // tự giãn ô, đếm ký tự, báo chưa lưu…
       addRecentEmoji(emoji);
     }
 
@@ -6699,9 +6706,10 @@
       if (!ta) return;
       const converted = style.fn(text);
       const start = ta.selectionStart; const end = ta.selectionEnd;
+      if (ta.maxLength > 0 && ta.value.length - (end - start) + converted.length > ta.maxLength) return;
       ta.value = ta.value.slice(0, start) + converted + ta.value.slice(end);
-      ta.selectionStart = ta.selectionEnd = start + [...converted].length;
-      ta.focus(); if (ta.id === 'msgInput') autoGrowMsgInput(ta);
+      ta.selectionStart = ta.selectionEnd = start + converted.length; // UTF-16, như insertEmoji
+      ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true }));
       _closeExtrasPicker();
     }
 
