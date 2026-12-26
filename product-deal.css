@@ -147,11 +147,6 @@
 .deal-workspace .deal-ai-voice-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .deal-workspace .deal-ai-voice-count { font-size:12px; color:var(--deal-muted); font-variant-numeric:tabular-nums; }
 .deal-workspace .deal-ai-voice .deal-setting-desc { margin:2px 0 14px; }
-.deal-workspace .deal-ai-voice-presets { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
-.deal-workspace .deal-ai-voice-presets button { margin:0; padding:6px 12px; border:1px solid var(--xk-brand-border, rgba(37,99,235,.22)); border-radius:999px; background:var(--deal-bg); color:var(--xk-primary, #2563EB); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
-.deal-workspace .deal-ai-voice-presets button:hover { background:var(--xk-primary-soft-2, rgba(37,99,235,.14)); }
-.deal-workspace .deal-ai-voice textarea { width:100%; box-sizing:border-box; min-height:120px; padding:12px 14px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); color:var(--deal-text); font:inherit; font-size:14px; line-height:1.55; resize:vertical; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
-.deal-workspace .deal-ai-voice textarea:focus { outline:none; border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 3px var(--xk-primary-soft-2, rgba(37,99,235,.14)); }
 .deal-workspace .deal-ai-voice-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
 .deal-workspace .deal-ai-voice-actions button { margin:0; height:38px; padding:0 16px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 .deal-workspace .deal-ai-voice-save { border:1px solid var(--xk-primary, #2563EB); background:var(--xk-primary, #2563EB); color:#fff; }
@@ -791,6 +786,14 @@
 .deal-workspace .ai-inline-input .ai-badge-btn { top:8px; margin:0; transform:none; }
 .deal-workspace .ai-inline-input .ai-badge-btn:hover { transform:scale(1.04); }
 .deal-workspace [data-deal-id=ai-panel]:not([hidden]) ~ .ai-inline-input .ai-badge-btn { display:none !important; }
+/* Cài đặt > Giọng văn AI: cùng khung với ô Nội dung. */
+.deal-workspace .deal-ai-voice-bar .deal-ai-voice-count { margin-left:auto; padding-right:6px; white-space:nowrap; }
+.deal-workspace .deal-ai-voice .ai-inline-box textarea { min-height:140px; color:var(--deal-text); font-family:inherit; }
+@media (max-width:600px) {
+  .deal-workspace .deal-ai-voice-bar .ai-inline-tag { display:none; }
+  .deal-workspace .deal-ai-voice-bar .ai-inline-styles { flex:1 1 auto; }
+  .deal-workspace .deal-ai-voice-bar .ai-inline-style { flex:1 1 auto; min-width:0; padding:0 8px; }
+}
 /* Nút emoji ở góc phải trên ô nội dung; thanh AI đóng thì né sang trái nút AI. */
 .deal-workspace .ai-inline-input:has(.deal-emoji-btn) textarea { padding-right:56px; }
 .deal-workspace .deal-emoji-btn { position:absolute; top:8px; right:18px; z-index:2; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; min-height:0; margin:0; padding:0; border:0; border-radius:8px; background:var(--deal-bg); color:var(--deal-muted); cursor:pointer; box-shadow:none; transition:background-color .15s, color .15s; }

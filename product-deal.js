@@ -1397,7 +1397,19 @@ const DEAL_VOICE_PRESETS = {
 };
 const voiceInput = $('ai-voice');
 let _dealVoiceSaved = '';
+let _voicePicked = '';
+// Mẫu đang khớp với nội dung ô; đã sửa khác mẫu thì tính là "Tùy chỉnh".
+function currentVoicePreset() {
+  const text = voiceInput.value.trim();
+  if (!text) return _voicePicked === 'custom' ? 'custom' : '';
+  return Object.keys(DEAL_VOICE_PRESETS).find(key => DEAL_VOICE_PRESETS[key] === text) || 'custom';
+}
 function updateVoiceUi(message = '', tone = '') {
+  const preset = currentVoicePreset();
+  root.querySelectorAll('[data-voice-preset]').forEach(b => {
+    b.classList.toggle('active', b.dataset.voicePreset === preset);
+    b.setAttribute('aria-pressed', String(b.dataset.voicePreset === preset));
+  });
   $('ai-voice-count').textContent = voiceInput.value.length + '/2000';
   const dirty = voiceInput.value.trim() !== _dealVoiceSaved;
   $('ai-voice-save').disabled = !dirty;
@@ -1440,11 +1452,14 @@ if (voiceInput) {
   $('ai-voice-save').addEventListener('click', () => saveDealVoice(voiceInput.value.trim()));
   $('ai-voice-reset').addEventListener('click', () => {
     if (_dealVoiceSaved && !confirm('Xoá giọng văn đã lưu và dùng lại phong cách AI mặc định?')) return;
-    voiceInput.value = '';
+    voiceInput.value = _voicePicked = '';
     saveDealVoice('');
   });
   root.querySelectorAll('[data-voice-preset]').forEach(button => button.addEventListener('click', () => {
-    voiceInput.value = DEAL_VOICE_PRESETS[button.dataset.voicePreset] || '';
+    const preset = button.dataset.voicePreset;
+    // Đang ở "Tùy chỉnh" mà bấm lại thì giữ nguyên chữ đã viết, không xoá trắng.
+    if (preset !== 'custom' || currentVoicePreset() !== 'custom') voiceInput.value = DEAL_VOICE_PRESETS[preset] || '';
+    _voicePicked = preset;
     voiceInput.focus();
     updateVoiceUi();
   }));
