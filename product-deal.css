@@ -814,9 +814,23 @@
   .deal-workspace .ai-inline-bar .ai-inline-retry, .deal-workspace .ai-inline-bar .ai-inline-close { width:38px; padding:0; }
   .deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { font-size:16px; } }
 
+/* Giá trong bài: ô nhập Giá về tay + chuỗi giá sẽ xuất hiện trong bài. */
+.deal-workspace [data-deal-id=price-mode-bar] { flex-wrap:wrap; }
+.deal-workspace [data-deal-id=price-mode-bar] .ai-inline-style { padding:0 12px; white-space:nowrap; }
+.deal-workspace input.deal-final-price { flex:0 0 130px; width:130px; height:36px; margin:0; padding:0 10px; border:1px solid var(--deal-line); border-radius:8px; background:var(--deal-bg); color:var(--deal-text); font:inherit; font-size:14px; box-sizing:border-box; }
+.deal-workspace input.deal-final-price[hidden], .deal-workspace .deal-price-preview[hidden] { display:none; }
+.deal-workspace .deal-price-preview { font-size:13px; font-weight:600; color:var(--xk-primary, #2563EB); white-space:nowrap; }
+[data-theme=dark] .deal-workspace .deal-price-preview { color:#93c5fd; }
+@media (max-width:640px) {
+  .deal-workspace [data-deal-id=price-mode-bar] .ai-inline-tag, .deal-workspace [data-deal-id=price-mode-bar] .ai-inline-styles { flex:1 0 100%; box-sizing:border-box; }
+  .deal-workspace [data-deal-id=price-mode-bar] .ai-inline-style { flex:1 1 auto; padding:0 6px; }
+  .deal-workspace input.deal-final-price { flex:1 1 130px; height:40px; font-size:16px; }
+}
+
 /* Màn hình đủ rộng: gộp hàng Phong cách AI + Giá trong bài + Viết lại thành một hàng.
    Hẹp hơn thì giữ 2 hàng. Hai thanh vẫn ẩn/hiện độc lập nên chỉ gộp khi thanh AI đang mở. */
-@media (min-width:1320px) {
+.deal-workspace [data-deal-id=draft-panel] { container:deal-draft / inline-size; }
+@container deal-draft (min-width:1300px) {
   .deal-workspace .ai-inline-box:has(> [data-deal-id=ai-panel]:not([hidden])) { display:flex; flex-wrap:wrap; align-items:center; }
   .deal-workspace [data-deal-id=ai-panel]:not([hidden]) { display:contents; }
   .deal-workspace [data-deal-id=ai-panel]:not([hidden]) > * { margin-top:10px; }

@@ -338,7 +338,7 @@ test('index.html: 3 nút gợi ý giọng văn (Ngắn gọn/Chi tiết/Tùy ch�
   w.close();
 });
 
-test('thanh "Giá trong bài" (Giá cụ thể/Giá xx) chỉ hiện khi có giá VNĐ, gửi đúng chuỗi giá cho AI viết', async () => {
+test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg và Giá xxx cần giá VNĐ, gửi đúng chuỗi giá cho AI viết', async () => {
   const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/', runScripts: 'outside-only' });
   const w = dom.window;
   const root = w.document.querySelector('[data-deal-app]');
@@ -354,17 +354,16 @@ test('thanh "Giá trong bài" (Giá cụ thể/Giá xx) chỉ hiện khi có gi�
     return { ok: true, json: async () => [] };
   };
   w.eval(read('product-deal.js'));
-  // Chưa có giá/tỷ giá: thanh ẩn.
-  assert.equal(get('price-mode-bar').hidden, true);
   get('url').value = 'https://www.macys.com/shop/product/test';
   get('go').click();
   await new Promise(resolve => setImmediate(resolve));
-  // Có giá sale nhưng chưa nhập tỷ giá: vẫn ẩn.
-  assert.equal(get('price-mode-bar').hidden, true);
+  // Chưa có tỷ giá: chỉ dùng được Giá về tay.
+  assert.deepEqual(['final', 'kg', 'masked'].map(m => priceMode(m).disabled), [false, true, true]);
   get('exchange-rate').value = '1 USD = 25.500 VND';
   get('exchange-rate').dispatchEvent(new w.Event('input'));
-  // 170 * 25500 = 4,335,000 — đã đủ giá + tỷ giá: thanh hiện ra.
+  // 170 * 25500 = 4,335,000 — đã đủ giá + tỷ giá: dùng được cả 3 kiểu.
   assert.equal(get('price-mode-bar').hidden, false);
+  assert.deepEqual(['final', 'kg', 'masked'].map(m => priceMode(m).disabled), [false, false, false]);
   assert.equal(get('price-vnd').textContent, '4.335.000 VNĐ');
 
   // Chưa chọn chế độ giá nào: AI suggest không có priceText.
@@ -373,16 +372,34 @@ test('thanh "Giá trong bài" (Giá cụ thể/Giá xx) chỉ hiện khi có gi�
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(suggestBody.has('priceText'), false);
 
-  // Bấm "Giá cụ thể": gửi đúng giá đầy đủ.
-  priceMode('exact').click();
-  assert.equal(priceMode('exact').classList.contains('active'), true);
+  // Giá về tay: chưa nhập số thì không viết; nhập rồi thì chuẩn hoá về dạng K.
+  suggestBody = null;
+  priceMode('final').click();
+  assert.equal(get('final-price').hidden, false);
   get('ai-retry').click();
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(suggestBody.get('priceText'), '4.335.000đ');
+  assert.equal(suggestBody, null);
+  assert.match(get('ai-status').textContent, /Nhập giá về tay/);
+  for (const [typed, shown] of [['4560000', '4.560K'], ['4.560.000đ', '4.560K'], ['4560', '4.560K'], ['850k', '850K'], ['4.565.500', '4.565.500đ'], ['4tr5', '4tr5'], ['4.5tr', '4.5tr']]) {
+    get('final-price').value = typed;
+    get('final-price').dispatchEvent(new w.Event('input'));
+    assert.equal(get('price-preview').textContent, shown + ' về tay');
+  }
+  get('ai-retry').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(suggestBody.get('priceText'), '4.5tr về tay');
 
-  // Bấm "Giá xx": gửi giá che số giữa, giữ nhóm đầu + nhóm cuối.
+  // Giá cụ thể + kg: giá VNĐ đã tính, ghi theo nghìn.
+  priceMode('kg').click();
+  assert.equal(priceMode('kg').classList.contains('active'), true);
+  get('ai-retry').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(suggestBody.get('priceText'), '4.335K + kg');
+  assert.equal(get('final-price').hidden, true);
+
+  // Bấm "Giá xxx": gửi giá che số giữa, giữ nhóm đầu + nhóm cuối.
   priceMode('masked').click();
-  assert.equal(priceMode('exact').classList.contains('active'), false);
+  assert.equal(priceMode('kg').classList.contains('active'), false);
   assert.equal(priceMode('masked').classList.contains('active'), true);
   get('ai-retry').click();
   await new Promise(resolve => setImmediate(resolve));
