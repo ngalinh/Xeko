@@ -323,3 +323,25 @@ test('kiểu giá Đăng nhanh: mặc định không kèm, chọn xong được 
   assert.equal(w.localStorage.getItem('xeko-deal-quick-price'), 'masked');
   dom.window.close();
 });
+
+test('kiểu nội dung Đăng nhanh: mặc định ngắn gọn, chọn xong được gửi đi, nhớ lại và là kiểu mặc định khi Viết bài', async () => {
+  const { dom, w, calls, get } = await fixture();
+  const start = async () => {
+    get('quick-post').click();
+    await tick();
+    return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
+  };
+  assert.equal(get('quick-style-label').textContent, 'Nội dung: Ngắn gọn');
+  assert.equal((await start()).style, 'short');
+  get('quick-price-chip').click();
+  get('quick-style-chip').click();
+  assert.deepEqual([get('quick-style-pop').hidden, get('quick-price-pop').hidden], [false, true]);
+  get('quick-style-pop').querySelector('[data-quick-style=detailed]').click();
+  assert.equal(get('quick-style-pop').hidden, true);
+  assert.equal(get('quick-style-label').textContent, 'Nội dung: Chi tiết');
+  assert.equal((await start()).style, 'detailed');
+  assert.equal(w.localStorage.getItem('xeko-deal-quick-style'), 'detailed');
+  assert.equal(get('ai-styles').querySelector('.active').dataset.style, 'detailed');
+  assert.equal(w.dealDefaultStyle(), 'detailed');
+  dom.window.close();
+});

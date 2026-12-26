@@ -468,6 +468,10 @@
   let editorBusy = false, editorContext = null, lastAiText = '';
   let editorStyle = 'short';
   const editorChips = $('editor-styles').querySelectorAll('[data-style]');
+  const mark = style => editorChips.forEach(button => {
+    button.classList.toggle('active', button.dataset.style === style);
+    button.setAttribute('aria-pressed', String(button.dataset.style === style));
+  });
   const setEditorStatus = (text, isError) => {
     $('editor-status').textContent = text;
     $('editor-status').classList.toggle('is-error', !!isError);
@@ -526,10 +530,6 @@
     }
     const prevStyle = editorStyle;
     editorStyle = chip.dataset.style;
-    const mark = style => editorChips.forEach(button => {
-      button.classList.toggle('active', button.dataset.style === style);
-      button.setAttribute('aria-pressed', String(button.dataset.style === style));
-    });
     mark(editorStyle);
     // Không viết được (huỷ ghi đè / lỗi) → trả chip về phong cách cũ.
     generateCategoryContent().then(ok => { if (!ok && lastAiText) { editorStyle = prevStyle; mark(prevStyle); } });
@@ -539,6 +539,8 @@
     if (editorBusy) return;
     const items = products.filter(p => selected.has(p.id));
     if (!items.length) return;
+    // Lần viết đầu dùng kiểu đã chọn ở dòng "Đăng nhanh tới"; sau đó theo nút trong khung soạn.
+    if (!lastAiText) { editorStyle = window.dealDefaultStyle?.() || 'short'; mark(editorStyle); }
     const images = items.map(p => p.thumbnail).slice(0, 5);
     const names = items.slice(0, 5).map(p => p.title);
     const contextLabel = categoryContext?.label ? categoryContext.label + ' — ' : '';
@@ -661,7 +663,7 @@
         rowImages = images;
         renderImages(gallery, images.map((src, i) => ({ src, title: p.title + ' — Ảnh ' + (i + 1) })));
         loading.lastChild.textContent = ' Đã lấy ' + images.length + ' ảnh · Đang soạn nội dung…';
-        const content = await window.aiSuggestFromUrls(images, 'short', '', p.title);
+        const content = await window.aiSuggestFromUrls(images, window.dealDefaultStyle?.() || 'short', '', p.title);
         textarea.value = content || '(Không có kết quả)';
       } catch (e) {
         textarea.value = '';
