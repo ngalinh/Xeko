@@ -16,12 +16,20 @@ test('API: chọn tỷ giá theo nhóm, không báo nhầm nhóm khác cho khác
       { domain: 'a.com', name: 'A', rates: [ctv, { customer_group_name: 'khách LẺ', rate: 29000 }] },
       { domain: 'b.com', name: 'B', rates: [ctv] },
     ] }
-    : { country: { customer_rate: 27000 }, rates: [] } }) });
-  const { getExchangeRateForWebsite: rate } = require('./src/basso-partner-api');
+    : { country: { customer_rate: 27000 }, rates: [
+      { brand: 'shipus', brand_name: 'ShipUS', rate: 27000 },
+      { brand: 'checkout', brand_name: 'Checkout', rate: 27600 },
+    ] } }) });
+  const { getExchangeRateForWebsite: rate, getCountryBrandOptions } = require('./src/basso-partner-api');
   assert.equal((await rate('www.a.com')).rate, 28300);
   assert.equal((await rate('www.a.com', 'retail')).rate, 29000);
-  assert.equal((await rate('b.com', 'retail')).rate, 27000); // thiếu nhóm khách lẻ -> fallback tỷ giá Mỹ
+  assert.equal((await rate('b.com', 'retail')).rate, 27000); // thiếu nhóm khách lẻ -> fallback tỷ giá Mỹ brand mặc định (shipus)
   assert.equal((await rate('c.com', 'retail')).rate, 27000);
+  assert.equal((await rate('c.com', 'ctv', 'checkout')).rate, 27600); // đổi brand -> ra tỷ giá quốc gia khác
+  assert.deepEqual(await getCountryBrandOptions(), [
+    { brand: 'shipus', name: 'ShipUS' },
+    { brand: 'checkout', name: 'Checkout' },
+  ]);
 });
 
 for (const file of ['index.html', 'get-deal-test.html']) test(file + ': đổi loại khách nhảy tỷ giá và giá VNĐ', async () => {
@@ -30,12 +38,19 @@ for (const file of ['index.html', 'get-deal-test.html']) test(file + ': đổi l
   const get = id => w.document.querySelector('[data-deal-app] [data-deal-id="' + id + '"]');
   const tick = () => new Promise(r => setTimeout(r, 10));
   const rates = { ctv: 28300, retail: 29000 };
+  const brandRates = { checkout: 30000 };
   let gate = null;
   w.fetch = async url => {
+    if (url.includes('exchange-rate-brands')) {
+      return { ok: true, json: async () => ({ brands: [{ brand: 'shipus', name: 'ShipUS' }, { brand: 'checkout', name: 'Checkout' }] }) };
+    }
     if (url.includes('exchange-rate')) {
-      const group = new URL(url, 'https://example.com').searchParams.get('group');
+      const params = new URL(url, 'https://example.com').searchParams;
+      const group = params.get('group');
+      const brand = params.get('brand');
       if (gate && group === 'retail') await gate;
-      return { ok: true, json: async () => ({ rate: rates[group] }) };
+      const rate = (brand && brandRates[brand]) || rates[group];
+      return { ok: true, json: async () => ({ rate }) };
     }
     return { ok: true, json: async () => url.includes('deal-history') ? []
       : url.includes('/api/deal-job/') ? { status: 'done', ok: true, result: { price: '$10', images: [], debug: {} } }
@@ -67,5 +82,14 @@ for (const file of ['index.html', 'get-deal-test.html']) test(file + ': đổi l
   assert.equal(get('exchange-rate').value, '');
   assert.match(get('exchange-rate').placeholder, /Khách lẻ/);
   assert.equal(get('price-vnd').textContent, '—');
+
+  // Ô Brand tự điền từ /api/exchange-rate-brands; đổi brand tra lại tỷ giá.
+  assert.deepEqual([...get('brand').options].map(o => o.value), ['shipus', 'checkout']);
+  pick('ctv'); await tick();
+  get('brand').value = 'checkout';
+  get('brand').dispatchEvent(new w.Event('change'));
+  await tick();
+  assert.equal(get('exchange-rate').value, '1 USD = 30,000 VND');
+  assert.equal(get('price-vnd').textContent, '300.000 VNĐ');
   w.close();
 });

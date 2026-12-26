@@ -2418,8 +2418,16 @@ const bassoPartnerApi = require('./src/basso-partner-api');
 app.get('/api/exchange-rate', async (req, res) => {
   const website = String(req.query.website || '').trim();
   if (!website) return res.json({ rate: null });
-  const result = await bassoPartnerApi.getExchangeRateForWebsite(website, req.query.group === 'retail' ? 'retail' : 'ctv');
+  const group = req.query.group === 'retail' ? 'retail' : 'ctv';
+  const brand = req.query.brand ? String(req.query.brand).trim() : undefined;
+  const result = await bassoPartnerApi.getExchangeRateForWebsite(website, group, brand);
   res.json(result || { rate: null });
+});
+
+// Danh sách brand có tỷ giá riêng theo quốc gia Mỹ — để giao diện cho chọn brand kế bên "Loại khách".
+app.get('/api/exchange-rate-brands', async (req, res) => {
+  const brands = await bassoPartnerApi.getCountryBrandOptions();
+  res.json({ brands });
 });
 
 // ===== KHO CONTENT =====

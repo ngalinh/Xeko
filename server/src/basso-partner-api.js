@@ -22,7 +22,7 @@ const TOKEN_REFRESH_BUFFER_MS = 60 * 1000;
 
 let tokenCache = null; // { accessToken, expiresAt }
 let websiteOrdersCache = null; // { data, fetchedAt }
-const countryRateCache = new Map(); // `${countryId}:${brand}` -> { rate, fetchedAt }
+const countryRatesCache = new Map(); // countryId -> { data, fetchedAt } (response thô getCountryRates)
 
 function configured() {
   return !!(BASE_URL && API_KEY && EMAIL && PASSWORD);
@@ -79,16 +79,34 @@ async function fetchWebsiteOrders() {
   return websiteOrdersCache.data;
 }
 
-async function fetchCountryBrandRate(countryId, brand) {
-  const key = `${countryId}:${brand}`;
-  const cached = countryRateCache.get(key);
-  if (cached && Date.now() - cached.fetchedAt < COUNTRY_RATE_TTL_MS) return cached.rate;
+async function fetchCountryRates(countryId) {
+  const cached = countryRatesCache.get(countryId);
+  if (cached && Date.now() - cached.fetchedAt < COUNTRY_RATE_TTL_MS) return cached.data;
   const data = await partnerGet(`/partner/getCountryRates?country_id=${countryId}`);
+  countryRatesCache.set(countryId, { data, fetchedAt: Date.now() });
+  return data;
+}
+
+async function fetchCountryBrandRate(countryId, brand) {
+  const data = await fetchCountryRates(countryId);
   let rate = data?.country?.customer_rate ?? null;
   const match = Array.isArray(data?.rates) ? data.rates.find(r => r.brand === brand) : null;
   if (match) rate = match.rate;
-  countryRateCache.set(key, { rate, fetchedAt: Date.now() });
   return rate;
+}
+
+// Danh sách brand có tỷ giá riêng cho quốc gia (hiện chỉ Mỹ có rate_detail_by = "brand")
+// — để giao diện cho chọn brand kế bên "Loại khách".
+async function getCountryBrandOptions(countryId = US_COUNTRY_ID) {
+  if (!configured()) return [];
+  try {
+    const data = await fetchCountryRates(countryId);
+    if (!Array.isArray(data?.rates)) return [];
+    return data.rates.map(r => ({ brand: r.brand, name: r.brand_name || r.brand })).filter(o => o.brand);
+  } catch (e) {
+    logger.warn(`[basso-partner-api] Không lấy được danh sách brand quốc gia ${countryId}: ${e.message}`);
+    return [];
+  }
 }
 
 function pickWebsiteRate(entry, group) {
@@ -102,9 +120,11 @@ function pickWebsiteRate(entry, group) {
 }
 
 // Trả { rate, source: 'website'|'country', label } hoặc null nếu chưa cấu hình / không tra được.
-// group: 'ctv' (mặc định) | 'retail'. Website có bảng tỷ giá nhưng thiếu nhóm khách lẻ
-// → fallback tỷ giá quốc gia (Mỹ) giống trường hợp web chưa có bảng tỷ giá, thay vì bắt nhập tay.
-async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv') {
+// group: 'ctv' (mặc định) | 'retail'. brand: chỉ dùng cho fallback tỷ giá quốc gia (Mỹ phân theo
+// brand) — mặc định lấy theo BASSO_PARTNER_BRAND, giao diện có thể chọn brand khác.
+// Website có bảng tỷ giá nhưng thiếu nhóm khách lẻ → fallback tỷ giá quốc gia (Mỹ) giống trường
+// hợp web chưa có bảng tỷ giá, thay vì bắt nhập tay.
+async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv', brand = BRAND) {
   if (!configured()) return null;
   const hostname = normalizeHostname(urlOrHostname);
   if (!hostname) return null;
@@ -119,7 +139,7 @@ async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv') {
         logger.warn(`[basso-partner-api] "${hostname}" không có nhóm khách lẻ (có: ${availableGroups.join(', ')}), dùng tỷ giá Mỹ mặc định`);
       }
     }
-    const countryRate = await fetchCountryBrandRate(US_COUNTRY_ID, BRAND);
+    const countryRate = await fetchCountryBrandRate(US_COUNTRY_ID, brand);
     if (countryRate) return { rate: countryRate, source: 'country', label: 'Mỹ' };
     return null;
   } catch (e) {
@@ -128,4 +148,4 @@ async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv') {
   }
 }
 
-module.exports = { getExchangeRateForWebsite, configured };
+module.exports = { getExchangeRateForWebsite, getCountryBrandOptions, configured };

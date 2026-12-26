@@ -983,12 +983,20 @@ function computeVndPrice() {
 $('exchange-rate').addEventListener('input', computeVndPrice);
 
 // Tự fill ô Tỷ giá từ Basso Partner API (website đặt mua / fallback quốc gia
-// Mỹ) theo hostname của link vừa lấy deal và Loại khách đang chọn. Lấy deal mới
-// không đè giá trị nhập tay; chủ động đổi Loại khách (force) thì luôn tra lại.
+// Mỹ) theo hostname của link vừa lấy deal, Loại khách và Brand đang chọn. Lấy
+// deal mới không đè giá trị nhập tay; chủ động đổi Loại khách/Brand (force) thì
+// luôn tra lại. Brand chỉ ảnh hưởng khi rơi vào tỷ giá quốc gia Mỹ (website
+// không có bảng tỷ giá riêng) — xem getExchangeRateForWebsite().
 const RATE_PLACEHOLDER = $('exchange-rate').placeholder;
 let _rateUrl = '';
 let _autoRate = '';
 let _rateRequest = 0;
+fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands }) => {
+  const select = $('brand');
+  if (!Array.isArray(brands) || !brands.length) return;
+  select.innerHTML = brands.map(b => `<option value="${b.brand}">${b.name}</option>`).join('');
+  if (_rateUrl) autofillExchangeRate(_rateUrl, true);
+}).catch(() => {});
 async function autofillExchangeRate(url, force = false) {
   _rateUrl = url;
   const request = ++_rateRequest;
@@ -998,6 +1006,7 @@ async function autofillExchangeRate(url, force = false) {
   try { hostname = new URL(url).hostname; } catch { return; }
   const select = $('customer-group');
   const groupLabel = select.selectedOptions[0].textContent;
+  const brand = $('brand').value;
   // Xoá tỷ giá cũ ngay để không hiện giá của nhóm/website trước dưới nhãn mới.
   input.value = _autoRate = '';
   input.title = '';
@@ -1005,7 +1014,8 @@ async function autofillExchangeRate(url, force = false) {
   computeVndPrice();
   let data = null;
   try {
-    const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname) + '&group=' + select.value);
+    const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname) + '&group=' + select.value
+      + (brand ? '&brand=' + encodeURIComponent(brand) : ''));
     data = await res.json();
   } catch { /* để nhập tay */ }
   if (request !== _rateRequest) return; // đã đổi nhóm/lấy deal khác trong lúc chờ
@@ -1016,6 +1026,7 @@ async function autofillExchangeRate(url, force = false) {
   computeVndPrice();
 }
 $('customer-group').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); });
+$('brand').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); });
 
 // Lịch sử lấy deal — tên sản phẩm/link/website đã lấy gần đây, để biết ai đã lấy gì.
 const activityMode = !!root.querySelector('[data-activity-filter]');
