@@ -975,9 +975,17 @@ $('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
     updatePriceModeBar();
   });
 });
+// Đang tra tỷ giá mới: số cũ vẫn nằm nguyên chỗ nhưng mờ đi, để thanh giá không giật.
+function setRatePending(on) {
+  for (const id of ['exchange-rate', 'price-vnd']) {
+    $(id).classList.toggle('is-pending', on);
+    $(id).setAttribute('aria-busy', String(on));
+  }
+}
 function computeVndPrice() {
   const amount = vndAmount();
   $('price-vnd').textContent = amount !== null ? groupVndDigits(amount) + ' VNĐ' : '—';
+  setRatePending(false);
   updatePriceModeBar();
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
@@ -1007,11 +1015,18 @@ async function autofillExchangeRate(url, force = false) {
   const select = $('customer-group');
   const groupLabel = select.selectedOptions[0].textContent;
   const brand = $('brand').value;
-  // Xoá tỷ giá cũ ngay để không hiện giá của nhóm/website trước dưới nhãn mới.
+  // Xoá tỷ giá cũ ngay để không ai dùng nhầm giá của nhóm/website trước. Khi chỉ đổi
+  // Loại khách/Brand thì số cũ vẫn hiện mờ (qua placeholder) tới lúc có số mới.
+  const shownRate = input.value || (input.classList.contains('is-pending') ? input.placeholder : '');
   input.value = _autoRate = '';
   input.title = '';
-  input.placeholder = 'Đang tra tỷ giá...';
-  computeVndPrice();
+  if (force && shownRate) {
+    input.placeholder = shownRate;
+    setRatePending(true);
+  } else {
+    input.placeholder = 'Đang tra tỷ giá...';
+    computeVndPrice();
+  }
   let data = null;
   try {
     const res = await fetch(BASE_URL + '/api/exchange-rate?website=' + encodeURIComponent(hostname) + '&group=' + select.value

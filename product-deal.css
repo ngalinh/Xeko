@@ -995,7 +995,7 @@
    Giá sale → Brand → Loại khách → Tỷ giá → Giá VNĐ (chữ to nhất, màu xanh duy nhất).
    Chia cột theo bề rộng khung (container) vì sidebar có thể mở/đóng. */
 .deal-workspace .deal-product-info { container-type:inline-size; }
-.deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto; gap:0; padding:0; background:var(--deal-bg); border:1px solid var(--deal-line); border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 14px rgba(15,23,42,.05); overflow:hidden; }
+.deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(236px,auto); gap:0; padding:0; background:var(--deal-bg); border:1px solid var(--deal-line); border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 14px rgba(15,23,42,.05); overflow:hidden; }
 .deal-workspace .deal-price-card .deal-rate-row { display:contents; }
 .deal-workspace .deal-price-card .field-label:nth-child(n) { font-size:12px; font-weight:500; letter-spacing:0; text-transform:none; }
 .deal-workspace .deal-price-card .deal-price-grid { display:flex; align-items:flex-end; gap:8px; height:auto; padding:12px 24px 12px 18px; }
@@ -1035,6 +1035,10 @@
 .deal-workspace .deal-price-card .deal-rate-row > div.field-label:nth-child(n) { gap:2px; padding:12px 22px; border-left:1px solid var(--deal-line); }
 .deal-workspace .deal-price-card .deal-rate-row [data-deal-id=price-vnd] { height:28px; font-size:24px; font-weight:800; letter-spacing:-.01em; }
 [data-theme=dark] .deal-workspace .deal-price-card .deal-rate-row [data-deal-id=price-vnd] { color:#60a5fa; }
+/* Đang tra tỷ giá: chỉ mờ đi nếu chờ quá 150ms, nên tra nhanh thì không chớp. */
+.deal-workspace .deal-price-card .deal-rate-row [data-deal-id=price-vnd], .deal-workspace .deal-price-card .deal-rate-row [data-deal-id=exchange-rate] { transition:opacity .15s; }
+.deal-workspace .deal-price-card .deal-rate-row .is-pending { opacity:.45; transition-delay:.15s; }
+.deal-workspace .deal-price-card .deal-rate-row input.is-pending::placeholder { color:var(--deal-text); opacity:1; }
 /* Khung hẹp: giá sale + giá VNĐ ở trên, 3 ô chỉnh ở dưới. */
 @container (max-width:940px) {
   .deal-workspace .deal-product-info > .deal-price-card { grid-template-columns:repeat(6,minmax(0,1fr)); }
