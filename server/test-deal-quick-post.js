@@ -10,7 +10,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 // test-quick-post-scan-job.js) rồi tự đăng khi job báo xong; các test ở đây
 // chỉ còn kiểm chứng phần CÒN LẠI trong trình duyệt: gọi đúng API bắt đầu
 // job, không khoá form trong lúc chờ, theo dõi đúng job rồi giành quyền đăng
-// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Hoạt động lấy deal".
+// (claim) và gửi đúng dữ liệu tới từng kênh, và tab "Lịch sử lấy deal".
 function successJob(overrides = {}) {
   return {
     id: 'job-1', url: 'https://shop.example/product', title: 'Áo khoác', status: 'success', stage: 'hoàn tất — sẵn sàng đăng',
@@ -29,7 +29,7 @@ async function fixture(options = {}) {
   const calls = [];
   const reply = data => ({ ok: true, json: async () => data });
   // Mock có TRẠNG THÁI thật (giống server), không phải trả tĩnh mãi mãi — vì
-  // tab "Hoạt động lấy deal" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
+  // tab "Lịch sử lấy deal" tự claim+post bất kỳ job 'success' nào nó thấy, nếu mock
   // không chuyển trạng thái sau khi claim/finish thì vòng tự-tải-lại sẽ lặp
   // vô hạn (không có gì báo "đã xong, đừng đăng lại nữa").
   const jobState = { ...(options.job || successJob()) };
@@ -182,7 +182,7 @@ test('a job the browser lost the claim race for (already posting elsewhere) is n
   dom.window.close();
 });
 
-test('the "Hoạt động lấy deal" tab lists jobs with a readable status label for each state', async () => {
+test('the "Lịch sử lấy deal" tab lists jobs with a readable status label for each state', async () => {
   const running = successJob({ id: 'job-2', status: 'running', stage: 'tải ảnh 1/3' });
   const posted = successJob({ id: 'job-3', status: 'posted', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
   const { dom, get } = await fixture({ jobsList: [running, posted] });
@@ -195,7 +195,7 @@ test('the "Hoạt động lấy deal" tab lists jobs with a readable status labe
   dom.window.close();
 });
 
-test('the "Hoạt động lấy deal" tab shows which account and where each job posts to', async () => {
+test('the "Lịch sử lấy deal" tab shows which account and where each job posts to', async () => {
   const multiTarget = successJob({
     id: 'job-4',
     targets: { profileName: 'Chosen', list: [
@@ -214,7 +214,7 @@ test('the "Hoạt động lấy deal" tab shows which account and where each job
   dom.window.close();
 });
 
-test('the "Hoạt động lấy deal" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
+test('the "Lịch sử lấy deal" tab shows the posting time only once a job has actually posted (success/error), not while still running or waiting to post', async () => {
   const posted = successJob({ id: 'job-6', status: 'posted', updatedAt: '2026-01-01T01:30:00.000Z', results: { ...successJob().results, postOutcome: ['Profile: server báo thành công'] } });
   const stillRunning = successJob({ id: 'job-7', status: 'success', updatedAt: '2026-01-01T00:05:00.000Z' });
   const { dom, get } = await fixture({ jobsList: [posted, stillRunning] });
@@ -226,7 +226,7 @@ test('the "Hoạt động lấy deal" tab shows the posting time only once a job
   dom.window.close();
 });
 
-test('opening the "Hoạt động lấy deal" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
+test('opening the "Lịch sử lấy deal" tab auto-claims and posts any job already scanned successfully, without any click', async () => {
   const { dom, calls, get } = await fixture({ job: successJob() });
   dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();

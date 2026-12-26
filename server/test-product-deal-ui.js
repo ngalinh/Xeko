@@ -245,7 +245,7 @@ test('switching to tab "Lấy deal" after fetching a deal shows the result again
   assert.equal(get('product-info').hidden, false, 'kết quả hiện ra sau khi lấy deal');
 
   w.document.querySelector('[data-deal-tab="history"]').click();
-  assert.equal(get('product-info').closest('[data-deal-panel]').hidden, true, 'chuyển sang tab Hoạt động thì ẩn panel kết quả');
+  assert.equal(get('product-info').closest('[data-deal-panel]').hidden, true, 'chuyển sang tab Lịch sử lấy deal thì ẩn panel kết quả');
 
   w.document.querySelector('[data-deal-tab="auto"]').click();
   assert.equal(get('product-info').closest('[data-deal-panel]').hidden, false, 'bấm lại tab Lấy deal phải quay về đúng kết quả, không về màn hình trống');

@@ -38,7 +38,7 @@ function quickPostTargets(profile, selected) {
 // "Đăng nhanh" giờ chỉ XIN server mở job quét/tải ảnh/viết caption chạy nền
 // (sống qua reload/đóng tab), rồi rảnh tay ngay — không khoá form, cho dán
 // link khác và bấm tiếp trong lúc job cũ còn chạy. Xem thêm quick_post_jobs
-// ở server và tab "Hoạt động lấy deal".
+// ở server và tab "Lịch sử lấy deal".
 let _quickPostStarting = false;
 if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPostStarting) return;
@@ -84,7 +84,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
 });
 
 // Dòng tiến trình dưới ô link, mỗi lượt Đăng nhanh 1 dòng: đang chạy → đã gửi
-// (tự ẩn) hoặc lỗi (giữ tới khi bấm ×). Bấm "Chi tiết" để sang tab Hoạt động.
+// (tự ẩn) hoặc lỗi (giữ tới khi bấm ×). Bấm "Chi tiết" để sang tab Lịch sử lấy deal.
 const QUICK_JOB_DONE_MS = 20000;
 function quickJobName(url) {
   try {
@@ -146,7 +146,7 @@ async function watchQuickPostJob(jobId) {
     else if (job.status === 'error') showQuickJob(job, 'error', 'Không đăng được', job.error || 'Chưa có chi tiết lỗi.');
     return;
   }
-  showQuickJob({ id: jobId }, 'error', 'Chạy quá lâu, chưa có kết quả', 'Xem ở tab Hoạt động lấy deal.');
+  showQuickJob({ id: jobId }, 'error', 'Chạy quá lâu, chưa có kết quả', 'Xem ở tab Lịch sử lấy deal.');
 }
 
 // Giành quyền đăng job này — NGUYÊN TỬ ở server, chỉ 1 nơi thắng (tab vừa
