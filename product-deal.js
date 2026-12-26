@@ -1010,7 +1010,6 @@ async function autofillExchangeRate(url, force = false) {
   } catch { /* để nhập tay */ }
   if (request !== _rateRequest) return; // đã đổi nhóm/lấy deal khác trong lúc chờ
   input.placeholder = data?.rate ? RATE_PLACEHOLDER : 'Chưa có tỷ giá ' + groupLabel + ', nhập tay';
-  if (data?.availableGroups?.length) input.title = 'Website này chỉ có tỷ giá nhóm: ' + data.availableGroups.join(', ');
   if (data?.rate && !input.value.trim()) {
     input.value = _autoRate = `1 USD = ${Number(data.rate).toLocaleString('en-US')} VND`;
   }

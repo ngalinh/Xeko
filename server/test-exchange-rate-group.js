@@ -20,7 +20,7 @@ test('API: chọn tỷ giá theo nhóm, không báo nhầm nhóm khác cho khác
   const { getExchangeRateForWebsite: rate } = require('./src/basso-partner-api');
   assert.equal((await rate('www.a.com')).rate, 28300);
   assert.equal((await rate('www.a.com', 'retail')).rate, 29000);
-  assert.deepEqual(await rate('b.com', 'retail'), { rate: null, availableGroups: ['CTV'] });
+  assert.equal((await rate('b.com', 'retail')).rate, 27000); // thiếu nhóm khách lẻ -> fallback tỷ giá Mỹ
   assert.equal((await rate('c.com', 'retail')).rate, 27000);
 });
 

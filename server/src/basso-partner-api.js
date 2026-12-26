@@ -103,7 +103,7 @@ function pickWebsiteRate(entry, group) {
 
 // Trả { rate, source: 'website'|'country', label } hoặc null nếu chưa cấu hình / không tra được.
 // group: 'ctv' (mặc định) | 'retail'. Website có bảng tỷ giá nhưng thiếu nhóm khách lẻ
-// → { rate: null, availableGroups } để giao diện báo rõ. Tỷ giá quốc gia không chia nhóm.
+// → fallback tỷ giá quốc gia (Mỹ) giống trường hợp web chưa có bảng tỷ giá, thay vì bắt nhập tay.
 async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv') {
   if (!configured()) return null;
   const hostname = normalizeHostname(urlOrHostname);
@@ -116,8 +116,7 @@ async function getExchangeRateForWebsite(urlOrHostname, group = 'ctv') {
       if (rate) return { rate, source: 'website', label: entry.name };
       if (group === 'retail' && entry.rates?.length) {
         const availableGroups = entry.rates.map(r => r.customer_group_name).filter(Boolean);
-        logger.warn(`[basso-partner-api] "${hostname}" không có nhóm khách lẻ (có: ${availableGroups.join(', ')})`);
-        return { rate: null, availableGroups };
+        logger.warn(`[basso-partner-api] "${hostname}" không có nhóm khách lẻ (có: ${availableGroups.join(', ')}), dùng tỷ giá Mỹ mặc định`);
       }
     }
     const countryRate = await fetchCountryBrandRate(US_COUNTRY_ID, BRAND);
