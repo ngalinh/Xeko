@@ -4815,47 +4815,41 @@
           </div>
           <div class="deal-url-actions deal-row-actions" data-deal-panel="auto product category">
             <button type="button" class="deal-get-btn" data-auto-go><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
-            <button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button>
+            <span class="deal-split"><button type="button" data-deal-id="quick-post" class="deal-quickpost-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-post-label">Đăng nhanh</span></button><button type="button" class="deal-split-more" data-deal-id="quick-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="deal-quick-pop" aria-label="Cài đặt Đăng nhanh" title="Đổi tài khoản, nơi đăng, nội dung, giá"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
           </div>
         </div>
-        <div class="deal-sites-hint" data-deal-sites-hint aria-live="polite">Checked: Macy's, Tommy Hilfiger, Belk, Calvin Klein, Sephora, Amazon, Stanley 1913</div>
       </div>
+      <div class="deal-under">
+        <div class="deal-sites-hint" data-deal-sites-hint aria-live="polite">Checked: Macy's, Tommy Hilfiger, Belk, Calvin Klein, Sephora, Amazon, Stanley 1913</div>
       <div class="deal-dest" data-deal-id="dest" data-deal-panel="auto product category">
-        <span class="deal-dest-label"><span aria-hidden="true">⚡</span> Đăng nhanh tới</span>
         <select id="deal-post-profile" data-deal-id="post-profile" hidden aria-hidden="true" tabindex="-1"><option value="">Chọn tài khoản</option></select>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-account" data-deal-id="account-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="deal-account-pop deal-add-pop">Chọn tài khoản và nơi đăng</button>
-          <div class="deal-pop" id="deal-account-pop" data-deal-id="account-pop" hidden>
-            <div class="deal-pop-head">Đăng bằng tài khoản</div>
+        <button type="button" class="deal-quick-summary" data-deal-id="account-chip" aria-haspopup="dialog" aria-expanded="false" aria-controls="deal-quick-pop"><span class="deal-quick-bolt" aria-hidden="true">⚡</span><span class="deal-quick-who" data-deal-id="quick-who">Chọn tài khoản và nơi đăng</span><span class="deal-quick-opts"><span data-deal-id="quick-style-label">Ngắn gọn</span><span data-deal-id="quick-price-label">Không kèm giá</span></span></button>
+        <div class="deal-pop deal-quick-pop" id="deal-quick-pop" data-deal-id="quick-pop" role="dialog" aria-label="Cài đặt Đăng nhanh" hidden>
+          <div data-deal-id="quick-main">
+            <div class="deal-quick-card">
+              <button type="button" class="deal-quick-row" data-deal-id="quick-account"></button>
+              <button type="button" class="deal-quick-row" data-deal-id="quick-places"></button>
+            </div>
+            <div class="deal-quick-label">Nội dung</div>
+            <div class="deal-quick-seg" data-deal-id="quick-style" role="group" aria-label="Kiểu nội dung AI viết"><button type="button" class="deal-quick-opt" data-quick-style="short" aria-pressed="false" title="Vài dòng, vào thẳng ý chính">Ngắn gọn</button><button type="button" class="deal-quick-opt" data-quick-style="detailed" aria-pressed="false" title="Nêu lợi ích, kêu gọi mua hàng">Chi tiết</button><button type="button" class="deal-quick-opt" data-quick-style="custom" aria-pressed="false" title="Theo Giọng văn AI trong Cài đặt">Tùy chỉnh</button></div>
+            <div class="deal-quick-label">Giá trong bài</div>
+            <div class="deal-quick-seg" data-deal-id="quick-price" role="group" aria-label="Giá trong bài đăng nhanh"><button type="button" class="deal-quick-opt" data-quick-price="" aria-pressed="false" title="Bài chỉ có nội dung">Không kèm</button><button type="button" class="deal-quick-opt" data-quick-price="exact" aria-pressed="false" title="Ví dụ: 4.150.000đ. Chỉ áp dụng cho link sản phẩm">Cụ thể</button><button type="button" class="deal-quick-opt" data-quick-price="masked" aria-pressed="false" title="Ví dụ: 4.xxx. Chỉ áp dụng cho link sản phẩm">Giá xx</button></div>
+            <button type="button" class="deal-quick-go" data-deal-id="quick-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-go-label">Đăng nhanh</span></button>
+          </div>
+          <div id="deal-account-pop" data-deal-id="account-pop" hidden>
+            <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Đăng bằng tài khoản</b><button type="button" class="deal-quick-done" data-quick-back>Xong</button></div>
             <div class="deal-pop-list" data-deal-id="account-list" role="listbox" aria-label="Tài khoản"></div>
             <div class="deal-pop-note" data-deal-id="account-note" hidden>Đổi tài khoản sẽ xoá nơi đăng đã chọn</div>
           </div>
-          <div class="deal-pop deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
-            <button type="button" class="deal-pop-account" data-deal-id="switch-account"></button>
+          <div class="deal-pop-add" id="deal-add-pop" data-deal-id="add-pop" hidden>
+            <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Nơi đăng</b><button type="button" class="deal-quick-done" data-quick-back>Xong</button></div>
             <label class="deal-pop-search" data-deal-id="add-search-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-deal-id="add-search" placeholder="Tìm nhóm, trang…" aria-label="Tìm nơi đăng" autocomplete="off"></label>
             <div class="deal-pop-tabs" data-deal-id="add-tabs" role="group" aria-label="Nền tảng"></div>
             <div class="deal-pop-list" data-deal-id="add-list" role="listbox" aria-label="Nơi đăng" aria-multiselectable="true"></div>
             <div class="deal-pop-foot"><span data-deal-id="add-count" aria-live="polite"></span><button type="button" class="deal-pop-clear" data-deal-id="add-clear" hidden>Bỏ chọn hết</button></div>
           </div>
         </div>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-price is-set" data-deal-id="quick-style-chip" aria-haspopup="menu" aria-expanded="false" aria-controls="deal-quick-style-pop"><span data-deal-id="quick-style-label">Nội dung: Ngắn gọn</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="deal-pop deal-pop-price" id="deal-quick-style-pop" data-deal-id="quick-style-pop" role="menu" aria-label="Kiểu nội dung AI viết" hidden>
-            <button type="button" class="deal-pop-item" data-quick-style="short" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Ngắn gọn</b><small>Vài dòng, vào thẳng ý chính</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-style="detailed" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Chi tiết</b><small>Nêu lợi ích, kêu gọi mua hàng</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-style="custom" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Tùy chỉnh</b><small>Theo Giọng văn AI trong Cài đặt</small></span></button>
-            <div class="deal-pop-note">Dùng cho Đăng nhanh và khi bấm Viết bài.</div>
-          </div>
-        </div>
-        <div class="deal-chip-anchor">
-          <button type="button" class="deal-chip deal-chip-price" data-deal-id="quick-price-chip" aria-haspopup="menu" aria-expanded="false" aria-controls="deal-quick-price-pop"><span data-deal-id="quick-price-label">Giá: không kèm</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="deal-pop deal-pop-price" id="deal-quick-price-pop" data-deal-id="quick-price-pop" role="menu" aria-label="Giá trong bài đăng nhanh" hidden>
-            <button type="button" class="deal-pop-item" data-quick-price="" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Không kèm giá</b><small>Bài chỉ có nội dung</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-price="exact" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Giá cụ thể</b><small>Ví dụ: 4.150.000đ</small></span></button>
-            <button type="button" class="deal-pop-item" data-quick-price="masked" role="menuitemradio" aria-checked="false"><span class="deal-pop-radio" aria-hidden="true"></span><span><b>Giá xx</b><small>Ví dụ: 4.xxx</small></span></button>
-            <div class="deal-pop-note">Giá sale × tỷ giá theo website. Chỉ áp dụng cho link sản phẩm.</div>
-          </div>
-        </div>
+      </div>
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go" hidden>Lấy danh sách</button>
@@ -4873,7 +4867,7 @@
   </div>
   <div class="deal-empty" data-deal-panel="auto">
     <p class="deal-empty-title">Chưa có deal nào</p>
-    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc bấm <strong>Đăng nhanh</strong> để tự lấy ảnh, viết caption và đăng luôn tới nơi đã chọn ở dòng <strong>⚡ Đăng nhanh tới</strong> (1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
+    <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc bấm <strong>Đăng nhanh</strong> để tự lấy ảnh, viết caption và đăng luôn (đổi nơi đăng bằng mũi tên cạnh nút; 1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
     <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp. <span class="category-help">Dùng trình duyệt và proxy trong Cài đặt.</span></p></header>

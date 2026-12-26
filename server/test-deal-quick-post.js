@@ -82,8 +82,9 @@ async function fixture(options = {}) {
   get('url').value = options.url || 'https://shop.example/product';
   get('post-profile').value = 'chosen';
   get('post-profile').dispatchEvent(new w.Event('change'));
-  // Chọn nơi đăng qua dòng thẻ "⚡ Đăng nhanh tới": "Chọn nơi đăng" → bấm từng mục.
-  get('account-chip').click();
+  // Chọn nơi đăng qua bảng cài đặt Đăng nhanh: mũi tên → Nơi đăng → bấm từng mục.
+  get('quick-toggle').click();
+  get('quick-places').click();
   const count = get('add-list').querySelectorAll('[data-channel]').length;
   for (let i = 0; i < (options.allTargets ? count : 1); i++) {
     get('add-list').querySelector('[data-channel]:not(.is-on)').click();
@@ -259,6 +260,7 @@ test('khung chọn nơi đăng: chia tab, giữ vị trí khi chọn, nhóm lẻ
 
   useProfile('a');
   get('account-chip').click();
+  get('quick-places').click();
   assert.equal(get('add-search-box').hidden, true);
   assert.deepEqual(labels(), ['Profile', 'Test', 'Zalo 0', 'insta']);
   channel('zalo:z0').click();
@@ -295,7 +297,9 @@ test('khung chọn nơi đăng: chia tab, giữ vị trí khi chọn, nhóm lẻ
   assert.equal(get('add-search').value, '');
   assert.deepEqual(labels(), ['insta']);
 
-  get('switch-account').click();
+  get('add-pop').querySelector('[data-quick-back]').click();
+  assert.equal(get('quick-main').hidden, false);
+  get('quick-account').click();
   assert.deepEqual([get('add-pop').hidden, get('account-pop').hidden], [true, false]);
   get('account-list').querySelector('[data-profile=fb]').click();
   assert.deepEqual([get('add-pop').hidden, get('account-pop').hidden], [false, true], 'đổi tài khoản xong quay lại chọn nơi đăng');
@@ -312,13 +316,13 @@ test('kiểu giá Đăng nhanh: mặc định không kèm, chọn xong được 
     await tick();
     return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
   };
-  assert.equal(get('quick-price-label').textContent, 'Giá: không kèm');
+  assert.equal(get('quick-price-label').textContent, 'Không kèm giá');
   assert.equal((await start()).priceMode, undefined);
-  get('quick-price-chip').click();
-  assert.deepEqual([get('quick-price-pop').hidden, get('add-pop').hidden], [false, true]);
-  get('quick-price-pop').querySelector('[data-quick-price=masked]').click();
-  assert.equal(get('quick-price-pop').hidden, true);
-  assert.equal(get('quick-price-label').textContent, 'Giá: kiểu xx');
+  get('quick-toggle').click();
+  assert.deepEqual([get('quick-pop').hidden, get('quick-main').hidden, get('add-pop').hidden], [false, false, true]);
+  get('quick-price').querySelector('[data-quick-price=masked]').click();
+  assert.equal(get('quick-pop').hidden, false, 'đổi xong bảng vẫn mở để chỉnh tiếp');
+  assert.equal(get('quick-price-label').textContent, 'Giá xx');
   assert.equal((await start()).priceMode, 'masked');
   assert.equal(w.localStorage.getItem('xeko-deal-quick-price'), 'masked');
   dom.window.close();
@@ -331,17 +335,36 @@ test('kiểu nội dung Đăng nhanh: mặc định ngắn gọn, chọn xong đ
     await tick();
     return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
   };
-  assert.equal(get('quick-style-label').textContent, 'Nội dung: Ngắn gọn');
+  assert.equal(get('quick-style-label').textContent, 'Ngắn gọn');
   assert.equal((await start()).style, 'short');
-  get('quick-price-chip').click();
-  get('quick-style-chip').click();
-  assert.deepEqual([get('quick-style-pop').hidden, get('quick-price-pop').hidden], [false, true]);
-  get('quick-style-pop').querySelector('[data-quick-style=detailed]').click();
-  assert.equal(get('quick-style-pop').hidden, true);
-  assert.equal(get('quick-style-label').textContent, 'Nội dung: Chi tiết');
+  get('quick-toggle').click();
+  get('quick-style').querySelector('[data-quick-style=detailed]').click();
+  assert.equal(get('quick-style-label').textContent, 'Chi tiết');
   assert.equal((await start()).style, 'detailed');
   assert.equal(w.localStorage.getItem('xeko-deal-quick-style'), 'detailed');
   assert.equal(get('ai-styles').querySelector('.active').dataset.style, 'detailed');
   assert.equal(w.dealDefaultStyle(), 'detailed');
+  dom.window.close();
+});
+
+test('bảng Đăng nhanh: nút trong bảng đăng luôn, bấm ra ngoài thì đóng, Esc lùi từng bước', async () => {
+  const { dom, w, calls, get } = await fixture();
+  const starts = () => calls.filter(c => c.url.endsWith('/api/quick-post-start')).length;
+  assert.equal(get('quick-go-label').textContent, 'Đăng nhanh lên 1 nơi');
+  w.document.body.click();
+  assert.equal(get('quick-pop').hidden, true);
+  get('quick-toggle').click();
+  assert.equal(starts(), 0, 'mở bảng thì chưa đăng');
+  get('quick-places').click();
+  const esc = () => get('dest').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+  esc();
+  assert.deepEqual([get('quick-pop').hidden, get('quick-main').hidden], [false, false]);
+  esc();
+  assert.equal(get('quick-pop').hidden, true);
+  get('quick-toggle').click();
+  get('quick-go').click();
+  await tick();
+  assert.equal(starts(), 1);
+  assert.equal(get('quick-pop').hidden, true);
   dom.window.close();
 });
