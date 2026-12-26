@@ -788,9 +788,16 @@
 .deal-workspace .ai-inline-box textarea, .deal-workspace .ai-inline-box textarea:focus { display:block; width:100%; margin:0; padding:12px 14px; border:0; border-radius:0; outline:none; box-shadow:none; background:transparent; box-sizing:border-box; font-size:14px; line-height:1.55; resize:vertical; }
 .deal-workspace .ai-inline-input { position:relative; }
 .deal-workspace .ai-inline-bar:not([hidden]) ~ .ai-inline-input, .deal-workspace .ai-inline-bar:not([hidden]) + textarea { margin-top:10px; border-top:1px solid var(--deal-line); }
-.deal-workspace .ai-inline-input .ai-badge-btn { top:8px; transform:none; }
+.deal-workspace .ai-inline-input .ai-badge-btn { top:8px; margin:0; transform:none; }
 .deal-workspace .ai-inline-input .ai-badge-btn:hover { transform:scale(1.04); }
 .deal-workspace [data-deal-id=ai-panel]:not([hidden]) ~ .ai-inline-input .ai-badge-btn { display:none !important; }
+/* Nút emoji ở góc phải trên ô nội dung; thanh AI đóng thì né sang trái nút AI. */
+.deal-workspace .ai-inline-input:has(.deal-emoji-btn) textarea { padding-right:56px; }
+.deal-workspace .deal-emoji-btn { position:absolute; top:8px; right:18px; z-index:2; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; min-height:0; margin:0; padding:0; border:0; border-radius:8px; background:var(--deal-bg); color:var(--deal-muted); cursor:pointer; box-shadow:none; transition:background-color .15s, color .15s; }
+.deal-workspace .deal-emoji-btn:hover, .deal-workspace .deal-emoji-btn.active { background:var(--deal-soft); color:var(--xk-primary, #2563EB); }
+.deal-workspace .deal-emoji-btn:focus-visible { outline:2px solid var(--xk-primary, #2563EB); outline-offset:1px; }
+.deal-workspace [data-deal-id=ai-panel][hidden] ~ .ai-inline-input:not(:has(.ai-badge-btn[style*="none"])) .deal-emoji-btn { top:12px; right:84px; }
+.deal-workspace [data-deal-id=ai-panel][hidden] ~ .ai-inline-input:not(:has(.ai-badge-btn[style*="none"])):has(.deal-emoji-btn) textarea { padding-right:124px; }
 .deal-workspace .ai-inline-bar .ai-inline-close { width:32px; padding:0; }
 .deal-workspace .ai-inline-box textarea.is-loading { background:linear-gradient(90deg, transparent 0%, rgba(37,99,235,.06) 50%, transparent 100%); background-size:200% 100%; animation:dealAiShimmer 1.3s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce) { .deal-workspace .ai-inline-box textarea.is-loading { animation:none; } }
