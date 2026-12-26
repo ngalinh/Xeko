@@ -147,7 +147,7 @@ test('once the watched job reports success, the browser claims it and posts the 
   assert.equal(posts[0].body.get('profileDisplayName'), 'Chosen');
   assert.equal(posts[0].body.get('website'), job.url);
   assert.equal(posts[0].body.getAll('images').length, 1);
-  assert.match(get('status').textContent, /đang xử lý/);
+  assert.match(get('quick-jobs').textContent, /✓Đã gửi lên Profile/);
   dom.window.close();
 });
 
@@ -165,7 +165,7 @@ test('reports both failures when neither the saved copy nor the original source 
   const { dom, get } = await fixture({ job: successJob(), imageFetchFails: true, sourceFetchAlsoFails: true });
   dom.window.document.querySelector('[data-deal-tab="history"]').click();
   await tick(); await tick();
-  assert.match(get('status').textContent, /Không tải lại được ảnh đã lưu.*cũng không tải lại được từ nguồn gốc/);
+  assert.match(get('quick-jobs').textContent, /Không đăng được.*Không tải lại được ảnh đã lưu.*cũng không tải lại được từ nguồn gốc/);
   dom.window.close();
 });
 
@@ -176,6 +176,7 @@ test('a job the browser lost the claim race for (already posting elsewhere) is n
   await new Promise(resolve => setTimeout(resolve, 1700));
   assert.ok(calls.some(c => c.url.endsWith('/api/quick-post-jobs/job-1/claim')));
   assert.equal(calls.filter(c => c.url.endsWith('/api/post')).length, 0);
+  assert.equal(get('quick-jobs').children.length, 0, 'nơi khác đã nhận đăng thì bỏ dòng tiến trình');
   dom.window.close();
 });
 
@@ -366,5 +367,27 @@ test('bảng Đăng nhanh: nút trong bảng đăng luôn, bấm ra ngoài thì 
   await tick();
   assert.equal(starts(), 1);
   assert.equal(get('quick-pop').hidden, true);
+  dom.window.close();
+});
+
+test('dòng tiến trình Đăng nhanh: hiện ngay khi bấm, cập nhật bước, báo lỗi quét và ẩn được', async () => {
+  const pollResult = successJob({ status: 'running', stage: 'tải ảnh 2/5', url: 'https://www.macys.com/shop/product/versace-3-piece-set?ID=1' });
+  const { dom, get } = await fixture({ pollResult });
+  const jobs = get('quick-jobs');
+  get('quick-post').click();
+  await tick();
+  assert.equal(jobs.children.length, 1);
+  assert.match(jobs.textContent, /Đang đăng nhanh/);
+  assert.equal(get('status').textContent, '');
+  await new Promise(resolve => setTimeout(resolve, 1700));
+  assert.match(jobs.textContent, /Đang tải ảnh 2\/5versace 3 piece set/);
+  jobs.querySelector('.deal-quick-job-close').click();
+  assert.equal(jobs.children[0].hidden, true);
+  Object.assign(pollResult, { status: 'error', error: 'Trang chặn truy cập' });
+  await new Promise(resolve => setTimeout(resolve, 3100));
+  assert.equal(jobs.children[0].hidden, false, 'có lỗi thì hiện lại dù đã ẩn');
+  assert.match(jobs.textContent, /Không đăng được.*Trang chặn truy cập/);
+  jobs.querySelector('.deal-quick-job-more').click();
+  assert.equal(dom.window.document.querySelector('[data-deal-tab="history"]').getAttribute('aria-current'), 'page');
   dom.window.close();
 });

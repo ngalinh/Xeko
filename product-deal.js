@@ -38,7 +38,7 @@ function quickPostTargets(profile, selected) {
 // "Đăng nhanh" giờ chỉ XIN server mở job quét/tải ảnh/viết caption chạy nền
 // (sống qua reload/đóng tab), rồi rảnh tay ngay — không khoá form, cho dán
 // link khác và bấm tiếp trong lúc job cũ còn chạy. Xem thêm quick_post_jobs
-// ở server và tab "Đang chạy" bên dưới.
+// ở server và tab "Hoạt động lấy deal".
 let _quickPostStarting = false;
 if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
   if (_quickPostStarting) return;
@@ -71,7 +71,7 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     });
     const data = await res.json();
     if (!res.ok || !data.jobId) throw new Error(data.error || 'Không tạo được job đăng nhanh.');
-    setStatus('Đã bắt đầu đăng nhanh — xem tiến trình ở tab "Đang chạy". Bạn có thể dán link khác và bấm tiếp ngay.');
+    showQuickJob({ id: data.jobId, url: website }, 'running', 'Đang đăng nhanh');
     watchQuickPostJob(data.jobId);
   } catch (error) {
     setError('Lỗi khi bắt đầu đăng nhanh: ' + error.message);
@@ -80,6 +80,51 @@ if (quickPostBtn) quickPostBtn.addEventListener('click', async () => {
     quickPostBtn.disabled = false;
   }
 });
+
+// Dòng tiến trình dưới ô link, mỗi lượt Đăng nhanh 1 dòng: đang chạy → đã gửi
+// (tự ẩn) hoặc lỗi (giữ tới khi bấm ×). Bấm "Chi tiết" để sang tab Hoạt động.
+const QUICK_JOB_DONE_MS = 20000;
+function quickJobName(url) {
+  try {
+    const slug = decodeURIComponent(new URL(url).pathname).split('/').filter(part => /[a-z]{3}.*-/i.test(part)).pop();
+    return slug ? slug.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ') : new URL(url).hostname.replace(/^www\./, '');
+  } catch { return ''; }
+}
+function showQuickJob(job, tone, text, detail = '') {
+  const list = $('quick-jobs');
+  if (!list) { setStatus([text, detail].filter(Boolean).join(' · ')); return; } // get-deal-test.html
+  let row = [...list.children].find(el => el.dataset.job === String(job.id));
+  if (!row) {
+    row = document.createElement('div');
+    row.dataset.job = job.id;
+    row.innerHTML = '<span class="deal-quick-job-icon" aria-hidden="true"></span><b></b><span class="deal-quick-job-detail"></span>'
+      + '<button type="button" class="deal-quick-job-more">Chi tiết</button><button type="button" class="deal-quick-job-close" aria-label="Ẩn dòng này" title="Ẩn">×</button>';
+    row.querySelector('.deal-quick-job-more').addEventListener('click', () => document.querySelector('[data-deal-tab="history"]')?.click());
+    row.querySelector('.deal-quick-job-close').addEventListener('click', () => { row.hidden = true; });
+    list.append(row);
+  }
+  if (row.dataset.tone !== tone) row.hidden = false; // đã ẩn lúc đang chạy thì vẫn báo khi có kết quả
+  row.dataset.tone = tone;
+  row.className = 'deal-quick-job deal-quick-job--' + tone;
+  row.querySelector('.deal-quick-job-icon').textContent = { done: '✓', error: '!' }[tone] || '';
+  const set = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+  set(row.querySelector('b'), text);
+  const name = quickJobName(job.url);
+  set(row.querySelector('.deal-quick-job-detail'), detail || name);
+  row.title = [name, detail].filter(Boolean).join('\n');
+  if (tone === 'done') setTimeout(() => row.remove(), QUICK_JOB_DONE_MS);
+}
+function hideQuickJob(id) {
+  [...($('quick-jobs')?.children || [])].find(el => el.dataset.job === String(id))?.remove();
+}
+const QUICK_JOB_STEPS = [[/tải ảnh\s*(.*)/i, 'Đang tải ảnh'], [/caption/i, 'AI đang viết bài'], [/giá/i, 'Đang tính giá'], [/lưu ảnh/i, 'Đang lưu ảnh']];
+function quickJobStep(stage) {
+  for (const [pattern, label] of QUICK_JOB_STEPS) {
+    const match = String(stage || '').match(pattern);
+    if (match) return label + (match[1] ? ' ' + match[1] : '');
+  }
+  return 'Đang mở trang sản phẩm';
+}
 
 // Theo dõi đúng 1 job vừa bấm, trong lúc tab này còn mở — xong là tự đăng
 // NGAY (giữ đúng trải nghiệm "không cần duyệt" như luồng cũ). Nếu tab bị
@@ -94,10 +139,12 @@ async function watchQuickPostJob(jobId) {
       if (!res.ok) continue;
       job = await res.json();
     } catch { continue; }
-    if (job.status === 'running') continue;
-    if (job.status === 'success') await claimAndPost(job);
+    if (job.status === 'running') { showQuickJob(job, 'running', quickJobStep(job.stage)); continue; }
+    if (job.status === 'success') { if (await claimAndPost(job) === undefined) hideQuickJob(jobId); } // nơi khác đã nhận đăng
+    else if (job.status === 'error') showQuickJob(job, 'error', 'Không đăng được', job.error || 'Chưa có chi tiết lỗi.');
     return;
   }
+  showQuickJob({ id: jobId }, 'error', 'Chạy quá lâu, chưa có kết quả', 'Xem ở tab Hoạt động lấy deal.');
 }
 
 // Giành quyền đăng job này — NGUYÊN TỬ ở server, chỉ 1 nơi thắng (tab vừa
@@ -108,21 +155,28 @@ async function claimAndPost(job) {
   try {
     const res = await fetch(BASE_URL + '/api/quick-post-jobs/' + job.id + '/claim', { method: 'POST' });
     const data = await res.json();
-    if (!data.ok) return null;
+    if (!data.ok) return undefined;
     claimed = data.job;
-  } catch { return null; }
+  } catch (error) {
+    showQuickJob(job, 'error', 'Chưa gửi được bài', error.message);
+    return null;
+  }
   // Báo lại cho server biết kết quả đăng (dù thành công hay lỗi) để job
   // không bị kẹt mãi ở "posting" — xem /api/quick-post-jobs/:id/finish.
   const finish = outcome => fetch(BASE_URL + '/api/quick-post-jobs/' + job.id + '/finish', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(outcome),
   }).catch(() => {});
   try {
+    showQuickJob(claimed, 'running', 'Đang gửi bài');
     const results = await postQuickPostResult(claimed);
-    setStatus(results.join(' • ') + ' Theo dõi kết quả tại Dashboard / Kho content.');
+    // Có nơi chưa được server xác nhận thì báo nguyên văn, không ghi là đã gửi.
+    if (results.length === claimed.targets.list.length && !results.some(line => line.includes('chưa xác nhận'))) {
+      showQuickJob(claimed, 'done', 'Đã gửi lên ' + claimed.targets.list.map(t => t.label).join(', '));
+    } else showQuickJob(claimed, 'error', 'Cần kiểm tra lại', results.join(' • '));
     await finish({ ok: true, outcome: results });
     return results;
   } catch (error) {
-    setStatus('Lỗi khi đăng job vừa quét xong: ' + error.message);
+    showQuickJob(claimed, 'error', 'Không đăng được', error.message);
     await finish({ ok: false, error: error.message });
     return null;
   } finally {
