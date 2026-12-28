@@ -22,6 +22,7 @@ async function run(browser, name, viewport) {
       return json({ success: true, processing: true, jobId: 'j' + posts.length });
     }
     if (url.pathname.startsWith('/api/job/')) return json({ status: 'done', result: { success: true } });
+    if (url.pathname.startsWith('/api/zalo/status')) return json({ status: 'done', success: true });
     if (url.pathname === '/api/me') return json({ success: true, email: 'a@b.c', isXekoAdmin: true });
     if (url.pathname === '/api/accounts') return json({ facebook: [{ key: 'lt', name: 'Linh Thảo US' }, { key: 'p2', name: 'Profile 2' }], instagram: [{ key: 'ig1', name: 'tram10230129' }] });
     if (url.pathname === '/api/channels') return json({ fbGroups: [{ key: 'g1', id: '1', name: 'G1', category: 'Test' }, { key: 'g2', id: '2', name: 'G2', category: 'Test' }], fbPages: [], zaloGroups: [{ key: 'z1', name: 'Test đăng bài' }], profileChannels: { lt } });
