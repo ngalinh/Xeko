@@ -19,7 +19,7 @@ async function run({ mode = 'now', personal = true, groups = ['101', '102'], fai
     broadcastTabPostStart: noop, broadcastTabPostEnd: noop,
     addBot: noop, disablePrevButtons: noop, removeTyping: noop,
     pushPendingJob: noop, removePendingJob: noop, _setPendingJobThumbs: noop,
-    _updateDashRowDone: () => false, postSentClosing: () => '', xekoIcon: () => '', destChips: () => '', CONTENT_TAB_LINK: '',
+    _updateDashRowDone: () => false, pickEncouragement: () => '', xekoIcon: () => '', destChips: () => '', CONTENT_TAB_LINK: '',
     getFbGroupDisplayName: id => id, botSystemError: (_label, e) => { errors.push(e); return e.message; },
     isProxyTimeout: () => false,
     appendImages: async (fd, files) => { for (const file of files) fd.append('images', file); },

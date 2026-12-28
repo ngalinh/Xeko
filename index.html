@@ -3774,12 +3774,8 @@
     #pageDangBai .channel-item { position: relative; }
     #pageDangBai .channel-item input[type="checkbox"] { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
     #pageDangBai .channel-item:focus-within:has(input:focus-visible) { outline: 2px solid var(--post-accent); outline-offset: 2px; }
-    /* Đã xác nhận → thu gọn, chỉ còn các kênh đã chọn */
-    #pageDangBai .channel-panel.locked .channel-item:not(:has(input:checked)),
-    #pageDangBai .channel-panel.locked .chan-sec:not(:has(.channel-item input:checked)),
-    #pageDangBai .channel-panel.locked .custom-group-input,
-    #pageDangBai .channel-panel.locked .msg-buttons,
-    #pageDangBai .channel-panel.locked:not(:has(.channel-item input:checked)) { display: none !important; }
+    /* Đã xác nhận → ẩn, bong bóng trả lời bên dưới đã ghi các kênh được chọn */
+    #pageDangBai .channel-panel.locked { display: none; }
 
     /* Khung soạn bài */
     .post-composer { box-sizing: border-box; width: calc(100% - 32px); max-width: var(--post-col); margin: 0 auto 14px; flex-shrink: 0; background: var(--post-card); border: 1px solid var(--post-line); border-radius: 18px; box-shadow: 0 6px 24px rgba(20,40,80,0.08); overflow: hidden; }
@@ -6872,43 +6868,13 @@
       'Xeko đăng xong, một bài là khởi đầu tốt — thêm bài nữa đi 👑',
       'Xeko chờ bài tiếp nè, cứ thả vào đây khi nào sẵn nha ✨',
     ];
-    // Variants for batches that posted to multiple targets in one go —
-    // tránh câu "1 bài / một bài" khi thực tế đăng nhiều nơi.
-    const MULTI_ENCOURAGEMENTS = [
-      n => `Xeko vừa đăng xong ${n} bài liền tay rồi nè 🔥 Có bài tiếp không?`,
-      n => `Xeko đẩy ${n} bài lên rồi, page hôm nay nóng rồi đó 🌶️`,
-      n => `Xeko combo ${n} bài cùng lúc luôn, sẵn sàng nhận tiếp nha ⚡`,
-      n => `Xeko xong ${n} bài trong 1 lượt, tay còn ấm — bài tiếp đâu? ✨`,
-      n => `Xeko quẩy ${n} bài liên hoàn rồi nè, sẵn sàng chờ bài kế 🎯`,
-    ];
-
-    const ZERO_ENCOURAGEMENTS = [
-      'Xeko thử rồi mà hỏng hết, bạn check lại profile/kết nối rồi thử lại nha 😅',
-      'Xeko fail lần này rồi, bạn xem lại setup rồi đăng lại giúp nha 🙈',
-      'Xeko không đăng được bài nào, bạn kiểm tra kết nối rồi thử lại nha 🙏',
-    ];
-
-    function pickEncouragement(n = 1) {
-      if (n === 0) {
-        return ZERO_ENCOURAGEMENTS[Math.floor(Math.random() * ZERO_ENCOURAGEMENTS.length)];
-      }
-      if (n > 1) {
-        const t = MULTI_ENCOURAGEMENTS[Math.floor(Math.random() * MULTI_ENCOURAGEMENTS.length)];
-        return t(n);
-      }
+    function pickEncouragement() {
       return ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
     }
 
-    // Câu chốt THỐNG NHẤT cho mọi kiểu đăng (đăng ngay / nhiều kênh / Zalo):
-    // sau khi gửi bài xong, không kết luận thành/bại ở chat nữa mà hướng người
-    // dùng theo dõi Dashboard để xem kết quả thật — vẫn giữ câu khích lệ đăng
-    // thêm bài. (Dashboard mới là nguồn sự thật vì server đăng nền.)
+    // Chat không kết luận thành/bại (server đăng nền, Kho content là nguồn sự thật);
+    // bong bóng "Đã nhận bài" gắn sẵn link này để xem kết quả.
     const CONTENT_TAB_LINK = '<button type="button" class="chat-link-btn" onclick="switchPage(\'content\')">Xem kết quả ở Kho content →</button>';
-    function postSentClosing(n = 1) {
-      // n = số bài đã gửi đi — chỉ dùng để chọn câu khích lệ số nhiều cho tự
-      // nhiên; luôn ≥1 để không rơi vào câu "fail" (kết quả để Dashboard chốt).
-      return `${pickEncouragement(Math.max(1, n))}\n${CONTENT_TAB_LINK}`;
-    }
 
     async function parseJson(res) {
       const text = await res.text();
@@ -7177,12 +7143,7 @@
       // user vẫn tick/đổi được chip & toggle (disablePrevButtons chỉ tắt nút msg-btn).
       document.querySelectorAll('#chatArea .channel-panel:not(.locked)').forEach(panel => {
         panel.classList.add('locked');
-        // Ghi trạng thái tick ra attribute: panel khoá chỉ hiện kênh đã chọn, và lịch sử
-        // chat lưu bằng innerHTML nên property `checked` sẽ mất sau khi tải lại trang.
-        panel.querySelectorAll('input').forEach(inp => {
-          inp.disabled = true;
-          if (inp.type === 'checkbox') inp.toggleAttribute('checked', inp.checked);
-        });
+        panel.querySelectorAll('input').forEach(inp => { inp.disabled = true; });
       });
     }
 
@@ -7343,7 +7304,15 @@
           return;
         }
 
-        // 2+ profiles: giữ flow cũ, để user tự chọn
+        // Lần trước đã đăng từ profile nào thì mở lại đúng profile đó (đổi ở nút Đổi Profile).
+        const lastKey = loadLastChannels().last;
+        const lastProfile = profiles.find(p => p.key === lastKey);
+        if (lastProfile) {
+          autoSelectProfile(lastProfile);
+          return;
+        }
+
+        // 2+ profiles, chưa đăng lần nào: để user tự chọn
         addBot(
           pickWelcome(),
           [
@@ -7368,15 +7337,7 @@
         currentProfile = profile.key;
         currentProfileName = _profileDisplayNames[profile.key] || profile.name || data.name || profile.key;
         updateHeaderProfile(currentProfileName);
-        step = 'mode';
-        updateLinkBarVisibility();
-        addBot(
-          `<strong>${currentProfileName}</strong> sẵn sàng rồi! Đăng kiểu nào?`,
-          [
-            { label: `${xekoIcon('send')} Đăng ngay`, handler: () => selectMode('now') },
-            { label: `${xekoIcon('clock')} Lên lịch`, handler: () => selectMode('schedule') },
-          ]
-        );
+        await startWithProfile();
       } catch (e) {
         addBot(botSystemError('đặt profile', e));
       }
@@ -7425,16 +7386,7 @@
         currentProfile = name;
         currentProfileName = _profileDisplayNames[name] || data.name || name;
         updateHeaderProfile(currentProfileName);
-        // STEP 3: Chon che do
-        addBot(
-          `<strong>${currentProfileName}</strong> sẵn sàng rồi! Đăng kiểu nào?`,
-          [
-            { label: `${xekoIcon('send')} Đăng ngay`, handler: () => selectMode('now') },
-            { label: `${xekoIcon('clock')} Lên lịch`, handler: () => selectMode('schedule') },
-          ]
-        );
-        step = 'mode';
-        updateLinkBarVisibility();
+        return startWithProfile();
       })
       .catch(e => addBot(botSystemError('đặt profile', e)));
     }
@@ -7844,11 +7796,16 @@
         }
       });
 
-      // Store selection for posting
-      window._channelSelection = selected;
-
       disablePrevButtons();
       addUser(destChips(getChannelLabels(selected)));
+      applyChannelSelection(selected);
+      rememberChannels(currentProfile, selected[currentProfile]);
+      proceedToCompose();
+    }
+
+    // Đặt kênh sẽ đăng + các biến target mà luồng gửi bài/lên lịch đang đọc.
+    function applyChannelSelection(selected) {
+      window._channelSelection = selected;
 
       // Determine which profiles need posting
       const profilesToPost = [];
@@ -7897,9 +7854,88 @@
       }
 
       currentTarget = target;
+    }
 
-      // Sau khi chọn kênh → vào thẳng bước soạn nội dung (link nhập ở ô 🔗 phía trên).
-      proceedToCompose();
+    // ===== Nhớ kênh lần trước (theo từng profile, trên trình duyệt này) =====
+    const LAST_CHANNELS_KEY = 'xeko_last_channels_v1'; // { last: profileKey, profiles: { [profileKey]: selection } }
+
+    function loadLastChannels() {
+      try {
+        const d = JSON.parse(localStorage.getItem(LAST_CHANNELS_KEY));
+        if (d && d.profiles) return d;
+      } catch {}
+      return { last: null, profiles: {} };
+    }
+
+    function rememberChannels(profileKey, sel) {
+      const d = loadLastChannels();
+      d.last = profileKey;
+      d.profiles[profileKey] = sel;
+      try { localStorage.setItem(LAST_CHANNELS_KEY, JSON.stringify(d)); } catch {}
+    }
+
+    // Đối chiếu kênh đã nhớ với cấu hình hiện tại: kênh bị gỡ khỏi profile thì bỏ ra.
+    function pruneChannels(profileKey, sel) {
+      const p = buildTargetChannels(profileKey, profileKey);
+      const fbKeys = new Set(p.fb.map(c => c.id));
+      let dropped = false;
+      const keep = (list, ok) => (list || []).filter(c => ok(c) || !(dropped = true));
+      const fb = keep(sel.fb, c => c.id === 'custom' || c.id === 'cat' || fbKeys.has(c.id)).map(c => {
+        if (c.id !== 'cat') return c;
+        const groupKeys = (c.groupKeys || []).filter(k => fbKeys.has(k));
+        if (groupKeys.length !== (c.groupKeys || []).length) dropped = true;
+        return { ...c, groupKeys };
+      }).filter(c => c.id !== 'cat' || c.groupKeys.length);
+      const clean = {
+        fb,
+        fbPages: keep(sel.fbPages, c => p.fbPages.some(x => x.key === c.key)),
+        zalo: keep(sel.zalo, c => p.zaloAccount && p.zalo.some(x => x.id === c.id)),
+        zaloAccount: p.zaloAccount,
+        instagram: keep(sel.instagram, c => p.instagram.some(x => x.key === c.id)),
+      };
+      return { clean, dropped };
+    }
+
+    // Profile vừa chọn xong: có kênh lần trước thì mời dùng lại (phải bấm xác nhận mới
+    // gửi được bài), chưa có thì hỏi kiểu đăng như bình thường.
+    async function startWithProfile() {
+      const profile = currentProfile;
+      const saved = loadLastChannels().profiles[profile];
+      if (saved) {
+        await Promise.all([loadChannels(), loadIgAccounts()]);
+        if (currentProfile !== profile) return;
+        const { clean, dropped } = pruneChannels(profile, saved);
+        const labels = getChannelLabels({ [profile]: clean });
+        if (labels.length) {
+          postMode = 'now';
+          applyChannelSelection({ [profile]: clean });
+          step = 'confirm';
+          updateLinkBarVisibility();
+          const useLast = (mode, label) => {
+            disablePrevButtons();
+            postMode = mode;
+            addUser(label);
+            proceedToCompose();
+          };
+          const buttons = [
+            { label: `${xekoIcon('check')} Đúng kênh này`, handler: () => useLast('now', 'Đúng kênh này'), primary: true },
+            { label: `${xekoIcon('clock')} Lên lịch`, handler: () => useLast('schedule', 'Lên lịch vào các kênh này') },
+            { label: `${xekoIcon('pin')} Đổi kênh`, handler: () => showTargetSelect({ keepSelection: true }) },
+          ];
+          addBot(`<strong>${escapeHtml(currentProfileName)}</strong> sẵn sàng! Vẫn đăng lên như lần trước nha?${destChips(labels)}`
+            + (dropped ? '<span class="sent-note">Vài kênh lần trước không còn trong profile này nên Xeko đã bỏ ra.</span>' : ''), buttons);
+          return;
+        }
+      }
+      step = 'mode';
+      updateLinkBarVisibility();
+      addBot(
+        `<strong>${escapeHtml(currentProfileName)}</strong> sẵn sàng rồi! Đăng kiểu nào?`,
+        [
+          { label: `${xekoIcon('send')} Đăng ngay`, handler: () => selectMode('now') },
+          { label: `${xekoIcon('clock')} Lên lịch`, handler: () => selectMode('schedule') },
+        ]
+      );
     }
 
     function showModeSelect() {
@@ -8624,6 +8660,7 @@
 
       document.getElementById('msgInput').placeholder = composing ? 'Nhập nội dung bài viết...'
         : step === 'schedule-time' ? 'Chọn giờ đăng ở khung chat phía trên'
+        : step === 'confirm' ? 'Xác nhận kênh ở trên, rồi soạn bài ở đây'
         : 'Chọn kênh đăng trước, rồi soạn bài ở đây';
       document.getElementById('sendBtn').disabled = !composing;
       document.getElementById('sendBtnLabel').textContent = scheduling ? 'Chọn giờ' : 'Đăng bài';
@@ -9179,25 +9216,14 @@
           }
         }
 
-        // Hien nut tiep tuc — câu chốt theo số bài thật sự đăng được.
-        // Khoá nút của các lượt trước để không chồng nhiều cụm [Đăng bài tiếp]
-        // [Làm lại] active cùng lúc (gây rối + bấm nhầm lượt cũ).
-        disablePrevButtons();
-        // Thống nhất mọi kiểu đăng: gửi xong là hướng theo dõi Dashboard để xem
-        // kết quả thật (chat không kết luận success/fail nữa, tránh báo "fail"
-        // oan khi Dashboard báo "Done"), vẫn giữ câu khích lệ đăng thêm bài.
-        const _sentCount = successCount + unconfirmedCount;
-        addBot(postSentClosing(_sentCount), [
-          { label: `${xekoIcon('post')} Đăng bài tiếp`, handler: () => continueNextPost(), primary: true },
-          { label: `${xekoIcon('back')} Làm lại`, handler: () => showTargetSelect(), secondary: true },
-        ]);
+        // Khung soạn đã sẵn sàng cho bài kế, link kết quả đã có ở bong bóng "Đã nhận bài"
+        // → chỉ khích lệ, không kèm nút. KHÔNG khoá nút cũ ở đây: đoạn này chạy nền,
+        // user có thể đang chọn kênh cho bài tiếp theo. 1 lượt = 1 bài dù đăng nhiều nơi.
+        if (successCount + unconfirmedCount > 0) addBot(pickEncouragement());
       } catch (e) {
         removeTyping();
         if (isProxyTimeout(e)) {
-          addBot('⚠️ Mạng/proxy timeout — chưa xác nhận được bài đã đăng hay chưa. Bạn check Facebook + tab Kho content sau 1-2 phút, đừng bấm đăng lại liền vì có thể đã thành công rồi!', [
-            { label: `${xekoIcon('post')} Đăng bài tiếp`, handler: () => continueNextPost(), primary: true },
-            { label: `${xekoIcon('back')} Làm lại`, handler: () => showTargetSelect(), secondary: true },
-          ]);
+          addBot('⚠️ Mạng/proxy timeout — chưa xác nhận được bài đã đăng hay chưa. Bạn check Facebook + tab Kho content sau 1-2 phút, đừng bấm đăng lại liền vì có thể đã thành công rồi!');
         } else {
           addBot(botSystemError('đăng bài', e));
         }
@@ -12951,6 +12977,8 @@
       disablePrevButtons();
       if (step === 'target') {
         showTargetSelect();
+      } else if (step === 'confirm') {
+        startWithProfile();
       } else {
         showWelcomeBack();
       }
