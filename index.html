@@ -544,9 +544,6 @@
     }
     .link-bar input[type="text"]::placeholder { color: #9DBBE4; }
     .link-bar input[type="text"]:focus { border-color: #93C5FD; background: #fff; }
-    /* Chừa chỗ bên phải đúng bằng cụm nút emoji + gửi để ô link ngắn bằng ô nội dung.
-       Dùng chính .btn-icon (ẩn) nên tự khớp mọi kích thước nút theo skin/mobile. */
-    .link-bar-tail { display: flex; gap: 6px; flex-shrink: 0; visibility: hidden; pointer-events: none; }
     [data-theme="dark"] .link-bar-icon { color: #6B8FA8; }
     [data-theme="dark"] .link-bar input[type="text"] { background: #1c2b38; border-color: #2d4255; color: #e0e0e0; }
     [data-theme="dark"] .link-bar input[type="text"]::placeholder { color: #5f7d95; }
@@ -1220,7 +1217,6 @@
       /* Link bar canh theo input-area trên mobile */
       .link-bar { padding: 6px 8px 0; gap: 5px; }
       .link-bar-icon { width: 38px; }
-      .link-bar-tail { gap: 5px; }
       .link-bar input[type="text"] { padding: 9px 13px; }
 
       /* Prevent iOS auto-zoom on focus: text inputs/textarea must be >= 16px on mobile.
@@ -3734,6 +3730,107 @@
       .ch-btn-label { display:none; }
       .ch-row-actions { opacity:1; }
     }
+
+    /* ===== ĐĂNG BÀI: cột chat giữa, khung soạn dạng thẻ ===== */
+    #pageDangBai { --post-col: 860px; --post-line: #dbe6f5; --post-soft: #f3f7fd; --post-card: #fff; --post-text: #0c1a2e; --post-muted: #506580; --post-accent: #2563EB; }
+    [data-theme="dark"] #pageDangBai { --post-line: #2b3d5c; --post-soft: #1b2a45; --post-card: #14213a; --post-text: #e6eef9; --post-muted: #9fb2cd; --post-accent: #7fb0ff; }
+    [data-theme="dark"] #pageDangBai .header h1, [data-theme="dark"] #pageDangBai .header #accountTrigger { color: #e6eef9 !important; }
+    #pageDangBai button, #pageDangBai input, #pageDangBai textarea { font-family: inherit; }
+    #pageDangBai button:focus-visible { outline: 2px solid var(--post-accent); outline-offset: 2px; }
+
+
+    #pageDangBai .chat-area { padding: 10px max(16px, calc((100% - var(--post-col)) / 2)) 14px; gap: 8px; }
+    #pageDangBai .msg.user { background: #2563EB !important; box-shadow: none !important; }
+    #pageDangBai .msg.user .msg-time { color: rgba(255,255,255,0.8); }
+    #pageDangBai .msg-btn { padding: 8px 16px; font-size: 13px; }
+    #pageDangBai .msg-btn.primary { background: #2563EB !important; border-color: #2563EB !important; color: #fff !important; }
+    #pageDangBai .msg-btn.primary:hover { background: #1D4ED8 !important; }
+    [data-theme="dark"] #pageDangBai .msg-btn:not(.primary) { background: var(--post-soft) !important; border-color: var(--post-line) !important; color: var(--post-text) !important; }
+
+    .dest-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+    .dest-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.5; background: #e8f0fe; color: #1259b8; }
+    .dest-chip.p-instagram { background: #f5e6fb; color: #7a2fa8; }
+    [data-theme="dark"] .dest-chip { background: #21365c; color: #b9d3ff; }
+    [data-theme="dark"] .dest-chip.p-instagram { background: #3b2550; color: #e6c4fa; }
+    #pageDangBai .msg.user .dest-chip { background: rgba(255,255,255,0.18); color: #fff; }
+    #pageDangBai .msg.user .dest-chips { margin: 2px 0; }
+    .sent-note { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--post-muted); }
+    .chat-link-btn { display: block; margin-top: 6px; padding: 4px 0; border: none; background: none; color: var(--post-accent); font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+    .chat-link-btn:hover { text-decoration: underline; }
+
+    /* Chọn kênh */
+    #pageDangBai .channel-profile-section { background: var(--post-card); border-color: var(--post-line); }
+    #pageDangBai .channel-profile-header { background: var(--post-soft); color: var(--post-text); border-color: var(--post-line); }
+    #pageDangBai .channel-chip-wrap { display: block; padding: 0 12px; }
+    .chan-sec { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 0 12px; }
+    .chan-sec + .chan-sec { border-top: 1px solid var(--post-line); }
+    #pageDangBai .channel-item { padding: 7px 13px 7px 9px; font-size: 13px; background: var(--post-card); border-color: var(--post-line); color: var(--post-text); }
+    #pageDangBai .channel-item .xi { width: 15px; height: 15px; }
+    #pageDangBai .channel-item .ch-dot { width: 16px; height: 16px; box-sizing: border-box; border-radius: 5px; background: transparent; border: 1.5px solid #a9bad2; }
+    #pageDangBai .channel-item:has(input:checked) { border-color: #2563EB; background: #EAF2FF; color: #1746b0; font-weight: 600; }
+    #pageDangBai .channel-item:has(input:checked) .ch-dot { border-color: #2563EB; background: #2563EB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center/contain no-repeat; }
+    [data-theme="dark"] #pageDangBai .channel-item:has(input:checked) { background: #21365c; color: #d5e5ff; }
+    /* Tick bằng bàn phím: ẩn checkbox bằng opacity thay vì display:none */
+    #pageDangBai .channel-item { position: relative; }
+    #pageDangBai .channel-item input[type="checkbox"] { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+    #pageDangBai .channel-item:focus-within:has(input:focus-visible) { outline: 2px solid var(--post-accent); outline-offset: 2px; }
+    /* Đã xác nhận → ẩn, bong bóng trả lời bên dưới đã ghi các kênh được chọn */
+    #pageDangBai .channel-panel.locked { display: none; }
+
+    /* Khung soạn bài */
+    .post-composer { box-sizing: border-box; width: calc(100% - 32px); max-width: var(--post-col); margin: 0 auto 14px; flex-shrink: 0; background: var(--post-card); border: 1px solid var(--post-line); border-radius: 18px; box-shadow: 0 6px 24px rgba(20,40,80,0.08); overflow: hidden; }
+    .post-composer:focus-within { border-color: #7eabf5; }
+    .composer-dest { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--post-soft); border-bottom: 1px solid var(--post-line); }
+    .composer-dest[hidden] { display: none; }
+    .composer-dest-label { font-size: 12.5px; color: var(--post-muted); white-space: nowrap; }
+    .composer-dest .dest-chips { flex: 1; min-width: 0; margin: 0; max-height: 86px; overflow-y: auto; }
+    .composer-dest-more { display: none; border: none; border-radius: 999px; padding: 4px 11px; background: #dbe8fd; color: #1259b8; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    [data-theme="dark"] .composer-dest-more { background: #2b4676; color: #d5e5ff; }
+    .chan-note { width: 100%; font-size: 12.5px; color: var(--post-muted); }
+    .ai-hint { order: 9; flex: 0 0 100%; padding: 2px 4px 0; font-size: 12.5px; color: var(--post-muted); }
+    .ai-hint[hidden] { display: none; }
+    #postComposer .ai-badge-btn.needs-image { background: var(--post-soft); border: 1px solid var(--post-line); color: var(--post-muted); box-shadow: none; }
+    #postComposer .ai-badge-btn.needs-image path { fill: currentColor; }
+    .composer-dest-edit { border: none; background: none; color: var(--post-accent); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; padding: 4px; }
+    .composer-dest-edit:hover { text-decoration: underline; }
+    #postComposer .image-preview { margin: 0; padding: 12px 14px 4px; border: none !important; border-radius: 0; background: none !important; box-shadow: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    #postComposer .preview-item img { width: 60px; height: 60px; border: 1px solid var(--post-line); border-radius: 10px; }
+    #postComposer .image-count { background: none; color: var(--post-muted); padding: 0; font-weight: 500; }
+    #postComposer .clear-btn { background: none; color: #dc2626; font-weight: 600; padding: 4px 6px; }
+    [data-theme="dark"] #postComposer .clear-btn { color: #ff9a9a; }
+    #postComposer .clear-btn:hover { text-decoration: underline; }
+    #postComposer .link-bar { padding: 0 14px; gap: 8px; border-bottom: 1px solid var(--post-line); }
+    #postComposer .link-bar-icon { width: auto; color: var(--post-muted); }
+    #postComposer .link-bar input[type="text"] { padding: 10px 0 !important; border: none !important; border-radius: 0; background: none !important; box-shadow: none !important; color: var(--post-text) !important; }
+    #postComposer .link-bar input::placeholder, #postComposer #msgInput::placeholder { color: var(--post-muted); opacity: 0.85; }
+    #postComposer .input-area { flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 10px 10px; background: none !important; border: none !important; box-shadow: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    #postComposer .input-area::before { display: none; }
+    #postComposer .msg-input-wrap { order: -1; flex: 0 0 100%; display: flex; }
+    #postComposer #msgInput { min-height: 46px; padding: 10px 4px !important; border: none !important; border-radius: 0; background: none !important; box-shadow: none !important; color: var(--post-text) !important; }
+    #postComposer .btn-attach { width: auto; height: 36px; padding: 0 13px 0 10px; gap: 6px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--post-soft) !important; border: 1px solid var(--post-line) !important; color: var(--post-text) !important; }
+    #postComposer .btn-extras { width: 36px; height: 36px; background: none; border: none; color: var(--post-muted); }
+    #postComposer .btn-extras:hover { background: var(--post-soft); }
+    #postComposer .ai-badge-btn { position: static; transform: none; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; }
+    #postComposer .btn-send { width: auto; height: 38px; margin-left: auto; padding: 0 16px; gap: 8px; border-radius: 999px; font-size: 14px; font-weight: 700; background: #2563EB !important; color: #fff !important; box-shadow: none !important; }
+    #postComposer .btn-send .xi { width: 17px; height: 17px; }
+    #postComposer .btn-send:hover:not(:disabled) { background: #1D4ED8 !important; }
+    #postComposer .btn-send:disabled { background: var(--post-line) !important; color: var(--post-muted) !important; }
+
+    @media (max-width: 768px) {
+      #pageDangBai .chat-area { padding: 8px 12px 10px; }
+      #pageDangBai .msg-row { max-width: 94%; }
+      .composer-dest-more { display: block; }
+      .composer-dest:not(.expanded) .dest-chips { flex: 0 1 auto; flex-wrap: nowrap; overflow: hidden; }
+      .composer-dest:not(.expanded) .dest-chip:not(:first-child) { display: none; }
+      .composer-dest:not(.expanded) .dest-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+      .composer-dest:not(.expanded) .dest-chip .xi { vertical-align: -2px; margin-right: 5px; }
+      .composer-dest-edit { margin-left: auto; }
+      .composer-dest.expanded { flex-wrap: wrap; row-gap: 6px; }
+      .composer-dest.expanded .dest-chips { order: 9; flex: 0 0 100%; }
+      .post-composer { width: calc(100% - 20px); margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+      #pageDangBai .channel-item { padding-top: 9px; padding-bottom: 9px; }
+      #postComposer .btn-attach, #postComposer .btn-extras, #postComposer .btn-send { height: 40px; }
+    }
 </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
@@ -4393,10 +4490,12 @@
 
   <div class="chat-area" id="chatArea"></div>
 
+  <div class="post-composer" id="postComposer">
+  <div class="composer-dest" id="composerDest" hidden></div>
   <div class="image-preview" id="imagePreview">
     <div id="previewImages" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
     <span class="image-count" id="imageCount"></span>
-    <button class="clear-btn" onclick="clearImages()">Xoá ảnh</button>
+    <button class="clear-btn" onclick="clearImages()">Xoá hết ảnh</button>
   </div>
 
   <div class="link-bar" id="linkBar">
@@ -4404,19 +4503,20 @@
     <input type="text" id="msgLinkInput" list="msgLinkList" placeholder="Dán link sản phẩm (không bắt buộc)" autocomplete="off" spellcheck="false"
       onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('msgInput').focus();}">
     <datalist id="msgLinkList"></datalist>
-    <span class="link-bar-tail" aria-hidden="true"><span class="btn-icon"></span><span class="btn-icon"></span></span>
   </div>
 
   <div class="input-area" id="inputArea">
-    <button class="btn-icon btn-attach" onclick="document.getElementById('fileInput').click()" aria-label="Đính kèm ảnh"><svg class="xi xi-md"><use href="#ic-camera"/></svg></button>
+    <button class="btn-icon btn-attach" onclick="document.getElementById('fileInput').click()" aria-label="Đính kèm ảnh"><svg class="xi xi-md"><use href="#ic-camera"/></svg><span>Thêm ảnh</span></button>
     <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this)">
-    <div style="position:relative; flex:1; display:flex;">
+    <div class="msg-input-wrap">
       <textarea id="msgInput" rows="1" placeholder="Nhập nội dung bài viết" autocomplete="off" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();sendMessage();}" oninput="autoGrowMsgInput(this)" style="flex:1;"></textarea>
-      <button id="btnAiSuggest" class="ai-badge-btn" onclick="openAiSheet()" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button>
     </div>
     <input type="text" id="groupIdInput" placeholder="Nhập Group ID..." autocomplete="off" style="display:none; width:140px;">
     <button class="btn-icon btn-extras" id="btnExtras" onclick="toggleExtrasPicker('emoji')" aria-label="Emoji &amp; Kiểu chữ" type="button"><svg class="xi xi-md"><use href="#ic-smile"/></svg></button>
-    <button class="btn-icon btn-send" id="sendBtn" onclick="sendMessage()" aria-label="Gửi"><svg class="xi xi-md"><use href="#ic-send"/></svg></button>
+    <button id="btnAiSuggest" type="button" class="ai-badge-btn needs-image" onclick="clickAiSuggest()" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button>
+    <span class="ai-hint" id="aiHint" role="status" hidden></span>
+    <button class="btn-icon btn-send" id="sendBtn" onclick="sendMessage()" title="Ctrl + Enter"><span id="sendBtnLabel">Đăng bài</span><svg class="xi xi-md" aria-hidden="true"><use href="#ic-send"/></svg></button>
+  </div>
   </div>
 
   <!-- AI Editor bottom sheet -->
@@ -6230,7 +6330,7 @@
 
     function autoGrowMsgInput(el) {
       el.style.height = 'auto';
-      el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
     }
     function resetMsgInput() {
       const el = document.getElementById('msgInput');
@@ -6782,43 +6882,13 @@
       'Xeko đăng xong, một bài là khởi đầu tốt — thêm bài nữa đi 👑',
       'Xeko chờ bài tiếp nè, cứ thả vào đây khi nào sẵn nha ✨',
     ];
-    // Variants for batches that posted to multiple targets in one go —
-    // tránh câu "1 bài / một bài" khi thực tế đăng nhiều nơi.
-    const MULTI_ENCOURAGEMENTS = [
-      n => `Xeko vừa đăng xong ${n} bài liền tay rồi nè 🔥 Có bài tiếp không?`,
-      n => `Xeko đẩy ${n} bài lên rồi, page hôm nay nóng rồi đó 🌶️`,
-      n => `Xeko combo ${n} bài cùng lúc luôn, sẵn sàng nhận tiếp nha ⚡`,
-      n => `Xeko xong ${n} bài trong 1 lượt, tay còn ấm — bài tiếp đâu? ✨`,
-      n => `Xeko quẩy ${n} bài liên hoàn rồi nè, sẵn sàng chờ bài kế 🎯`,
-    ];
-
-    const ZERO_ENCOURAGEMENTS = [
-      'Xeko thử rồi mà hỏng hết, bạn check lại profile/kết nối rồi thử lại nha 😅',
-      'Xeko fail lần này rồi, bạn xem lại setup rồi đăng lại giúp nha 🙈',
-      'Xeko không đăng được bài nào, bạn kiểm tra kết nối rồi thử lại nha 🙏',
-    ];
-
-    function pickEncouragement(n = 1) {
-      if (n === 0) {
-        return ZERO_ENCOURAGEMENTS[Math.floor(Math.random() * ZERO_ENCOURAGEMENTS.length)];
-      }
-      if (n > 1) {
-        const t = MULTI_ENCOURAGEMENTS[Math.floor(Math.random() * MULTI_ENCOURAGEMENTS.length)];
-        return t(n);
-      }
+    function pickEncouragement() {
       return ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
     }
 
-    // Câu chốt THỐNG NHẤT cho mọi kiểu đăng (đăng ngay / nhiều kênh / Zalo):
-    // sau khi gửi bài xong, không kết luận thành/bại ở chat nữa mà hướng người
-    // dùng theo dõi Dashboard để xem kết quả thật — vẫn giữ câu khích lệ đăng
-    // thêm bài. (Dashboard mới là nguồn sự thật vì server đăng nền.)
-    const DASHBOARD_RESULT_HINT = '👉 Kết quả đăng bài bạn theo dõi ở tab <strong>Kho content</strong> nha!';
-    function postSentClosing(n = 1) {
-      // n = số bài đã gửi đi — chỉ dùng để chọn câu khích lệ số nhiều cho tự
-      // nhiên; luôn ≥1 để không rơi vào câu "fail" (kết quả để Dashboard chốt).
-      return `${pickEncouragement(Math.max(1, n))}\n\n${DASHBOARD_RESULT_HINT}`;
-    }
+    // Chat không kết luận thành/bại (server đăng nền, Kho content là nguồn sự thật);
+    // bong bóng "Đã nhận bài" gắn sẵn link này để xem kết quả.
+    const CONTENT_TAB_LINK = '<button type="button" class="chat-link-btn" onclick="switchPage(\'content\')">Xem kết quả ở Kho content →</button>';
 
     async function parseJson(res) {
       const text = await res.text();
@@ -7128,7 +7198,8 @@
       return row;
     }
 
-    function addUser(text, photos = []) {
+    // `text` là chữ thuần (được escape); chỉ truyền isHtml=true cho markup do app tự dựng.
+    function addUser(text, photos = [], isHtml = false) {
       const chat = document.getElementById('chatArea');
       const last = chat.lastElementChild;
       const isGrouped =
@@ -7139,7 +7210,7 @@
       row.className = 'msg-row user' + (isGrouped ? ' grouped' : '');
 
       let content = '';
-      if (text) content += text.replace(/\n/g, '<br>');
+      if (text) content += (isHtml ? text : escapeHtml(text)).replace(/\n/g, '<br>');
       content += buildPhotoGrid(photos);
 
       row.innerHTML = `
@@ -7223,7 +7294,7 @@
     // ===== STEP 1: Welcome =====
     async function showWelcome() {
       step = 'welcome';
-      currentWebsite = '';
+      resetComposeLink();
       _needLinkBeforePost = false;
       _autoPostAfterLink = false;
       refreshLinkDatalist();
@@ -7248,7 +7319,15 @@
           return;
         }
 
-        // 2+ profiles: giữ flow cũ, để user tự chọn
+        // Lần trước đã đăng từ profile nào thì mở lại đúng profile đó (đổi ở nút Đổi Profile).
+        const lastKey = (await loadLastChannels()).last;
+        const lastProfile = profiles.find(p => p.key === lastKey);
+        if (lastProfile) {
+          autoSelectProfile(lastProfile);
+          return;
+        }
+
+        // 2+ profiles, chưa đăng lần nào: để user tự chọn
         addBot(
           pickWelcome(),
           [
@@ -7273,15 +7352,7 @@
         currentProfile = profile.key;
         currentProfileName = _profileDisplayNames[profile.key] || profile.name || data.name || profile.key;
         updateHeaderProfile(currentProfileName);
-        step = 'mode';
-        updateLinkBarVisibility();
-        addBot(
-          `<strong>${currentProfileName}</strong> sẵn sàng rồi! Đăng kiểu nào?`,
-          [
-            { label: `${xekoIcon('send')} Đăng ngay`, handler: () => selectMode('now') },
-            { label: `${xekoIcon('clock')} Lên lịch`, handler: () => selectMode('schedule') },
-          ]
-        );
+        await startWithProfile();
       } catch (e) {
         addBot(botSystemError('đặt profile', e));
       }
@@ -7330,16 +7401,7 @@
         currentProfile = name;
         currentProfileName = _profileDisplayNames[name] || data.name || name;
         updateHeaderProfile(currentProfileName);
-        // STEP 3: Chon che do
-        addBot(
-          `<strong>${currentProfileName}</strong> sẵn sàng rồi! Đăng kiểu nào?`,
-          [
-            { label: `${xekoIcon('send')} Đăng ngay`, handler: () => selectMode('now') },
-            { label: `${xekoIcon('clock')} Lên lịch`, handler: () => selectMode('schedule') },
-          ]
-        );
-        step = 'mode';
-        updateLinkBarVisibility();
+        return startWithProfile();
       })
       .catch(e => addBot(botSystemError('đặt profile', e)));
     }
@@ -7405,7 +7467,7 @@
 
     let channelPanelId = 0;
 
-    async function showTargetSelect() {
+    async function showTargetSelect({ keepSelection = false } = {}) {
       // Đổi kênh/làm lại → huỷ trạng thái "đăng luôn sau khi chốt link" (nếu có).
       _autoPostAfterLink = false;
       _needLinkBeforePost = false;
@@ -7430,11 +7492,11 @@
 
       // Channels for current profile — chip/toggle layout
       panelHtml += `<div class="channel-profile-section">`;
-      panelHtml += `<div class="channel-profile-header">${xekoIcon('user')} ${p.label}</div>`;
+      panelHtml += `<div class="channel-profile-header">${xekoIcon('user')} ${escapeHtml(p.label)}</div>`;
       panelHtml += `<div class="channel-chip-wrap">`;
 
       // FB section label
-      panelHtml += `<div class="chip-section-label" style="color:#1877f2;font-weight:700;">${xekoIcon('fb')} Facebook</div>`;
+      panelHtml += `<div class="chan-sec"><div class="chip-section-label" style="color:#1877f2;font-weight:700;">${xekoIcon('fb')} Facebook</div>`;
 
       // "FB Cá nhân" — kênh đơn, đăng riêng
       const personalCh = (p.fb || []).find(c => c.id === 'personal');
@@ -7455,44 +7517,50 @@
         </label>`;
       }
 
+      // Custom group option
+      panelHtml += `<label class="channel-item ch-fb" data-panel="${pid}" data-platform="fb" data-profile="${currentProfile}" data-chid="custom">
+        <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid}); toggleCustomGroupInput(${pid}, this.checked)"> ${xekoIcon('link')} Group khác...
+      </label>`;
+      panelHtml += `<div id="customGroupInput_${pid}" class="custom-group-input" style="display:none; width:100%; margin-top:2px;">
+        <input type="text" id="customGroupId_${pid}" placeholder="Nhập Group ID, cách nhau bởi dấu phẩy..." autocomplete="off" style="width:100%; padding:7px 12px; border-radius:8px; border:1px solid #DBEAFE; font-size:13px; background:#f0f9ff; color:#333; box-sizing:border-box;">
+      </div>`;
+      panelHtml += `</div>`;
+
       // FB Pages section
       const fbPageChannels = p.fbPages || [];
       if (fbPageChannels.length > 0) {
-        panelHtml += `<div class="chip-section-label">${xekoIcon('file')} FB Page</div>`;
+        panelHtml += `<div class="chan-sec"><div class="chip-section-label" style="color:#1877f2;font-weight:700;">${xekoIcon('file')} FB Page</div>`;
         for (const ch of fbPageChannels) {
           panelHtml += `<label class="channel-item ch-fb" data-panel="${pid}" data-platform="fb" data-profile="${currentProfile}" data-chid="${escapeHtml(ch.id)}" data-page-id="${escapeHtml(ch.pageId)}">
             <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid})"> ${xekoIcon('file')} ${escapeHtml(ch.name)}
           </label>`;
         }
+        panelHtml += `</div>`;
       }
-
-      // Custom group option
-      panelHtml += `<label class="channel-item ch-fb" data-panel="${pid}" data-platform="fb" data-profile="${currentProfile}" data-chid="custom">
-        <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid}); toggleCustomGroupInput(${pid}, this.checked)"> ${xekoIcon('link')} Group khác...
-      </label>`;
-      panelHtml += `<div id="customGroupInput_${pid}" style="display:none; width:100%; margin-top:2px;">
-        <input type="text" id="customGroupId_${pid}" placeholder="Nhập Group ID, cách nhau bởi dấu phẩy..." autocomplete="off" style="width:100%; padding:7px 12px; border-radius:8px; border:1px solid #DBEAFE; font-size:13px; background:#f0f9ff; color:#333; box-sizing:border-box;">
-      </div>`;
 
       // Zalo chips
       if (p.zalo.length > 0) {
-        panelHtml += `<div class="chip-section-label" style="color:#2563EB;font-weight:700;">${xekoIcon('zalo')} Zalo</div>`;
+        panelHtml += `<div class="chan-sec"><div class="chip-section-label" style="color:#2563EB;font-weight:700;">${xekoIcon('zalo')} Zalo</div>`;
         for (const ch of p.zalo) {
           panelHtml += `<label class="channel-item ch-zalo" data-panel="${pid}" data-platform="zalo" data-profile="${currentProfile}" data-chid="${ch.id}" data-zalo-account="${p.zaloAccount}">
-            <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid})"> ${ch.icon} ${ch.name}
+            <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid})"> ${ch.icon} ${escapeHtml(ch.name)}
           </label>`;
         }
+        panelHtml += `</div>`;
       }
 
       // Instagram chips — chỉ hiện tài khoản IG đã gán cho profile này qua tab
       // "Kênh" (giống FB group/Zalo), không hiện tất cả tài khoản IG có trong hệ thống.
       if ((p.instagram || []).length > 0) {
-        panelHtml += `<div class="chip-section-label" style="color:#833AB4;font-weight:700;">${xekoIcon('camera')} Instagram</div>`;
+        panelHtml += `<div class="chan-sec"><div class="chip-section-label" style="color:#833AB4;font-weight:700;">${xekoIcon('camera')} Instagram</div>`;
+        const igOff = postMode === 'schedule';
+        if (igOff) panelHtml += `<div class="chan-note">Chưa hẹn giờ được cho Instagram, chỉ đăng ngay được thôi nha.</div>`;
         for (const ig of p.instagram) {
-          panelHtml += `<label class="channel-item ch-instagram" data-panel="${pid}" data-platform="instagram" data-profile="${currentProfile}" data-chid="${escapeHtml(ig.key)}">
-            <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid})"> ${xekoIcon('camera')} ${escapeHtml(ig.name || ig.key)}
+          panelHtml += `<label class="channel-item ch-instagram${igOff ? ' disabled' : ''}" data-panel="${pid}" data-platform="instagram" data-profile="${currentProfile}" data-chid="${escapeHtml(ig.key)}">
+            <span class="ch-dot"></span><input type="checkbox"${igOff ? ' disabled' : ''} onchange="onChannelChange(${pid})"> ${xekoIcon('camera')} ${escapeHtml(ig.name || ig.key)}
           </label>`;
         }
+        panelHtml += `</div>`;
       }
 
       panelHtml += `</div>`; // close chip-wrap
@@ -7510,7 +7578,7 @@
 
       // Action buttons
       panelHtml += `<div class="msg-buttons" style="margin-top:12px;">
-        <button class="msg-btn primary" onclick="confirmChannelSelection(${pid})">${xekoIcon('check')} Tiếp tục</button>
+        <button class="msg-btn primary" onclick="confirmChannelSelection(${pid})">${xekoIcon('check')} Tiếp tục<span class="chan-count" id="channelCount_${pid}"></span></button>
         <button class="msg-btn secondary" onclick="showModeSelect()">${xekoIcon('refresh')} Đổi chế độ</button>
       </div>`;
 
@@ -7530,9 +7598,43 @@
           </div>
         </div>`;
       chat.appendChild(row);
+      if (keepSelection) restoreChannelTicks(pid);
       chat.scrollTop = chat.scrollHeight;
       step = 'target';
       updateLinkBarVisibility();
+    }
+
+    // "Đổi kênh" lúc đang soạn: tick lại các kênh đang chọn để chỉ cần thêm/bớt.
+    function restoreChannelTicks(pid) {
+      const sel = (window._channelSelection || {})[currentProfile];
+      const panel = document.getElementById(`channelPanel_${pid}`);
+      if (!sel || !panel) return;
+      const fb = sel.fb || [];
+      const has = (list, id) => (list || []).some(c => c.id === id);
+      panel.querySelectorAll('.channel-item').forEach(item => {
+        const { platform, chid, category } = item.dataset;
+        const on = platform === 'zalo' ? has(sel.zalo, chid)
+          : platform === 'instagram' ? has(sel.instagram, chid)
+          : chid.startsWith('page:') ? has(sel.fbPages, chid)
+          : chid === 'cat' ? fb.some(c => c.id === 'cat' && c.category === category)
+          : has(fb, chid);
+        const input = item.querySelector('input');
+        if (on && !input.disabled) input.checked = true;
+      });
+      const customIds = fb.filter(c => c.id === 'custom').map(c => c.groupId);
+      if (customIds.length) {
+        document.getElementById(`customGroupId_${pid}`).value = customIds.join(', ');
+        toggleCustomGroupInput(pid, true);
+      }
+      updateChannelCount(pid);
+    }
+
+    function updateChannelCount(pid) {
+      const el = document.getElementById(`channelCount_${pid}`);
+      if (!el) return;
+      const n = document.querySelectorAll(`#channelPanel_${pid} .channel-item input:checked`).length;
+      el.textContent = n ? ` (${n})` : '';
+      if (n) clearChannelError(pid);
     }
 
     function togglePlatform(pid, platform, isChecked) {
@@ -7551,6 +7653,7 @@
     }
 
     function onChannelChange(pid) {
+      updateChannelCount(pid);
       for (const platform of ['fb', 'zalo']) {
         const items = document.querySelectorAll(`#channelPanel_${pid} .channel-item.ch-${platform} input`);
         const toggle = document.getElementById(`${platform}Toggle_${pid}`);
@@ -7604,7 +7707,11 @@
 
     function toggleCustomGroupInput(pid, show) {
       const el = document.getElementById(`customGroupInput_${pid}`);
-      if (el) el.style.display = show ? 'block' : 'none';
+      if (!el) return;
+      const chat = document.getElementById('chatArea');
+      const before = el.offsetHeight;
+      el.style.display = show ? 'block' : 'none';
+      chat.scrollTop += el.offsetHeight - before; // giữ nút Tiếp tục trong tầm nhìn
     }
 
     function setChannelError(pid, msg) {
@@ -7619,54 +7726,35 @@
     }
 
 
-    function buildChannelSummary(selection) {
-      if (!selection) return '';
-      // Tiêu đề nhóm nền tảng (FACEBOOK / ZALO) — màu thương hiệu, thay cho badge mỗi dòng.
-      const sectionLabel = (icon, text, color) =>
-        `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:0.4px;color:${color};">${xekoIcon(icon, 'xi xi-sm')}${text}</span>`;
-      // Dòng kênh — icon line gọn (thay emoji folder/page) + tên, thụt lề nhẹ.
-      const line = (icon, text) =>
-        `<span style="display:inline-flex;align-items:center;gap:5px;padding-left:16px;">${icon ? xekoIcon(icon, 'xi xi-sm') : ''}<span>${text}</span></span>`;
-      const summaryParts = [];
-      for (const pKey of Object.keys(selection)) {
+    // Danh sách kênh đã chọn: [{ platform, icon, name }] — dùng chung cho bong bóng chat,
+    // dòng "Đăng lên" ở khung soạn và form hẹn giờ.
+    function getChannelLabels(selection) {
+      const labels = [];
+      for (const pKey of Object.keys(selection || {})) {
         const p = buildTargetChannels(pKey, pKey);
-        const fbLines = [];
-        (selection[pKey].fb || []).forEach(c => {
-          if (c.id === 'custom') { fbLines.push(line('users', `Group ${getFbGroupDisplayName(c.groupId)}`)); return; }
-          if (c.id === 'cat') {
-            const keys = c.groupKeys || [];
-            fbLines.push(line('users', `${c.category} (${keys.length} nhóm)`));
-            return;
-          }
-          const ch = (p.fb || []).find(f => f.id === c.id);
-          fbLines.push(line(c.id === 'personal' ? 'phone' : 'users', ch ? ch.name : c.id));
+        const sel = selection[pKey];
+        (sel.fb || []).forEach(c => {
+          if (c.id === 'custom') labels.push({ platform: 'fb', icon: 'users', name: `Group ${getFbGroupDisplayName(c.groupId)}` });
+          else if (c.id === 'cat') labels.push({ platform: 'fb', icon: 'users', name: `${c.category} (${(c.groupKeys || []).length} nhóm)` });
+          else labels.push({ platform: 'fb', icon: c.id === 'personal' ? 'phone' : 'users', name: (p.fb.find(f => f.id === c.id) || {}).name || c.id });
         });
-        (selection[pKey].fbPages || []).forEach(c => {
-          const g = (channelsData.fbPages || []).find(x => x.key === c.key);
-          fbLines.push(line('post', g ? g.name : c.id));
-        });
-        const zaloLines = (selection[pKey].zalo || []).map(c => {
-          const ch = (p.zalo || []).find(f => f.id === c.id);
-          return line(null, ch ? ch.name : c.id);
-        });
-        const igLines = (selection[pKey].instagram || []).map(c => {
-          const ch = (p.instagram || []).find(f => f.key === c.id);
-          return line('camera', ch ? (ch.name || ch.key) : c.id);
-        });
-        if (fbLines.length === 0 && zaloLines.length === 0 && igLines.length === 0) continue;
-        const pLabel = _profileDisplayNames[pKey] || pKey;
-        const blocks = [];
-        if (fbLines.length) blocks.push(sectionLabel('fb', 'FACEBOOK', '#1877f2') + '<br>' + fbLines.join('<br>'));
-        if (zaloLines.length) blocks.push(sectionLabel('zalo', 'ZALO', '#2563EB') + '<br>' + zaloLines.join('<br>'));
-        if (igLines.length) blocks.push(sectionLabel('camera', 'INSTAGRAM', '#833AB4') + '<br>' + igLines.join('<br>'));
-        summaryParts.push(`<strong>${pLabel}:</strong><br>${blocks.join('<br>')}`);
+        (sel.fbPages || []).forEach(c => labels.push({ platform: 'fb', icon: 'file', name: ((channelsData.fbPages || []).find(x => x.key === c.key) || {}).name || c.key }));
+        (sel.zalo || []).forEach(c => labels.push({ platform: 'zalo', icon: 'zalo', name: (p.zalo.find(f => f.id === c.id) || {}).name || c.id }));
+        (sel.instagram || []).forEach(c => labels.push({ platform: 'instagram', icon: 'camera', name: (p.instagram.find(f => f.key === c.id) || {}).name || c.id }));
       }
-      return summaryParts.join('<br>');
+      return labels;
     }
 
-    // Callout nổi bật cho lời nhắc "Soạn nội dung..." — giúp user thấy bước cần làm tiếp theo.
-    function composeHintBox(text) {
-      return `<span style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 13px;border-radius:10px;background:#eef4ff;border:1px solid #dbeafe;color:#1d4ed8;font-weight:600;">${xekoIcon('edit', 'xi xi-sm')}${text}</span>`;
+    function destChips(labels) {
+      return `<span class="dest-chips">${labels.map(l =>
+        `<span class="dest-chip p-${l.platform}">${xekoIcon(l.icon, 'xi xi-sm')}${escapeHtml(l.name)}</span>`).join('')}</span>`;
+    }
+
+    // Kênh của bài đang soạn; fallback cho target cũ không đi qua panel chọn kênh.
+    function currentDestLabels() {
+      const labels = getChannelLabels(window._channelSelection);
+      if (labels.length || !currentTarget) return labels;
+      return [{ platform: 'fb', icon: 'users', name: TARGET_LABELS[currentTarget] || currentTarget }];
     }
 
     function confirmChannelSelection(pid) {
@@ -7726,11 +7814,16 @@
         }
       });
 
-      // Store selection for posting
-      window._channelSelection = selected;
+      disablePrevButtons();
+      addUser(destChips(getChannelLabels(selected)), [], true);
+      applyChannelSelection(selected);
+      rememberChannels(currentProfile, selected[currentProfile], postMode);
+      proceedToCompose();
+    }
 
-      const summaryText = buildChannelSummary(selected);
-      addUser('Đã chọn kênh đăng bài');
+    // Đặt kênh sẽ đăng + các biến target mà luồng gửi bài/lên lịch đang đọc.
+    function applyChannelSelection(selected) {
+      window._channelSelection = selected;
 
       // Determine which profiles need posting
       const profilesToPost = [];
@@ -7779,15 +7872,121 @@
       }
 
       currentTarget = target;
+    }
 
-      // Sau khi chọn kênh → vào thẳng bước soạn nội dung (link nhập ở ô 🔗 phía trên).
-      window._composeSummaryText = summaryText;
-      proceedToCompose();
+    // Email đang đăng nhập — tách dữ liệu nhớ trên trình duyệt khi nhiều người dùng chung máy.
+    let _meEmail = '';
+    let _mePromise = null;
+    function ensureMe() {
+      if (!_mePromise) {
+        _mePromise = fetch(BASE_URL + '/api/me', { credentials: 'include' })
+          .then(parseJson)
+          .then(d => (_meEmail = String((d && d.email) || '').toLowerCase()))
+          .catch(() => { _mePromise = null; return ''; });
+      }
+      return _mePromise;
+    }
+
+    // ===== Nhớ kênh lần trước (theo tài khoản + profile, trên trình duyệt này) =====
+    // { last: profileKey, profiles: { [profileKey]: selection } }. Chưa biết email → không nhớ/gợi ý.
+    const lastChannelsKey = () => `xeko_last_channels_v1:${_meEmail}`;
+
+    async function loadLastChannels() {
+      if (await ensureMe()) {
+        try {
+          const d = JSON.parse(localStorage.getItem(lastChannelsKey()));
+          if (d && d.profiles) return d;
+        } catch {}
+      }
+      return { last: null, profiles: {} };
+    }
+
+    async function rememberChannels(profileKey, sel, mode) {
+      const d = await loadLastChannels();
+      if (!_meEmail) return;
+      // Lên lịch không tick được Instagram → giữ Instagram đã nhớ cho lần đăng ngay sau.
+      const prev = d.profiles[profileKey];
+      const instagram = mode === 'schedule' ? ((prev && prev.instagram) || []) : sel.instagram;
+      d.last = profileKey;
+      d.profiles[profileKey] = { ...sel, instagram };
+      try { localStorage.setItem(lastChannelsKey(), JSON.stringify(d)); } catch {}
+    }
+
+    // Đối chiếu kênh đã nhớ với cấu hình hiện tại: kênh bị gỡ khỏi profile thì bỏ ra.
+    function pruneChannels(profileKey, sel) {
+      const p = buildTargetChannels(profileKey, profileKey);
+      const fbKeys = new Set(p.fb.map(c => c.id));
+      let dropped = false;
+      const keep = (list, ok) => (list || []).filter(c => ok(c) || !(dropped = true));
+      const fb = keep(sel.fb, c => c.id === 'custom' || c.id === 'cat' || fbKeys.has(c.id)).map(c => {
+        if (c.id !== 'cat') return c;
+        const groupKeys = (c.groupKeys || []).filter(k => fbKeys.has(k));
+        if (groupKeys.length !== (c.groupKeys || []).length) dropped = true;
+        return { ...c, groupKeys };
+      }).filter(c => c.id !== 'cat' || c.groupKeys.length);
+      const clean = {
+        fb,
+        fbPages: keep(sel.fbPages, c => p.fbPages.some(x => x.key === c.key)),
+        zalo: keep(sel.zalo, c => p.zaloAccount && p.zalo.some(x => x.id === c.id)),
+        zaloAccount: p.zaloAccount,
+        instagram: keep(sel.instagram, c => p.instagram.some(x => x.key === c.id)),
+      };
+      return { clean, dropped };
+    }
+
+    // Profile vừa chọn xong: có kênh lần trước thì mời dùng lại (phải bấm xác nhận mới
+    // gửi được bài), chưa có thì hỏi kiểu đăng như bình thường.
+    async function startWithProfile() {
+      const profile = currentProfile;
+      const saved = (await loadLastChannels()).profiles[profile];
+      if (currentProfile !== profile) return;
+      if (saved) {
+        await Promise.all([loadChannels(), loadIgAccounts()]);
+        if (currentProfile !== profile) return;
+        const { clean, dropped } = pruneChannels(profile, saved);
+        const labels = getChannelLabels({ [profile]: clean });
+        if (labels.length) {
+          postMode = 'now';
+          applyChannelSelection({ [profile]: clean });
+          step = 'confirm';
+          updateLinkBarVisibility();
+          const useLast = (mode, label) => {
+            disablePrevButtons();
+            postMode = mode;
+            addUser(label);
+            if (mode === 'schedule' && clean.instagram.length) {
+              applyChannelSelection({ [profile]: { ...clean, instagram: [] } });
+              addBot('Instagram chưa hẹn giờ được nên Xeko bỏ ra khỏi lịch này nha. Các kênh khác vẫn giữ nguyên.');
+              if (!currentDestLabels().length) { showTargetSelect(); return; }
+            }
+            proceedToCompose();
+          };
+          const buttons = [
+            { label: `${xekoIcon('check')} Đúng kênh này`, handler: () => useLast('now', 'Đúng kênh này'), primary: true },
+            { label: `${xekoIcon('clock')} Lên lịch`, handler: () => useLast('schedule', 'Lên lịch vào các kênh này') },
+            { label: `${xekoIcon('pin')} Đổi kênh`, handler: () => showTargetSelect({ keepSelection: true }) },
+          ];
+          addBot(`<strong>${escapeHtml(currentProfileName)}</strong> sẵn sàng! Vẫn đăng lên như lần trước nha?${destChips(labels)}`
+            + (dropped ? '<span class="sent-note">Vài kênh lần trước không còn trong profile này nên Xeko đã bỏ ra.</span>' : ''), buttons);
+          return;
+        }
+      }
+      step = 'mode';
+      updateLinkBarVisibility();
+      addBot(
+        `<strong>${escapeHtml(currentProfileName)}</strong> sẵn sàng rồi! Đăng kiểu nào?`,
+        [
+          { label: `${xekoIcon('send')} Đăng ngay`, handler: () => selectMode('now') },
+          { label: `${xekoIcon('clock')} Lên lịch`, handler: () => selectMode('schedule') },
+        ]
+      );
     }
 
     function showModeSelect() {
       disablePrevButtons();
       addUser('Đổi chế độ');
+      step = 'mode';
+      updateLinkBarVisibility();
       addBot(
         'Đăng kiểu nào?',
         [
@@ -7804,12 +8003,7 @@
       const groupIdInput = document.getElementById('groupIdInput');
       groupIdInput.style.display = target === 'custom' ? 'block' : 'none';
 
-      let targetText = TARGET_LABELS[target];
-      if (target === 'allgroup') targetText = 'Asale + Tổng Kho';
-      if (target === 'all') targetText = 'FB Profile + Asale + Tổng Kho';
-
       // Sau khi chọn kênh → vào thẳng bước soạn nội dung (link nhập ở ô 🔗 phía trên).
-      window._composeSummaryText = `<strong>${targetText}</strong>`;
       proceedToCompose();
     }
 
@@ -7827,6 +8021,7 @@
       document.getElementById('previewImages').innerHTML = '';
       const countEl = document.getElementById('imageCount');
       if (countEl) countEl.textContent = '';
+      document.getElementById('btnAiSuggest').classList.add('needs-image');
       closeAiSheet();
     }
 
@@ -7838,7 +8033,8 @@
       previewDiv.innerHTML = '';
       if (selectedFiles.length > 0) {
         preview.classList.add('show');
-        if (btnAi) btnAi.style.display = '';
+        if (btnAi) btnAi.classList.remove('needs-image');
+        document.getElementById('aiHint').hidden = true;
         if (countEl) countEl.textContent = `Đã chọn ${selectedFiles.length} ảnh`;
         selectedFiles.forEach((file, index) => {
           const item = document.createElement('div');
@@ -7862,7 +8058,7 @@
         });
       } else {
         preview.classList.remove('show');
-        if (btnAi) btnAi.style.display = 'none';
+        if (btnAi) btnAi.classList.add('needs-image');
         if (countEl) countEl.textContent = '';
         closeAiSheet();
       }
@@ -7934,6 +8130,14 @@
     let _aiCurrentResult = '';
     let _aiTarget = 'post'; // 'post' (khung chat đăng bài) | 'category' (nội dung cho danh mục)
     let _aiCategoryImages = [];
+
+    // AI viết từ ảnh nên cần ảnh trước; chưa có thì chỉ cho user biết phải làm gì.
+    function clickAiSuggest() {
+      if (selectedFiles.length > 0) { openAiSheet(); return; }
+      const hint = document.getElementById('aiHint');
+      hint.textContent = 'Thêm ảnh sản phẩm trước, AI sẽ nhìn ảnh và viết bài giúp bạn.';
+      hint.hidden = false;
+    }
 
     function openAiSheet(target, overrides) {
       _aiTarget = target || 'post';
@@ -8217,6 +8421,14 @@
 
     // Kéo thả ảnh
     const chatArea = document.getElementById('chatArea');
+    // Khung soạn cao lên (thêm ảnh, gõ nhiều dòng) làm vùng chat thấp lại → giữ tin cuối trong tầm nhìn.
+    let _chatAtBottom = true, _chatHeight = 0;
+    chatArea.addEventListener('scroll', () => {
+      // Sự kiện scroll đến trễ, sau khi khung đã đổi cao → không phải user tự cuộn lên.
+      if (chatArea.clientHeight !== _chatHeight) return;
+      _chatAtBottom = chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 40;
+    }, { passive: true });
+    new ResizeObserver(() => { _chatHeight = chatArea.clientHeight; if (_chatAtBottom) chatArea.scrollTop = chatArea.scrollHeight; }).observe(chatArea);
     ['dragenter', 'dragover'].forEach(evt => {
       document.body.addEventListener(evt, (e) => {
         e.preventDefault();
@@ -8487,10 +8699,34 @@
       currentWebsite = '';
     }
 
-    // Ô link chỉ hiện khi đang ở bước soạn bài; ẩn ở welcome/chọn profile/chọn kênh...
+    // Đồng bộ khung soạn với `step`: kênh đích, ô link và nút đăng chỉ
+    // dùng được ở bước soạn bài. Gọi sau MỖI lần đổi step.
     function updateLinkBarVisibility() {
-      const bar = document.getElementById('linkBar');
-      if (bar) bar.classList.toggle('show', step === 'compose');
+      const composing = step === 'compose';
+      const scheduling = postMode === 'schedule';
+      document.getElementById('linkBar').classList.toggle('show', composing);
+
+      const dest = document.getElementById('composerDest');
+      const destLabels = composing ? currentDestLabels() : [];
+      dest.classList.remove('expanded');
+      dest.hidden = !composing;
+      dest.innerHTML = composing
+        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(destLabels)}${destLabels.length > 1 ? `<button type="button" class="composer-dest-more" aria-expanded="false" aria-label="Xem đủ ${destLabels.length} kênh" onclick="toggleDestChips(this)">+${destLabels.length - 1}</button>` : ''}<button type="button" class="composer-dest-edit" onclick="showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
+        : '';
+
+      document.getElementById('msgInput').placeholder = composing ? 'Nhập nội dung bài viết...'
+        : step === 'schedule-time' ? 'Chọn giờ đăng ở khung chat phía trên'
+        : step === 'confirm' ? 'Xác nhận kênh ở trên, rồi soạn bài ở đây'
+        : 'Chọn kênh đăng trước, rồi soạn bài ở đây';
+      document.getElementById('sendBtn').disabled = !composing;
+      document.getElementById('sendBtnLabel').textContent = scheduling ? 'Chọn giờ' : 'Đăng bài';
+    }
+
+    // Mobile chỉ hiện kênh đầu + "+N"; bấm để xem đủ / thu lại.
+    function toggleDestChips(btn) {
+      const open = document.getElementById('composerDest').classList.toggle('expanded');
+      btn.setAttribute('aria-expanded', open);
+      btn.textContent = open ? 'Thu gọn' : `+${currentDestLabels().length - 1}`;
     }
 
     // Hiện lời nhắc soạn nội dung (bước compose). Link sản phẩm nhập trực tiếp ở
@@ -8499,13 +8735,9 @@
       step = 'compose';
       updateLinkBarVisibility();
       _needLinkBeforePost = false;
-      // Bắt đầu soạn bài → ô link để trống, đổ lại gợi ý link đã dùng.
-      resetComposeLink();
+      // Không xoá ô link ở đây: "Đổi kênh" giữa chừng phải giữ nguyên bài đang soạn.
+      // Link bài trước đã được xoá ngay lúc gửi.
       refreshLinkDatalist();
-      const summaryText = window._composeSummaryText || 'kênh đã chọn';
-      const _hint = composeHintBox(postMode === 'schedule'
-        ? 'Soạn nội dung + thêm ảnh 📷 (link ở ô 🔗 phía trên), gửi để chọn giờ đăng nha!'
-        : 'Soạn nội dung + thêm ảnh 📷 (link ở ô 🔗 phía trên), gửi là xong nha!');
       const buttons = [];
       // Lên lịch thêm: giữ nút "Dùng lại nội dung vừa rồi" cho tiện.
       if (postMode === 'schedule') {
@@ -8514,21 +8746,18 @@
           buttons.push({ label: `${xekoIcon('refresh')} Dùng lại nội dung vừa rồi`, handler: () => reuseScheduleDraft() });
         }
       }
-      buttons.push({ label: `${xekoIcon('back')} Làm lại`, handler: () => showTargetSelect(), secondary: true });
-      addBot(`Sẽ đăng lên: ${summaryText}\n${_hint}`, buttons);
+      addBot(postMode === 'schedule'
+        ? 'Soạn bài ở khung bên dưới, rồi bấm <strong>Chọn giờ</strong> để hẹn giờ đăng nha!'
+        : 'Soạn bài ở khung bên dưới, rồi bấm <strong>Đăng bài</strong> là xong nha!', buttons.length ? buttons : null);
+      document.getElementById('msgInput').focus({ preventScroll: true });
     }
 
-    // "Đăng bài tiếp" → soạn nội dung cho bài mới. Giữ nguyên kênh đã chọn; ô link
-    // (🔗 phía trên khung soạn) được reset để không dính link bài trước.
+    // "Đăng bài tiếp" → soạn nội dung cho bài mới. Giữ nguyên kênh đã chọn.
     function continueNextPost() {
       // Nếu đang lên lịch thì tiếp tục theo luồng lịch.
       if (postMode === 'schedule') { startScheduleCompose(); return; }
       _autoPostAfterLink = false;
       _needLinkBeforePost = false;
-      const summaryText = buildChannelSummary(window._channelSelection)
-        || (currentTarget ? (TARGET_LABELS[currentTarget] || currentTarget) : null)
-        || 'kênh đã chọn';
-      window._composeSummaryText = summaryText;
       proceedToCompose();
     }
 
@@ -8565,6 +8794,11 @@
       }
       if (step === 'target') {
         addBot('Bạn nhớ bấm ✓ <strong>Tiếp tục</strong> để xác nhận kênh đăng trước rồi gửi nội dung nha!');
+        return;
+      }
+      // Đang đổi profile/kiểu đăng (vd Ctrl+Enter): không gửi theo lựa chọn cũ đã bị ẩn.
+      if (step !== 'compose') {
+        addBot('Bạn chọn xong profile, kiểu đăng và kênh ở trên rồi hãy gửi bài nha!');
         return;
       }
       const zaloSelCheck = (window._channelSelection || {})[currentProfile] || { zalo: [] };
@@ -8752,27 +8986,26 @@
         // ===== Gộp 1 thông báo "đã nhận bài" cho cả lượt đăng (mọi kênh) =====
         const _destLabels = [];
         if (target) {
-          if (target === 'personal' || target === 'all') _destLabels.push('FB Profile');
-          else if (target === 'group') _destLabels.push(`Group #${groupId}`);
-          else if (target === 'shortcut') { const _sc = { asale: 'Asale', tongkho: 'Tổng Kho' }; _destLabels.push(`Group ${_sc[groupId] || groupId}`); }
-          else _destLabels.push(String(target));
+          if (target === 'personal' || target === 'all') _destLabels.push({ platform: 'fb', icon: 'phone', name: 'FB Profile' });
+          else if (target === 'group') _destLabels.push({ platform: 'fb', icon: 'users', name: `Group #${groupId}` });
+          else if (target === 'shortcut') { const _sc = { asale: 'Asale', tongkho: 'Tổng Kho' }; _destLabels.push({ platform: 'fb', icon: 'users', name: `Group ${_sc[groupId] || groupId}` }); }
+          else _destLabels.push({ platform: 'fb', icon: 'users', name: String(target) });
         }
-        for (const _gid of (customGroupIds || [])) _destLabels.push(`Group FB ${getFbGroupDisplayName(_gid)}`);
-        for (const _p of ((channelSel || {}).fbPages || [])) _destLabels.push(`FB Page ${(channelsData.fbPages || []).find(x => x.key === _p.key)?.name || _p.id}`);
+        for (const _gid of (customGroupIds || [])) _destLabels.push({ platform: 'fb', icon: 'users', name: `Group ${getFbGroupDisplayName(_gid)}` });
+        for (const _p of ((channelSel || {}).fbPages || [])) _destLabels.push({ platform: 'fb', icon: 'file', name: (channelsData.fbPages || []).find(x => x.key === _p.key)?.name || _p.id });
         if (((channelSel || {}).zalo || []).length && (channelSel || {}).zaloAccount) {
           for (const _z of channelSel.zalo) {
             const _zg = (channelsData.zaloGroups || []).find(x => x.key === _z.id);
-            if (_zg) _destLabels.push(`Zalo ${_zg.name}`);
+            if (_zg) _destLabels.push({ platform: 'zalo', icon: 'zalo', name: _zg.name });
           }
         }
         for (const _ig of ((channelSel || {}).instagram || [])) {
           const _igAcc = _igAccountsCache.find(x => x.key === _ig.id);
-          if (_igAcc) _destLabels.push(`Instagram ${_igAcc.name || _igAcc.key}`);
+          if (_igAcc) _destLabels.push({ platform: 'instagram', icon: 'camera', name: _igAcc.name || _igAcc.key });
         }
         if (_destLabels.length) {
-          const _list = _destLabels.map(s => `<strong>${s}</strong>`).join(', ');
-          const _webNote = website ? ` 🔗 (có kèm link sản phẩm).` : '';
-          addBot(`✅ Đã nhận bài, đang đăng lên ${_list}.${_webNote} Theo dõi kết quả ở tab <strong>Kho content</strong> nha!`);
+          const _webNote = website ? `<span class="sent-note">${xekoIcon('link', 'xi xi-sm')}Có kèm link sản phẩm</span>` : '';
+          addBot(`✅ <strong>Đã nhận bài</strong>, đang đăng lên ${_destLabels.length} nơi:${destChips(_destLabels)}${_webNote}${CONTENT_TAB_LINK}`);
         }
 
         // === Gửi request Zalo SỚM (trước khi đăng FB) ===
@@ -9046,25 +9279,14 @@
           }
         }
 
-        // Hien nut tiep tuc — câu chốt theo số bài thật sự đăng được.
-        // Khoá nút của các lượt trước để không chồng nhiều cụm [Đăng bài tiếp]
-        // [Làm lại] active cùng lúc (gây rối + bấm nhầm lượt cũ).
-        disablePrevButtons();
-        // Thống nhất mọi kiểu đăng: gửi xong là hướng theo dõi Dashboard để xem
-        // kết quả thật (chat không kết luận success/fail nữa, tránh báo "fail"
-        // oan khi Dashboard báo "Done"), vẫn giữ câu khích lệ đăng thêm bài.
-        const _sentCount = successCount + unconfirmedCount;
-        addBot(postSentClosing(_sentCount), [
-          { label: `${xekoIcon('post')} Đăng bài tiếp`, handler: () => continueNextPost(), primary: true },
-          { label: `${xekoIcon('back')} Làm lại`, handler: () => showTargetSelect(), secondary: true },
-        ]);
+        // Khung soạn đã sẵn sàng cho bài kế, link kết quả đã có ở bong bóng "Đã nhận bài"
+        // → chỉ khích lệ, không kèm nút. KHÔNG khoá nút cũ ở đây: đoạn này chạy nền,
+        // user có thể đang chọn kênh cho bài tiếp theo. 1 lượt = 1 bài dù đăng nhiều nơi.
+        if (successCount + unconfirmedCount > 0) addBot(pickEncouragement());
       } catch (e) {
         removeTyping();
         if (isProxyTimeout(e)) {
-          addBot('⚠️ Mạng/proxy timeout — chưa xác nhận được bài đã đăng hay chưa. Bạn check Facebook + tab Kho content sau 1-2 phút, đừng bấm đăng lại liền vì có thể đã thành công rồi!', [
-            { label: `${xekoIcon('post')} Đăng bài tiếp`, handler: () => continueNextPost(), primary: true },
-            { label: `${xekoIcon('back')} Làm lại`, handler: () => showTargetSelect(), secondary: true },
-          ]);
+          addBot('⚠️ Mạng/proxy timeout — chưa xác nhận được bài đã đăng hay chưa. Bạn check Facebook + tab Kho content sau 1-2 phút, đừng bấm đăng lại liền vì có thể đã thành công rồi!');
         } else {
           addBot(botSystemError('đăng bài', e));
         }
@@ -9094,11 +9316,7 @@
       postMode = 'schedule';
       _autoPostAfterLink = false;
       _needLinkBeforePost = false;
-      const summaryText = buildChannelSummary(window._channelSelection)
-        || (currentTarget ? (TARGET_LABELS[currentTarget] || currentTarget) : null)
-        || 'kênh đã chọn';
       // Vào thẳng bước soạn nội dung (link nhập ở ô 🔗 phía trên khung soạn).
-      window._composeSummaryText = summaryText;
       proceedToCompose();
     }
 
@@ -9123,17 +9341,10 @@
       scheduleFormId++;
       const formId = scheduleFormId;
       const nowDate = new Date();
-      const localISO = new Date(nowDate.getTime() - nowDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-
-      const selectionSummary = buildChannelSummary(window._channelSelection);
-      let targetText;
-      if (selectionSummary) {
-        targetText = selectionSummary;
-      } else {
-        targetText = TARGET_LABELS[currentTarget] || 'Chưa chọn';
-        if (currentTarget === 'allgroup') targetText = 'Asale + Tổng Kho';
-        if (currentTarget === 'all') targetText = 'FB Profile + Asale + Tổng Kho';
-      }
+      const toLocalISO = ms => new Date(ms - nowDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const localISO = toLocalISO(nowDate.getTime());
+      // Gợi ý sau 30 phút: để đúng giờ hiện tại thì server từ chối vì đã qua.
+      const defaultISO = toLocalISO(nowDate.getTime() + 30 * 60000);
 
       const chat = document.getElementById('chatArea');
       const row = document.createElement('div');
@@ -9141,12 +9352,12 @@
       row.innerHTML = `
         <img class="msg-avatar" src="${BOT_AVATAR}" alt="Xeko">
         <div class="msg bot">
-          Đăng lên <strong>${targetText}</strong> — chọn giờ:<br>
-          <input type="datetime-local" id="scheduleTime_${formId}" value="${localISO}" min="${localISO}"
+          <strong>Chọn giờ đăng</strong>${destChips(currentDestLabels())}
+          <input type="datetime-local" id="scheduleTime_${formId}" value="${defaultISO}" min="${localISO}"
             style="padding:8px 12px; border-radius:8px; border:1px solid #ddd; background:#f8f8f8; color:#1a1a1a; font-size:14px; margin:8px 0; max-width:100%;">
           <div class="msg-buttons">
             <button class="msg-btn primary" onclick="submitSchedule(${formId})">${xekoIcon('clock')} Đặt lịch</button>
-            <button class="msg-btn secondary" onclick="showTargetSelect()">${xekoIcon('back')} Đổi kênh</button>
+            <button class="msg-btn secondary" onclick="showTargetSelect({ keepSelection: true })">${xekoIcon('back')} Đổi kênh</button>
           </div>
           <div class="msg-time">${now()}</div>
         </div>`;
@@ -9185,7 +9396,8 @@
       const hasZaloSelection = (zaloSelCheck.zalo || []).length > 0;
       const customIds = window._customGroupIds || [];
       const hasCustomFbSelection = customIds.length > 0;
-      if (!currentTarget && !hasZaloSelection && !hasCustomFbSelection) {
+      const hasFbPageSelection = (zaloSelCheck.fbPages || []).length > 0;
+      if (!currentTarget && !hasZaloSelection && !hasCustomFbSelection && !hasFbPageSelection) {
         resetMsgInput();
         addBot('Bạn chọn nơi đăng trước đã nha!', [
           { label: `${xekoIcon('pin')} Chọn nơi đăng`, handler: () => showTargetSelect() },
@@ -9265,6 +9477,12 @@
           } catch (e) {
             errors.push(`${gLabel}: ${e.message}`);
           }
+        }
+
+        // Chốt chặn: server chưa có lịch Instagram → báo thay vì bỏ qua âm thầm.
+        for (const ig of (zaloSelCheck.instagram || [])) {
+          const acc = _igAccountsCache.find(x => x.key === ig.id);
+          errors.push(`Instagram ${escapeHtml((acc && acc.name) || ig.id)}: chưa hẹn giờ được, bạn đăng ngay giúp Xeko nha`);
         }
 
         // Schedule FB pages
@@ -12543,6 +12761,7 @@
         });
         const payload = {
           html: clone.innerHTML,
+          email: _meEmail || window._chatOwnerEmail || '',
           currentProfile,
           currentProfileName,
           currentTarget,
@@ -12596,7 +12815,11 @@
         const chat = document.getElementById('chatArea');
         if (!chat) return false;
         chat.innerHTML = state.html;
+        // Bộ đếm id (channelPanel_1, scheduleTime_1...) chạy lại từ đầu sau reload → bỏ id
+        // trong lịch sử, nếu không getElementById lấy nhầm khung cũ và đăng sai kênh.
+        chat.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
         chat.scrollTop = chat.scrollHeight;
+        window._chatOwnerEmail = state.email || '';
         currentProfile = state.currentProfile || null;
         currentProfileName = state.currentProfileName || null;
         currentTarget = state.currentTarget || null;
@@ -12605,6 +12828,9 @@
         if (state.channelSelection) window._channelSelection = state.channelSelection;
         if (state.customGroupIds) window._customGroupIds = state.customGroupIds;
         if (currentProfileName) updateHeaderProfile(currentProfileName);
+        updateLinkBarVisibility();
+        // Cần danh sách kênh để hiện đúng tên (chưa tải thì chỉ có key).
+        if (step === 'compose') Promise.all([loadChannels(), loadIgAccounts()]).then(updateLinkBarVisibility);
         return true;
       } catch {
         clearChatState();
@@ -12818,6 +13044,11 @@
 
     // Khoi dong: restore neu co state cu, neu khong thi welcome moi
     if (restoreChatState()) {
+      // Đoạn chat của người khác dùng chung trình duyệt → bỏ, không để đăng tiếp theo kênh của họ.
+      ensureMe().then(email => {
+        if (email && window._chatOwnerEmail && window._chatOwnerEmail !== email) clearChat();
+        window._chatOwnerEmail = '';
+      });
       // Nút trong lịch sử restore chỉ là HTML — handler (addEventListener) đã mất,
       // bấm vào không ăn gì → khoá hết. Đang dừng đúng bước chọn kênh thì dựng
       // lại khung MỚI còn hoạt động luôn (khung cũ bị khoá nhưng nhìn vẫn như
@@ -12826,6 +13057,8 @@
       disablePrevButtons();
       if (step === 'target') {
         showTargetSelect();
+      } else if (step === 'confirm') {
+        startWithProfile();
       } else {
         showWelcomeBack();
       }
