@@ -3731,22 +3731,13 @@
       .ch-row-actions { opacity:1; }
     }
 
-    /* ===== ĐĂNG BÀI: thanh bước, cột chat giữa, khung soạn dạng thẻ ===== */
+    /* ===== ĐĂNG BÀI: cột chat giữa, khung soạn dạng thẻ ===== */
     #pageDangBai { --post-col: 860px; --post-line: #dbe6f5; --post-soft: #f3f7fd; --post-card: #fff; --post-text: #0c1a2e; --post-muted: #506580; --post-accent: #2563EB; }
     [data-theme="dark"] #pageDangBai { --post-line: #2b3d5c; --post-soft: #1b2a45; --post-card: #14213a; --post-text: #e6eef9; --post-muted: #9fb2cd; --post-accent: #7fb0ff; }
     [data-theme="dark"] #pageDangBai .header h1, [data-theme="dark"] #pageDangBai .header #accountTrigger { color: #e6eef9 !important; }
     #pageDangBai button, #pageDangBai input, #pageDangBai textarea { font-family: inherit; }
     #pageDangBai button:focus-visible { outline: 2px solid var(--post-accent); outline-offset: 2px; }
 
-    .post-steps { list-style: none; display: flex; align-items: center; box-sizing: border-box; width: 100%; max-width: var(--post-col); margin: 0 auto; padding: 12px 16px 6px; flex-shrink: 0; }
-    .post-steps li { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: var(--post-muted); white-space: nowrap; }
-    .post-steps li:not(:last-child) { flex: 1; }
-    .post-steps li:not(:last-child)::after { content: ""; flex: 1; height: 2px; border-radius: 2px; margin: 0 10px 0 3px; background: var(--post-line); }
-    .post-steps li.done:not(:last-child)::after { background: var(--post-accent); }
-    .post-steps li.current { color: var(--post-text); font-weight: 700; }
-    .post-step-dot { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 11.5px; font-weight: 700; background: var(--post-card); border: 1.5px solid var(--post-line); }
-    .post-steps li.current .post-step-dot { background: #2563EB; border-color: #2563EB; color: #fff; }
-    .post-steps li.done .post-step-dot { border-color: var(--post-accent); color: var(--post-accent); }
 
     #pageDangBai .chat-area { padding: 10px max(16px, calc((100% - var(--post-col)) / 2)) 14px; gap: 8px; }
     #pageDangBai .msg.user { background: #2563EB !important; box-shadow: none !important; }
@@ -3825,9 +3816,6 @@
     #postComposer .btn-send:disabled { background: var(--post-line) !important; color: var(--post-muted) !important; }
 
     @media (max-width: 768px) {
-      .post-steps { padding: 10px 14px 4px; }
-      .post-steps li:not(.current) .post-step-label { display: none; }
-      .post-steps li:not(:last-child)::after { margin: 0 7px 0 0; }
       #pageDangBai .chat-area { padding: 8px 12px 10px; }
       #pageDangBai .msg-row { max-width: 94%; }
       .post-composer { width: calc(100% - 20px); margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
@@ -4490,8 +4478,6 @@
     <button onclick="reloadFresh()" title="Làm mới trang" aria-label="Làm mới" style="margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;border:1px solid #e5e7eb;background:#fff;color:#374151;cursor:pointer;flex-shrink:0;"><svg class="xi" style="width:16px;height:16px;"><use href="#ic-refresh"/></svg></button>
     <button id="btnChangeProfile" onclick="showProfileSelect()" style="display:none;margin-left:8px;padding:5px 12px;border-radius:8px;border:1px solid #e5e7eb;background:#ffffff;color:#374151;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;"><svg class="xi xi-sm" aria-hidden="true"><use href="#ic-user"/></svg> <span class="btn-label">Đổi Profile</span></button>
   </div>
-
-  <ol class="post-steps" id="postSteps" aria-label="Các bước đăng bài"></ol>
 
   <div class="chat-area" id="chatArea"></div>
 
@@ -8623,7 +8609,7 @@
       currentWebsite = '';
     }
 
-    // Đồng bộ thanh bước + khung soạn với `step`: kênh đích, ô link và nút đăng chỉ
+    // Đồng bộ khung soạn với `step`: kênh đích, ô link và nút đăng chỉ
     // dùng được ở bước soạn bài. Gọi sau MỖI lần đổi step.
     function updateLinkBarVisibility() {
       const composing = step === 'compose';
@@ -8641,12 +8627,6 @@
         : 'Chọn kênh đăng trước, rồi soạn bài ở đây';
       document.getElementById('sendBtn').disabled = !composing;
       document.getElementById('sendBtnLabel').textContent = scheduling ? 'Chọn giờ' : 'Đăng bài';
-
-      const steps = ['Profile', 'Kiểu đăng', 'Kênh', 'Soạn bài'];
-      if (scheduling) steps.push('Giờ đăng');
-      const at = { mode: 1, target: 2, compose: 3, 'schedule-time': 4 }[step] || 0;
-      document.getElementById('postSteps').innerHTML = steps.map((label, i) =>
-        `<li class="${i < at ? 'done' : i === at ? 'current' : ''}"${i === at ? ' aria-current="step"' : ''}><span class="post-step-dot">${i < at ? xekoIcon('check', 'xi xi-sm') : i + 1}</span><span class="post-step-label">${label}</span></li>`).join('');
     }
 
     // Hiện lời nhắc soạn nội dung (bước compose). Link sản phẩm nhập trực tiếp ở
