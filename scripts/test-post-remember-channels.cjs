@@ -10,7 +10,8 @@ const shotDir = process.env.POST_SCREENSHOT_DIR;
 
 async function run(browser, name, viewport) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block', deviceScaleFactor: shotDir ? 2 : 1 });
-  const lt = { fbGroups: ['g1', 'g2'], fbPages: [], zaloGroups: ['z1'], zaloAccount: 'za', instagram: ['ig1'] };
+  let me = 'a@b.c';
+  const lt = { fbGroups: ['g1', 'g2'], fbPages: ['pg'], zaloGroups: ['z1'], zaloAccount: 'za', instagram: ['ig1'] };
   const posts = [], errors = [];
   await context.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url()), json = body => route.fulfill({ json: body });
@@ -23,9 +24,9 @@ async function run(browser, name, viewport) {
     }
     if (url.pathname.startsWith('/api/job/')) return json({ status: 'done', result: { success: true } });
     if (url.pathname.startsWith('/api/zalo/status')) return json({ status: 'done', success: true });
-    if (url.pathname === '/api/me') return json({ success: true, email: 'a@b.c', isXekoAdmin: true });
+    if (url.pathname === '/api/me') return json({ success: true, email: me, isXekoAdmin: true });
     if (url.pathname === '/api/accounts') return json({ facebook: [{ key: 'lt', name: 'Linh Thảo US' }, { key: 'p2', name: 'Profile 2' }], instagram: [{ key: 'ig1', name: 'tram10230129' }] });
-    if (url.pathname === '/api/channels') return json({ fbGroups: [{ key: 'g1', id: '1', name: 'G1', category: 'Test' }, { key: 'g2', id: '2', name: 'G2', category: 'Test' }], fbPages: [], zaloGroups: [{ key: 'z1', name: 'Test đăng bài' }], profileChannels: { lt } });
+    if (url.pathname === '/api/channels') return json({ fbGroups: [{ key: 'g1', id: '1', name: 'G1', category: 'Test' }, { key: 'g2', id: '2', name: 'G2', category: 'Test' }], fbPages: [{ key: 'pg', id: '9', name: 'Page Mỹ phẩm' }], zaloGroups: [{ key: 'z1', name: 'Test đăng bài' }], profileChannels: { lt } });
     return json({ success: true, profiles: [], accounts: [], channels: [], data: [], rows: [], history: [], stats: {}, total: 0 });
   });
   const page = await context.newPage();
@@ -35,11 +36,16 @@ async function run(browser, name, viewport) {
   const shot = async k => { if (shotDir) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(shotDir, `${name}-${k}.png`) }); } };
   const dest = () => page.locator('#composerDest .dest-chip').allTextContents();
   const waitPosts = async n => { for (let i = 0; i < 50 && posts.length < n; i++) await page.waitForTimeout(100); assert.equal(posts.length, n); };
+  // App tự mở Dashboard sau khi /api/me xong → chờ khởi động xong rồi mới sang Đăng bài.
+  const openPost = async () => {
+    await page.locator('.sidebar-item-enter').first().waitFor({ state: 'attached' });
+    await page.evaluate(() => switchPage('post'));
+  };
   // Mở mới hoàn toàn (như quá 24h): mất lịch sử chat, còn kênh đã nhớ.
-  const reopen = async () => { await page.locator('#pageDangBai button[title="Làm mới trang"]').click(); await page.waitForTimeout(300); await page.waitForLoadState('load'); await page.evaluate(() => switchPage('post')); };
+  const reopen = async () => { await page.locator('#pageDangBai button[title="Làm mới trang"]').click(); await page.waitForTimeout(300); await page.waitForLoadState('load'); await openPost(); };
 
   await page.goto('https://xeko.test/');
-  await page.evaluate(() => switchPage('post'));
+  await openPost();
   await button('Chọn Profile').click();
   await button('Linh Thảo US').click();
   await button('Đăng ngay').click();
@@ -99,6 +105,51 @@ async function run(browser, name, viewport) {
   await button('Đặt lịch').click();
   await waitPosts(5);
   assert.equal(posts[4], '/api/schedule');
+
+  // Chỉ chọn FB Page vẫn lên lịch được; Instagram bị khoá khi hẹn giờ.
+  await reopen();
+  await button('Đổi kênh').click();
+  await button('Đổi chế độ').click();
+  await button('Lên lịch').click();
+  await chip('Page Mỹ phẩm').click();
+  assert.equal(await chip('tram10230129').locator('input').isDisabled(), true);
+  await shot('4-schedule');
+  await button('Tiếp tục').click();
+  await page.fill('#msgInput', 'Set <b>quà</b> giá <500k & freeship');
+  await page.click('#sendBtn');
+  assert.match(await page.locator('#chatArea .msg.user').last().textContent(), /Set <b>quà<\/b> giá <500k & freeship/);
+  await button('Đặt lịch').click();
+  await waitPosts(6);
+
+  // Đăng ngay có Instagram → lần sau chọn "Lên lịch" thì Instagram bị bỏ ra và có báo.
+  await reopen();
+  await button('Đổi kênh').click();
+  await chip('tram10230129').click();
+  await button('Tiếp tục').click();
+  await page.waitForTimeout(200);
+  await shot('5-dest');
+  await page.click('#btnAiSuggest');
+  assert.equal(await page.locator('#aiHint').isVisible(), true);
+  await shot('6-ai-hint');
+  if (viewport.width < 768) {
+    assert.equal(await page.locator('#composerDest .dest-chip:visible').count(), 1);
+    await page.click('.composer-dest-more');
+    assert.equal(await page.locator('#composerDest .dest-chip:visible').count(), 2);
+    await shot('7-dest-open');
+  }
+  await reopen();
+  await button('Lên lịch').click();
+  await page.locator('#chatArea .msg.bot', { hasText: 'Instagram chưa hẹn giờ được' }).waitFor();
+  assert.deepEqual(await dest(), ['Page Mỹ phẩm']);
+
+  // Người khác đăng nhập cùng trình duyệt: không thấy chat cũ lẫn kênh của người trước.
+  await page.waitForTimeout(500);
+  me = 'khac@b.c';
+  await page.reload();
+  await openPost();
+  await button('Chọn Profile').waitFor();
+  assert.equal(await button('Đúng kênh này').count(), 0);
+  assert.equal(await page.locator('#sendBtn').isDisabled(), true);
   assert.deepEqual(errors, []);
   await context.close();
 }
@@ -107,6 +158,6 @@ async function run(browser, name, viewport) {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
     await Promise.all([run(browser, 'desktop', { width: 1440, height: 900 }), run(browser, 'mobile', { width: 390, height: 844 })]);
-    console.log('PASS: nhớ kênh lần trước, xác nhận trước khi gửi, bỏ kênh đã gỡ, đổi profile, lên lịch.');
+    console.log('PASS: nhớ kênh lần trước, xác nhận trước khi gửi, bỏ kênh đã gỡ, đổi profile, lên lịch, FB Page, Instagram, nhiều người dùng chung máy.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

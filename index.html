@@ -3783,9 +3783,14 @@
     .composer-dest { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--post-soft); border-bottom: 1px solid var(--post-line); }
     .composer-dest[hidden] { display: none; }
     .composer-dest-label { font-size: 12.5px; color: var(--post-muted); white-space: nowrap; }
-    .composer-dest .dest-chips { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .composer-dest .dest-chips::-webkit-scrollbar { display: none; }
-    .composer-dest .dest-chip { flex-shrink: 0; white-space: nowrap; }
+    .composer-dest .dest-chips { flex: 1; min-width: 0; margin: 0; max-height: 86px; overflow-y: auto; }
+    .composer-dest-more { display: none; border: none; border-radius: 999px; padding: 4px 11px; background: #dbe8fd; color: #1259b8; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    [data-theme="dark"] .composer-dest-more { background: #2b4676; color: #d5e5ff; }
+    .chan-note { width: 100%; font-size: 12.5px; color: var(--post-muted); }
+    .ai-hint { order: 9; flex: 0 0 100%; padding: 2px 4px 0; font-size: 12.5px; color: var(--post-muted); }
+    .ai-hint[hidden] { display: none; }
+    #postComposer .ai-badge-btn.needs-image { background: var(--post-soft); border: 1px solid var(--post-line); color: var(--post-muted); box-shadow: none; }
+    #postComposer .ai-badge-btn.needs-image path { fill: currentColor; }
     .composer-dest-edit { border: none; background: none; color: var(--post-accent); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; padding: 4px; }
     .composer-dest-edit:hover { text-decoration: underline; }
     #postComposer .image-preview { margin: 0; padding: 12px 14px 4px; border: none !important; border-radius: 0; background: none !important; box-shadow: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
@@ -3814,6 +3819,14 @@
     @media (max-width: 768px) {
       #pageDangBai .chat-area { padding: 8px 12px 10px; }
       #pageDangBai .msg-row { max-width: 94%; }
+      .composer-dest-more { display: block; }
+      .composer-dest:not(.expanded) .dest-chips { flex: 0 1 auto; flex-wrap: nowrap; overflow: hidden; }
+      .composer-dest:not(.expanded) .dest-chip:not(:first-child) { display: none; }
+      .composer-dest:not(.expanded) .dest-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+      .composer-dest:not(.expanded) .dest-chip .xi { vertical-align: -2px; margin-right: 5px; }
+      .composer-dest-edit { margin-left: auto; }
+      .composer-dest.expanded { flex-wrap: wrap; row-gap: 6px; }
+      .composer-dest.expanded .dest-chips { order: 9; flex: 0 0 100%; }
       .post-composer { width: calc(100% - 20px); margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
       #pageDangBai .channel-item { padding-top: 9px; padding-bottom: 9px; }
       #postComposer .btn-attach, #postComposer .btn-extras, #postComposer .btn-send { height: 40px; }
@@ -4500,7 +4513,8 @@
     </div>
     <input type="text" id="groupIdInput" placeholder="Nhập Group ID..." autocomplete="off" style="display:none; width:140px;">
     <button class="btn-icon btn-extras" id="btnExtras" onclick="toggleExtrasPicker('emoji')" aria-label="Emoji &amp; Kiểu chữ" type="button"><svg class="xi xi-md"><use href="#ic-smile"/></svg></button>
-    <button id="btnAiSuggest" class="ai-badge-btn" onclick="openAiSheet()" style="display:none;" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button>
+    <button id="btnAiSuggest" type="button" class="ai-badge-btn needs-image" onclick="clickAiSuggest()" aria-label="Gợi ý AI"><svg width="13" height="13" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:3px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="white"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="white" opacity="0.85"/></svg>AI</button>
+    <span class="ai-hint" id="aiHint" role="status" hidden></span>
     <button class="btn-icon btn-send" id="sendBtn" onclick="sendMessage()" title="Ctrl + Enter"><span id="sendBtnLabel">Đăng bài</span><svg class="xi xi-md" aria-hidden="true"><use href="#ic-send"/></svg></button>
   </div>
   </div>
@@ -7184,7 +7198,8 @@
       return row;
     }
 
-    function addUser(text, photos = []) {
+    // `text` là chữ thuần (được escape); chỉ truyền isHtml=true cho markup do app tự dựng.
+    function addUser(text, photos = [], isHtml = false) {
       const chat = document.getElementById('chatArea');
       const last = chat.lastElementChild;
       const isGrouped =
@@ -7195,7 +7210,7 @@
       row.className = 'msg-row user' + (isGrouped ? ' grouped' : '');
 
       let content = '';
-      if (text) content += text.replace(/\n/g, '<br>');
+      if (text) content += (isHtml ? text : escapeHtml(text)).replace(/\n/g, '<br>');
       content += buildPhotoGrid(photos);
 
       row.innerHTML = `
@@ -7305,7 +7320,7 @@
         }
 
         // Lần trước đã đăng từ profile nào thì mở lại đúng profile đó (đổi ở nút Đổi Profile).
-        const lastKey = loadLastChannels().last;
+        const lastKey = (await loadLastChannels()).last;
         const lastProfile = profiles.find(p => p.key === lastKey);
         if (lastProfile) {
           autoSelectProfile(lastProfile);
@@ -7538,9 +7553,11 @@
       // "Kênh" (giống FB group/Zalo), không hiện tất cả tài khoản IG có trong hệ thống.
       if ((p.instagram || []).length > 0) {
         panelHtml += `<div class="chan-sec"><div class="chip-section-label" style="color:#833AB4;font-weight:700;">${xekoIcon('camera')} Instagram</div>`;
+        const igOff = postMode === 'schedule';
+        if (igOff) panelHtml += `<div class="chan-note">Chưa hẹn giờ được cho Instagram, chỉ đăng ngay được thôi nha.</div>`;
         for (const ig of p.instagram) {
-          panelHtml += `<label class="channel-item ch-instagram" data-panel="${pid}" data-platform="instagram" data-profile="${currentProfile}" data-chid="${escapeHtml(ig.key)}">
-            <span class="ch-dot"></span><input type="checkbox" onchange="onChannelChange(${pid})"> ${xekoIcon('camera')} ${escapeHtml(ig.name || ig.key)}
+          panelHtml += `<label class="channel-item ch-instagram${igOff ? ' disabled' : ''}" data-panel="${pid}" data-platform="instagram" data-profile="${currentProfile}" data-chid="${escapeHtml(ig.key)}">
+            <span class="ch-dot"></span><input type="checkbox"${igOff ? ' disabled' : ''} onchange="onChannelChange(${pid})"> ${xekoIcon('camera')} ${escapeHtml(ig.name || ig.key)}
           </label>`;
         }
         panelHtml += `</div>`;
@@ -7601,7 +7618,8 @@
           : chid.startsWith('page:') ? has(sel.fbPages, chid)
           : chid === 'cat' ? fb.some(c => c.id === 'cat' && c.category === category)
           : has(fb, chid);
-        if (on) item.querySelector('input').checked = true;
+        const input = item.querySelector('input');
+        if (on && !input.disabled) input.checked = true;
       });
       const customIds = fb.filter(c => c.id === 'custom').map(c => c.groupId);
       if (customIds.length) {
@@ -7797,9 +7815,9 @@
       });
 
       disablePrevButtons();
-      addUser(destChips(getChannelLabels(selected)));
+      addUser(destChips(getChannelLabels(selected)), [], true);
       applyChannelSelection(selected);
-      rememberChannels(currentProfile, selected[currentProfile]);
+      rememberChannels(currentProfile, selected[currentProfile], postMode);
       proceedToCompose();
     }
 
@@ -7856,22 +7874,42 @@
       currentTarget = target;
     }
 
-    // ===== Nhớ kênh lần trước (theo từng profile, trên trình duyệt này) =====
-    const LAST_CHANNELS_KEY = 'xeko_last_channels_v1'; // { last: profileKey, profiles: { [profileKey]: selection } }
+    // Email đang đăng nhập — tách dữ liệu nhớ trên trình duyệt khi nhiều người dùng chung máy.
+    let _meEmail = '';
+    let _mePromise = null;
+    function ensureMe() {
+      if (!_mePromise) {
+        _mePromise = fetch(BASE_URL + '/api/me', { credentials: 'include' })
+          .then(parseJson)
+          .then(d => (_meEmail = String((d && d.email) || '').toLowerCase()))
+          .catch(() => { _mePromise = null; return ''; });
+      }
+      return _mePromise;
+    }
 
-    function loadLastChannels() {
-      try {
-        const d = JSON.parse(localStorage.getItem(LAST_CHANNELS_KEY));
-        if (d && d.profiles) return d;
-      } catch {}
+    // ===== Nhớ kênh lần trước (theo tài khoản + profile, trên trình duyệt này) =====
+    // { last: profileKey, profiles: { [profileKey]: selection } }. Chưa biết email → không nhớ/gợi ý.
+    const lastChannelsKey = () => `xeko_last_channels_v1:${_meEmail}`;
+
+    async function loadLastChannels() {
+      if (await ensureMe()) {
+        try {
+          const d = JSON.parse(localStorage.getItem(lastChannelsKey()));
+          if (d && d.profiles) return d;
+        } catch {}
+      }
       return { last: null, profiles: {} };
     }
 
-    function rememberChannels(profileKey, sel) {
-      const d = loadLastChannels();
+    async function rememberChannels(profileKey, sel, mode) {
+      const d = await loadLastChannels();
+      if (!_meEmail) return;
+      // Lên lịch không tick được Instagram → giữ Instagram đã nhớ cho lần đăng ngay sau.
+      const prev = d.profiles[profileKey];
+      const instagram = mode === 'schedule' ? ((prev && prev.instagram) || []) : sel.instagram;
       d.last = profileKey;
-      d.profiles[profileKey] = sel;
-      try { localStorage.setItem(LAST_CHANNELS_KEY, JSON.stringify(d)); } catch {}
+      d.profiles[profileKey] = { ...sel, instagram };
+      try { localStorage.setItem(lastChannelsKey(), JSON.stringify(d)); } catch {}
     }
 
     // Đối chiếu kênh đã nhớ với cấu hình hiện tại: kênh bị gỡ khỏi profile thì bỏ ra.
@@ -7900,7 +7938,8 @@
     // gửi được bài), chưa có thì hỏi kiểu đăng như bình thường.
     async function startWithProfile() {
       const profile = currentProfile;
-      const saved = loadLastChannels().profiles[profile];
+      const saved = (await loadLastChannels()).profiles[profile];
+      if (currentProfile !== profile) return;
       if (saved) {
         await Promise.all([loadChannels(), loadIgAccounts()]);
         if (currentProfile !== profile) return;
@@ -7915,6 +7954,11 @@
             disablePrevButtons();
             postMode = mode;
             addUser(label);
+            if (mode === 'schedule' && clean.instagram.length) {
+              applyChannelSelection({ [profile]: { ...clean, instagram: [] } });
+              addBot('Instagram chưa hẹn giờ được nên Xeko bỏ ra khỏi lịch này nha. Các kênh khác vẫn giữ nguyên.');
+              if (!currentDestLabels().length) { showTargetSelect(); return; }
+            }
             proceedToCompose();
           };
           const buttons = [
@@ -7977,6 +8021,7 @@
       document.getElementById('previewImages').innerHTML = '';
       const countEl = document.getElementById('imageCount');
       if (countEl) countEl.textContent = '';
+      document.getElementById('btnAiSuggest').classList.add('needs-image');
       closeAiSheet();
     }
 
@@ -7988,7 +8033,8 @@
       previewDiv.innerHTML = '';
       if (selectedFiles.length > 0) {
         preview.classList.add('show');
-        if (btnAi) btnAi.style.display = '';
+        if (btnAi) btnAi.classList.remove('needs-image');
+        document.getElementById('aiHint').hidden = true;
         if (countEl) countEl.textContent = `Đã chọn ${selectedFiles.length} ảnh`;
         selectedFiles.forEach((file, index) => {
           const item = document.createElement('div');
@@ -8012,7 +8058,7 @@
         });
       } else {
         preview.classList.remove('show');
-        if (btnAi) btnAi.style.display = 'none';
+        if (btnAi) btnAi.classList.add('needs-image');
         if (countEl) countEl.textContent = '';
         closeAiSheet();
       }
@@ -8084,6 +8130,14 @@
     let _aiCurrentResult = '';
     let _aiTarget = 'post'; // 'post' (khung chat đăng bài) | 'category' (nội dung cho danh mục)
     let _aiCategoryImages = [];
+
+    // AI viết từ ảnh nên cần ảnh trước; chưa có thì chỉ cho user biết phải làm gì.
+    function clickAiSuggest() {
+      if (selectedFiles.length > 0) { openAiSheet(); return; }
+      const hint = document.getElementById('aiHint');
+      hint.textContent = 'Thêm ảnh sản phẩm trước, AI sẽ nhìn ảnh và viết bài giúp bạn.';
+      hint.hidden = false;
+    }
 
     function openAiSheet(target, overrides) {
       _aiTarget = target || 'post';
@@ -8653,9 +8707,11 @@
       document.getElementById('linkBar').classList.toggle('show', composing);
 
       const dest = document.getElementById('composerDest');
+      const destLabels = composing ? currentDestLabels() : [];
+      dest.classList.remove('expanded');
       dest.hidden = !composing;
       dest.innerHTML = composing
-        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(currentDestLabels())}<button type="button" class="composer-dest-edit" onclick="showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
+        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(destLabels)}${destLabels.length > 1 ? `<button type="button" class="composer-dest-more" aria-expanded="false" aria-label="Xem đủ ${destLabels.length} kênh" onclick="toggleDestChips(this)">+${destLabels.length - 1}</button>` : ''}<button type="button" class="composer-dest-edit" onclick="showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
         : '';
 
       document.getElementById('msgInput').placeholder = composing ? 'Nhập nội dung bài viết...'
@@ -8664,6 +8720,13 @@
         : 'Chọn kênh đăng trước, rồi soạn bài ở đây';
       document.getElementById('sendBtn').disabled = !composing;
       document.getElementById('sendBtnLabel').textContent = scheduling ? 'Chọn giờ' : 'Đăng bài';
+    }
+
+    // Mobile chỉ hiện kênh đầu + "+N"; bấm để xem đủ / thu lại.
+    function toggleDestChips(btn) {
+      const open = document.getElementById('composerDest').classList.toggle('expanded');
+      btn.setAttribute('aria-expanded', open);
+      btn.textContent = open ? 'Thu gọn' : `+${currentDestLabels().length - 1}`;
     }
 
     // Hiện lời nhắc soạn nội dung (bước compose). Link sản phẩm nhập trực tiếp ở
@@ -9278,7 +9341,10 @@
       scheduleFormId++;
       const formId = scheduleFormId;
       const nowDate = new Date();
-      const localISO = new Date(nowDate.getTime() - nowDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const toLocalISO = ms => new Date(ms - nowDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const localISO = toLocalISO(nowDate.getTime());
+      // Gợi ý sau 30 phút: để đúng giờ hiện tại thì server từ chối vì đã qua.
+      const defaultISO = toLocalISO(nowDate.getTime() + 30 * 60000);
 
       const chat = document.getElementById('chatArea');
       const row = document.createElement('div');
@@ -9287,7 +9353,7 @@
         <img class="msg-avatar" src="${BOT_AVATAR}" alt="Xeko">
         <div class="msg bot">
           <strong>Chọn giờ đăng</strong>${destChips(currentDestLabels())}
-          <input type="datetime-local" id="scheduleTime_${formId}" value="${localISO}" min="${localISO}"
+          <input type="datetime-local" id="scheduleTime_${formId}" value="${defaultISO}" min="${localISO}"
             style="padding:8px 12px; border-radius:8px; border:1px solid #ddd; background:#f8f8f8; color:#1a1a1a; font-size:14px; margin:8px 0; max-width:100%;">
           <div class="msg-buttons">
             <button class="msg-btn primary" onclick="submitSchedule(${formId})">${xekoIcon('clock')} Đặt lịch</button>
@@ -9330,7 +9396,8 @@
       const hasZaloSelection = (zaloSelCheck.zalo || []).length > 0;
       const customIds = window._customGroupIds || [];
       const hasCustomFbSelection = customIds.length > 0;
-      if (!currentTarget && !hasZaloSelection && !hasCustomFbSelection) {
+      const hasFbPageSelection = (zaloSelCheck.fbPages || []).length > 0;
+      if (!currentTarget && !hasZaloSelection && !hasCustomFbSelection && !hasFbPageSelection) {
         resetMsgInput();
         addBot('Bạn chọn nơi đăng trước đã nha!', [
           { label: `${xekoIcon('pin')} Chọn nơi đăng`, handler: () => showTargetSelect() },
@@ -9410,6 +9477,12 @@
           } catch (e) {
             errors.push(`${gLabel}: ${e.message}`);
           }
+        }
+
+        // Chốt chặn: server chưa có lịch Instagram → báo thay vì bỏ qua âm thầm.
+        for (const ig of (zaloSelCheck.instagram || [])) {
+          const acc = _igAccountsCache.find(x => x.key === ig.id);
+          errors.push(`Instagram ${escapeHtml((acc && acc.name) || ig.id)}: chưa hẹn giờ được, bạn đăng ngay giúp Xeko nha`);
         }
 
         // Schedule FB pages
@@ -12688,6 +12761,7 @@
         });
         const payload = {
           html: clone.innerHTML,
+          email: _meEmail || window._chatOwnerEmail || '',
           currentProfile,
           currentProfileName,
           currentTarget,
@@ -12745,6 +12819,7 @@
         // trong lịch sử, nếu không getElementById lấy nhầm khung cũ và đăng sai kênh.
         chat.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
         chat.scrollTop = chat.scrollHeight;
+        window._chatOwnerEmail = state.email || '';
         currentProfile = state.currentProfile || null;
         currentProfileName = state.currentProfileName || null;
         currentTarget = state.currentTarget || null;
@@ -12969,6 +13044,11 @@
 
     // Khoi dong: restore neu co state cu, neu khong thi welcome moi
     if (restoreChatState()) {
+      // Đoạn chat của người khác dùng chung trình duyệt → bỏ, không để đăng tiếp theo kênh của họ.
+      ensureMe().then(email => {
+        if (email && window._chatOwnerEmail && window._chatOwnerEmail !== email) clearChat();
+        window._chatOwnerEmail = '';
+      });
       // Nút trong lịch sử restore chỉ là HTML — handler (addEventListener) đã mất,
       // bấm vào không ăn gì → khoá hết. Đang dừng đúng bước chọn kênh thì dựng
       // lại khung MỚI còn hoạt động luôn (khung cũ bị khoá nhưng nhìn vẫn như
