@@ -940,7 +940,10 @@ function showDealView(view) {
     const on = tab.dataset.dealView === view;
     tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
   }
-  if (view === 'content' && $('view-dot')) $('view-dot').hidden = true;
+  if (view === 'content') {
+    if ($('view-dot')) $('view-dot').hidden = true;
+    renderContentThumbs();
+  }
 }
 function markDealContentReady() {
   const contentTab = dealViewTabs.find(tab => tab.dataset.dealView === 'content');
@@ -960,6 +963,25 @@ $('view-write')?.addEventListener('click', () => {
   if ($('ai-panel').hidden) $('ai-suggest').click();
 });
 
+// Ảnh chỉ hiển thị đầy đủ ở tab "Sản phẩm" để đỡ dài trang (xem comment ở
+// showDealView) -- dải thumbnail nhỏ này lặp lại đúng ảnh đã chọn ngay trên ô
+// viết nội dung, để xem lại trước khi đăng mà khỏi chuyển qua lại 2 tab.
+function renderContentThumbs() {
+  const box = $('content-thumbs');
+  if (!box) return;
+  const urls = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value);
+  box.innerHTML = '';
+  box.hidden = urls.length === 0;
+  urls.forEach((src, i) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = 'Ảnh sản phẩm ' + (i + 1);
+    img.loading = 'lazy';
+    img.addEventListener('error', () => img.remove());
+    box.append(img);
+  });
+}
+
 function updateSelectedCount() {
   const total = root.querySelectorAll('.draft-image').length;
   const checked = root.querySelectorAll('.draft-image:checked').length;
@@ -969,6 +991,7 @@ function updateSelectedCount() {
   const aiBtn = $('ai-suggest');
   if (aiBtn) aiBtn.style.display = checked > 0 ? '' : 'none';
   if ($('view-write')) $('view-write').disabled = checked === 0;
+  renderContentThumbs();
 }
 $('images').addEventListener('change', (e) => {
   if (e.target.classList.contains('draft-image')) updateSelectedCount();

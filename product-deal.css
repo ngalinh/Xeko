@@ -192,6 +192,8 @@
   .deal-workspace .deal-image:hover .dl-icon-btn, .deal-workspace .deal-image .dl-icon-btn:focus-visible { opacity:1; }
 }
 .deal-workspace [data-deal-id=draft-panel] { border-top:1px solid var(--deal-line); margin-top:28px; padding-top:24px; }
+.deal-workspace .deal-content-thumbs { display:flex; gap:8px; overflow-x:auto; margin-bottom:14px; }
+.deal-workspace .deal-content-thumbs img { width:56px; height:56px; object-fit:contain; background:#fff; border:1px solid var(--deal-line); border-radius:8px; flex-shrink:0; }
 .deal-workspace .shot img { max-width:100%; border-radius:10px; margin-top:16px; }
 .deal-workspace pre { overflow-wrap:anywhere; }
 [data-theme=dark] .deal-workspace { --deal-bg:#1e293b; --deal-text:#e2e8f0; --deal-muted:#94a3b8; --deal-line:#334155; --deal-soft:#172033; }
