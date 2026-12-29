@@ -1061,10 +1061,21 @@ async function _withAccountLock(key, fn) {
 }
 
 // Gửi ảnh lỗi do mạng/CRM chậm xảy ra khá thường xuyên và phần lớn AN TOÀN để tự
-// gửi lại (ảnh chưa rời máy — xem imageSendError ở sendMessage). Chỉ tự gửi lại
-// 1 lần: trường hợp deliveryUnknown (có thể đã lên nhóm) hoặc lỗi không liên quan
-// ảnh (tài khoản/nhóm/proxy — tự gửi lại ngay không giải quyết được) thì KHÔNG retry.
+// gửi lại (ảnh chưa rời máy — xem imageSendError ở sendMessage). Browser sập/đứt
+// kết nối giữa chừng (Target closed, Page crashed, navigation timeout...) cũng AN
+// TOÀN để gửi lại vì lỗi xảy ra trước khi biết đã gửi gì — xem _isTransientBrowserError.
+// Chỉ tự gửi lại 1 lần: trường hợp deliveryUnknown (có thể đã lên nhóm) hoặc lỗi
+// logic không liên quan browser (tài khoản/nhóm/proxy sai cấu hình — tự gửi lại
+// ngay không giải quyết được) thì KHÔNG retry.
 const IMAGE_SEND_RETRY_DELAY_MS = 8000;
+
+// Phân biệt lỗi BROWSER/KẾT NỐI đứt giữa chừng (đáng tự gửi lại) với lỗi LOGIC
+// (sai tài khoản/nhóm/chưa đăng nhập — tự gửi lại ngay vẫn lỗi y vậy). Nhận diện
+// qua các message Playwright/Chromium hay gặp khi trình duyệt không ổn định.
+function _isTransientBrowserError(message) {
+  return /target closed|has been closed|crashed|execution context was destroyed|net::err_|navigation timeout|timeout \d+ms exceeded/i
+    .test(String(message || ""));
+}
 
 async function postToZaloGroup({ zaloAccountName, accountKey, groupName, message, imagePaths, shouldCancel = null }) {
   const attempt = () => _withAccountLock(accountKey || zaloAccountName, () =>
@@ -1073,9 +1084,11 @@ async function postToZaloGroup({ zaloAccountName, accountKey, groupName, message
   );
 
   const first = await attempt();
-  if (first.success || first.cancelled || first.deliveryUnknown || !first.imageSendError) return first;
+  const retryable = first.imageSendError || first.transientError;
+  if (first.success || first.cancelled || first.deliveryUnknown || !retryable) return first;
 
-  logger.warn(`[salework] Gửi ảnh lỗi khi đăng "${groupName}" (${first.error}) — tự gửi lại sau ${IMAGE_SEND_RETRY_DELAY_MS / 1000}s`);
+  const reason = first.imageSendError ? "Gửi ảnh lỗi" : "Browser/kết nối không ổn định";
+  logger.warn(`[salework] ${reason} khi đăng "${groupName}" (${first.error}) — tự gửi lại sau ${IMAGE_SEND_RETRY_DELAY_MS / 1000}s`);
   await sleep(IMAGE_SEND_RETRY_DELAY_MS);
   if (typeof shouldCancel === 'function' && shouldCancel()) return first;
   return attempt();
@@ -1216,7 +1229,7 @@ async function _postToZaloGroupImpl({ zaloAccountName, accountKey, groupName, me
     if (e.cancelled) logger.info(`[salework] Đã bị dừng theo yêu cầu người dùng — không gửi`);
     else logger.error(`[salework] Lỗi: ${e.message}`);
     try { await screenshot(page, '99-error'); } catch {}
-    return { success: false, error: e.message, cancelled: !!e.cancelled, deliveryUnknown: !!e.deliveryUnknown, imageSendError: !!e.imageSendError };
+    return { success: false, error: e.message, cancelled: !!e.cancelled, deliveryUnknown: !!e.deliveryUnknown, imageSendError: !!e.imageSendError, transientError: _isTransientBrowserError(e.message) };
   } finally {
     for (const f of normalizedImageFiles) { try { fs.unlinkSync(f); } catch {} }
     // Keep the account queue occupied until close completes. On timeout the

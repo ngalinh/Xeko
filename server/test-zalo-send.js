@@ -12,6 +12,7 @@ function harness() {
       if (name === 'fs') return { existsSync: () => true, statSync: () => ({ size: 10 }) };
       if (name.endsWith('/logger')) return { info() {}, warn() {}, error() {} };
       if (name.endsWith('/delay')) return { randomDelay: noop, sleep: noop };
+      if (name.endsWith('/zalo-group-pacing')) return { withGroupPostGap: (groupName, fn) => fn() };
       return {};
     },
     module: { exports: {} }, __dirname, process: { env: {} },
@@ -248,4 +249,61 @@ test('nested preview wrappers cannot make two attached images look like six', as
     assert.equal(await c.attachImages(fakePage, Array(6).fill('photo.jpg')), false);
     assert.equal(sets, 1);
   } finally { await browser.close(); }
+});
+
+test('_isTransientBrowserError nhận diện lỗi browser/kết nối đứt giữa chừng', () => {
+  const c = harness();
+  for (const msg of [
+    'Target closed',
+    'Target page, context or browser has been closed',
+    'Page crashed',
+    'Execution context was destroyed',
+    'net::ERR_CONNECTION_RESET',
+    'Navigation timeout of 30000 ms exceeded',
+    'page.goto: Timeout 30000ms exceeded',
+  ]) {
+    assert.equal(c._isTransientBrowserError(msg), true, msg);
+  }
+});
+
+test('_isTransientBrowserError KHÔNG nhận lỗi logic (tài khoản/nhóm/đăng nhập sai)', () => {
+  const c = harness();
+  for (const msg of [
+    'Không chọn được tài khoản "abc" trên ZaloCRM',
+    'Không tìm thấy nhóm "xyz" trên ZaloCRM',
+    'Chưa đăng nhập ZaloCRM cho tài khoản "abc". Hãy xoá và thêm lại tài khoản qua UI.',
+  ]) {
+    assert.equal(c._isTransientBrowserError(msg), false, msg);
+  }
+});
+
+test('postToZaloGroup tự gửi lại khi browser lỗi tạm thời (transientError), chỉ 1 lần', async () => {
+  const c = harness();
+  let calls = 0;
+  c._postToZaloGroupImpl = async () => {
+    calls++;
+    if (calls === 1) return { success: false, error: 'Target closed', transientError: true };
+    return { success: true };
+  };
+  const result = await c.postToZaloGroup({ zaloAccountName: 'acc', groupName: 'grp-transient', message: 'hi', imagePaths: [] });
+  assert.equal(result.success, true);
+  assert.equal(calls, 2);
+});
+
+test('postToZaloGroup KHÔNG tự gửi lại khi lỗi logic (không imageSendError lẫn transientError)', async () => {
+  const c = harness();
+  let calls = 0;
+  c._postToZaloGroupImpl = async () => { calls++; return { success: false, error: 'Không chọn được tài khoản' }; };
+  const result = await c.postToZaloGroup({ zaloAccountName: 'acc', groupName: 'grp-logic', message: 'hi', imagePaths: [] });
+  assert.equal(result.success, false);
+  assert.equal(calls, 1);
+});
+
+test('postToZaloGroup KHÔNG tự gửi lại khi deliveryUnknown dù transientError', async () => {
+  const c = harness();
+  let calls = 0;
+  c._postToZaloGroupImpl = async () => { calls++; return { success: false, error: 'x', transientError: true, deliveryUnknown: true }; };
+  const result = await c.postToZaloGroup({ zaloAccountName: 'acc', groupName: 'grp-unknown', message: 'hi', imagePaths: [] });
+  assert.equal(result.success, false);
+  assert.equal(calls, 1);
 });
