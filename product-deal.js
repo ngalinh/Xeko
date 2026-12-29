@@ -782,8 +782,13 @@ async function fetchImageBlob(url) {
   try {
     // Ép ưu tiên jpeg/png: trình duyệt tự thêm Accept có image/webp, khiến
     // một số CDN trả bản WebP (nén lại) thay vì định dạng gốc của ảnh.
+    // credentials 'omit' cho ảnh CDN ngoài (tránh lộ cookie cho bên thứ ba),
+    // nhưng khi url là proxy same-origin /api/product-image thì PHẢI gửi kèm
+    // cookie phiên vì route đó yêu cầu đăng nhập -- thiếu cookie sẽ luôn bị
+    // 401, khiến banner "Phiên đã hết hạn" hiện sai dù phiên vẫn còn hạn.
+    const sameOrigin = new URL(url, window.location.origin).origin === window.location.origin;
     const response = await fetch(url, {
-      credentials: 'omit', signal: controller.signal,
+      credentials: sameOrigin ? 'include' : 'omit', signal: controller.signal,
       headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
     });
     if (!response.ok) return null;
