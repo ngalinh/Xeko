@@ -145,7 +145,13 @@ function createQuickPostScanRunner(deps) {
     const fetchFn = await getFetch();
     let response;
     try {
-      response = await fetchFn(imageUrl, { signal: AbortSignal.timeout(35000) });
+      // Ép ưu tiên jpeg/png: không xin gì thì một số CDN (vd Scene7 của Macy's)
+      // tự trả AVIF/WebP, mà gemini.js không map được mime AVIF nên Gemini báo
+      // lỗi 400 "Unable to process input image" dù ext vẫn khớp content-type.
+      response = await fetchFn(imageUrl, {
+        signal: AbortSignal.timeout(35000),
+        headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
+      });
     } catch (e) {
       throw new Error('Không tải được ảnh từ ' + (new URL(imageUrl).hostname || imageUrl) + ': ' + e.message);
     }
