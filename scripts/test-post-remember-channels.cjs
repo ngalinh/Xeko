@@ -198,7 +198,7 @@ async function run(browser, name, viewport) {
   await sent.locator('img[data-thumb]').nth(2).waitFor();
   assert.equal(new Set(await sent.locator('.photo-item').evaluateAll(els => els.map(e => e.offsetTop))).size, 1);
   const folded = (await sent.boundingBox()).height;
-  assert.ok(folded < 270, `tin cao ${folded}px`);
+  assert.ok(folded < 190, `tin cao ${folded}px`);
   await sent.locator('.msg-more-btn').click();
   assert.ok((await sent.boundingBox()).height > folded + 100);
   await sent.locator('.msg-more-btn').click();

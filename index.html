@@ -834,11 +834,14 @@
     .photo-item { position: relative; flex: 0 1 72px; min-width: 0; aspect-ratio: 1; overflow: hidden; border-radius: 9px; background: #f0f0f0; }
     .msg .photo-item img { width: 100%; height: 100%; max-height: none; object-fit: cover; margin: 0; border-radius: 0; }
     .photo-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); color: #fff; font-size: 16px; font-weight: 700; }
-    /* Bài dài: hiện 3 dòng, bấm để xem hết */
-    .msg-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    /* Bài dài: hiện 2 dòng, bấm để xem hết */
+    .msg-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .msg-clamp.open { display: block; }
     .msg-clamp.folded:not(.open) .blank { display: none; }
-    .msg-more-btn { display: block; margin-top: 3px; padding: 2px 0; border: none; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; opacity: 0.85; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    .msg-more-btn { float: left; margin-top: 4px; padding: 2px 0; border: none; background: none; color: inherit; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; opacity: 0.9; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    #pageDangBai .msg.sent-post { max-width: 404px; box-sizing: border-box; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+    .sent-post .photo-row { margin-top: 7px; }
+    .sent-post .msg-time { margin-top: 7px; }
 
     /* Loading */
     .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
@@ -7083,7 +7086,7 @@
     }
 
     function toggleMsgText(btn) {
-      const open = btn.previousElementSibling.classList.toggle('open');
+      const open = btn.parentElement.querySelector('.msg-clamp').classList.toggle('open');
       btn.textContent = open ? 'Thu gọn' : 'Xem thêm';
       btn.setAttribute('aria-expanded', open);
     }
@@ -7211,17 +7214,18 @@
       if (isHtml) content += text;
       else if (text) content += `<div class="msg-clamp">${escapeHtml(text).replace(/\n(\s*\n)+/g, m => '<br>' + `<span class="blank">${'<br>'.repeat(m.split('\n').length - 2)}</span>`).replace(/\n/g, '<br>')}</div>`;
       content += buildPhotoRow(photos);
+      const isPost = !isHtml && (photos.length > 0 || text.length > 60 || text.includes('\n'));
 
       row.innerHTML = `
         <div class="msg-wrapper">
-          <div class="msg user">${content}<span class="msg-time">${now()}</span></div>
+          <div class="msg user${isPost ? ' sent-post' : ''}">${content}<span class="msg-time">${now()}</span></div>
         </div>`;
       chat.appendChild(row);
       row.querySelectorAll('.photo-item img').forEach(img => img.addEventListener('load', () => shrinkPhoto(img), { once: true }));
       const body = row.querySelector('.msg-clamp');
       if (body && body.scrollHeight > body.clientHeight + 2) {
         body.classList.add('folded');
-        body.insertAdjacentHTML('afterend', '<button type="button" class="msg-more-btn" aria-expanded="false" onclick="toggleMsgText(this)">Xem thêm</button>');
+        row.querySelector('.msg-time').insertAdjacentHTML('beforebegin', '<button type="button" class="msg-more-btn" aria-expanded="false" onclick="toggleMsgText(this)">Xem thêm</button>');
       }
       chat.scrollTop = chat.scrollHeight;
       saveChatState();
