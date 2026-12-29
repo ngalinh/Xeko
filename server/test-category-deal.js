@@ -560,7 +560,11 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
   const settings = get('each-settings');
+  assert.equal(settings.hidden, true, 'tab Sản phẩm không hiện cài đặt viết bài');
+  dom.window.document.querySelector('[data-category-tab="content"]').click();
   assert.equal(settings.hidden, false);
+  dom.window.document.querySelector('[data-category-tab="catalog"]').click();
+  assert.equal(settings.hidden, true);
   const pick = (scope, value) => scope.querySelector('[data-value="' + value + '"]');
   const [styleSelect, priceSelect] = settings.querySelectorAll('select');
   const choose = (select, value) => { select.value = value; select.dispatchEvent(new w.Event('change')); };
@@ -568,6 +572,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   const ai = [];
   w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); return 'Bài ' + name + '\n#A'; };
   get('ai-each').click(); await wait();
+  assert.equal(settings.hidden, false, 'bấm viết thì chuyển sang tab Nội dung kèm cài đặt');
   assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
   const [one, two] = get('ai-each-list').children;
   const text = row => row.querySelector('textarea').value;
