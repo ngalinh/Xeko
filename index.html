@@ -5037,7 +5037,12 @@
           Chuyển sang trang đăng bài
         </button>
       </div>
-      <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
+      <div class="category-batch-bar" data-category="ai-each-bar" hidden>
+        <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
+        <button type="button" class="category-secondary" data-category="ai-each-stop" hidden>Dừng</button>
+        <button type="button" data-category="ai-each-save-all" hidden>Lưu tất cả bản nháp</button>
+        <progress data-category="ai-each-progress" aria-label="Tiến độ viết bài" value="0" max="1" hidden></progress>
+      </div>
       <div class="category-ai-each-list" data-category="ai-each-list"></div>
         </div>
       </section>

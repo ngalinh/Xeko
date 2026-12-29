@@ -1187,3 +1187,57 @@
   .deal-workspace .images-toolbar [data-deal-id=images-download-all],
   .deal-workspace .images-toolbar .deal-view-write { flex:1 1 0; min-width:0; height:44px; padding:0 8px; }
 }
+
+/* Viết từng sản phẩm: mỗi sản phẩm 1 thẻ, ảnh bên trái, bài viết bên phải.
+   Màn rộng xếp 2 thẻ mỗi hàng để ô nội dung không bị kéo quá dài. */
+.deal-workspace .category-batch-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; min-height:36px; margin:0 0 14px; }
+.deal-workspace .category-batch-bar .category-batch-status { flex:1; min-width:0; margin:0; font-size:13px; font-weight:600; color:var(--deal-text); }
+.deal-workspace .category-batch-bar button { height:36px; margin:0; padding:0 14px; border-radius:10px; }
+.deal-workspace .category-batch-bar progress { flex:1 0 100%; width:100%; height:6px; border:0; border-radius:999px; overflow:hidden; appearance:none; background:var(--deal-line); accent-color:var(--xk-primary, #2563EB); }
+.deal-workspace .category-batch-bar progress::-webkit-progress-bar { background:var(--deal-line); }
+.deal-workspace .category-batch-bar progress::-webkit-progress-value { background:var(--xk-primary, #2563EB); transition:width .3s; }
+.deal-workspace .category-batch-bar progress::-moz-progress-bar { background:var(--xk-primary, #2563EB); }
+.deal-workspace .category-ai-each-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr)); gap:16px; align-items:stretch; }
+.deal-workspace .category-ai-each-item { display:grid; grid-template-columns:180px minmax(0,1fr); gap:16px; padding:14px; border-radius:12px; }
+.deal-workspace .category-ai-each-item[data-state=error] { border-color:#fca5a5; }
+.deal-workspace .category-ai-each-media { min-width:0; }
+.deal-workspace .category-ai-each-main { display:block; border:1px solid var(--deal-line); border-radius:10px; overflow:hidden; background:#fff; }
+.deal-workspace .category-ai-each-main img { display:block; width:100%; aspect-ratio:3/4; object-fit:contain; }
+.deal-workspace .category-ai-each-item:is([data-state=waiting], [data-state=stopped]) .category-ai-each-main img { opacity:.55; }
+.deal-workspace .category-ai-each-gallery { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:8px; }
+.deal-workspace .category-ai-each-shot { margin:0; padding:0; border:1px solid var(--deal-line); border-radius:6px; overflow:hidden; background:#fff; }
+.deal-workspace .category-ai-each-shot:hover { background:#fff; border-color:#93c5fd; }
+.deal-workspace .category-ai-each-shot[aria-pressed=true] { border-color:var(--xk-primary, #2563EB); box-shadow:0 0 0 1px var(--xk-primary, #2563EB); }
+.deal-workspace .category-ai-each-shot img { display:block; width:100%; aspect-ratio:3/4; object-fit:cover; }
+.deal-workspace .category-ai-each-body { display:flex; flex-direction:column; min-width:0; }
+.deal-workspace .category-ai-each-head { align-items:flex-start; justify-content:space-between; gap:12px; margin:0 0 4px; }
+.deal-workspace .category-ai-each-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:var(--deal-text); font-size:14px; text-decoration:none; }
+.deal-workspace .category-ai-each-title:hover { color:var(--xk-primary, #2563EB); }
+.deal-workspace .category-ai-each-badge { flex:none; padding:3px 9px; border-radius:999px; background:var(--deal-soft); color:var(--deal-muted); font-size:11px; font-weight:600; line-height:1.5; white-space:nowrap; }
+.deal-workspace [data-state=loading] .category-ai-each-badge { background:#dbeafe; color:#1d4ed8; }
+.deal-workspace [data-state=done] .category-ai-each-badge { background:#dcfce7; color:#166534; }
+.deal-workspace [data-state=error] .category-ai-each-badge { background:#fee2e2; color:#b91c1c; }
+.deal-workspace .category-ai-each-off { color:#dc2626; font-size:12px; }
+.deal-workspace .category-ai-each-loading { padding:14px 0; overflow-wrap:anywhere; }
+.deal-workspace [data-state=error] .category-ai-each-loading { color:#b91c1c; }
+[data-theme=dark] .deal-workspace [data-state=error] .category-ai-each-loading { color:#fca5a5; }
+.deal-workspace .category-ai-each-retry { align-self:flex-start; height:36px; margin:0; padding:0 14px; border-radius:10px; }
+.deal-workspace .category-ai-each-editor { display:flex; align-items:center; justify-content:space-between; margin-top:10px; font-size:12px; font-weight:600; color:var(--deal-muted); }
+.deal-workspace .category-ai-each-rewrite { margin:0; padding:4px 6px; background:transparent; color:var(--xk-primary, #2563EB); font-size:12px; }
+.deal-workspace .category-ai-each-rewrite:hover { background:var(--deal-soft); }
+[data-theme=dark] .deal-workspace .category-ai-each-rewrite { color:#93c5fd; }
+.deal-workspace .category-ai-each-item textarea { flex:1 0 auto; min-height:128px; margin-top:4px; padding:10px 12px; font-size:14px; line-height:1.6; }
+.deal-workspace .category-ai-each-actions { gap:8px; margin-top:10px; }
+.deal-workspace .category-ai-each-actions button { height:36px; min-height:0; padding:0 14px; border-radius:10px; background:var(--deal-bg); color:var(--deal-text); border:1px solid var(--deal-line); }
+.deal-workspace .category-ai-each-actions button:hover:not(:disabled) { background:var(--deal-soft); }
+.deal-workspace .category-ai-each-actions button.is-primary { background:var(--xk-primary, #2563EB); border-color:var(--xk-primary, #2563EB); color:#fff; }
+.deal-workspace .category-ai-each-actions button.is-primary:hover:not(:disabled) { background:var(--xk-primary-d, #1d4ed8); }
+.deal-workspace :is(.category-ai-each-actions, .category-batch-bar) button:disabled, .deal-workspace .category-ai-each-item button:disabled { cursor:not-allowed; }
+.deal-workspace .category-ai-each-draft { font-size:13px; font-weight:600; color:var(--xk-primary, #2563EB); }
+@media (max-width:600px) {
+  .deal-workspace .category-ai-each-item { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px; }
+  .deal-workspace .category-ai-each-media { display:grid; grid-template-columns:96px minmax(0,1fr); gap:10px; align-items:end; }
+  .deal-workspace .category-ai-each-gallery { margin:0; max-width:260px; }
+  .deal-workspace .category-ai-each-item textarea { font-size:16px; }
+  .deal-workspace .category-ai-each-actions button { flex:1 1 0; height:42px; padding:0 8px; white-space:nowrap; }
+}
