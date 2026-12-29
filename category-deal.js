@@ -631,7 +631,7 @@
   }
   // Mỗi sản phẩm là 1 thẻ: ảnh bên trái, tên/giá/bài viết/nút bên phải. Trạng
   // thái (waiting | loading | done | error | stopped) nằm ở data-state của thẻ.
-  const EACH_STATES = { waiting: 'Đang chờ', loading: 'Đang viết', done: 'Đã viết xong', error: 'Bị lỗi', stopped: 'Đã dừng' };
+  const EACH_STATES = { waiting: 'Đang chờ', loading: 'Đang viết', done: 'Đã viết', saved: 'Đã lưu', error: 'Bị lỗi', stopped: 'Đã dừng' };
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -673,33 +673,50 @@
     }
   }
   const settingsBar = (() => {
-    const field = (label, control) => {
-      const wrap = el(control.matches('select, input') ? 'label' : 'div', 'category-each-field ai-inline-bar');
+    const field = (label, control, parent) => {
+      const wrap = el(control.matches('select, input') ? 'label' : 'div', 'category-each-field');
       wrap.append(el('span', 'category-each-label', label), control);
-      $('each-settings').append(wrap);
+      parent.append(wrap);
       return control;
     };
-    const style = field('Phong cách AI', choiceGroup('Phong cách AI cho mọi bài', STYLE_OPTIONS, value => {
+    const dropdown = (label, options, onPick) => {
+      const select = el('select');
+      select.append(...options.map(([value, text]) => { const option = el('option', '', text); option.value = value; return option; }));
+      select.addEventListener('change', () => onPick(select.value));
+      return field(label, select, fields);
+    };
+    const fields = el('div', 'category-each-fields');
+    const style = dropdown('Phong cách AI', STYLE_OPTIONS, value => {
       eachStyle = value; eachStylePicked = true;
       for (const entry of eachEntries) if (!entry.textarea.value) entry.style = value;
       update();
-    }));
-    const price = field('Giá trong bài', choiceGroup('Giá trong bài cho mọi bài', [['', 'Không kèm', 'Bài chỉ có nội dung'], ...RATE_PRICES], value => {
+    });
+    const price = dropdown('Giá trong bài', [['', 'Không kèm'], ...RATE_PRICES], value => {
       eachPrice = value; saveEachSettings();
       for (const entry of eachEntries) { entry.priceMode = value; syncEachPrice(entry); }
       update();
-    }));
+    });
+    // Tỷ giá ít khi đổi nên gom Loại khách + Brand + Tỷ giá vào một bảng nhỏ.
+    const menu = el('details', 'category-each-rate'), summary = el('summary'), panel = el('div', 'category-each-pop');
+    const rateText = el('b');
+    summary.append(el('span', 'category-each-label', 'Tỷ giá'), rateText);
+    menu.append(summary, panel); fields.append(menu);
     const group = field('Loại khách', choiceGroup('Loại khách tính tỷ giá', [['retail', 'Khách lẻ', ''], ['ctv', 'Khách CTV', '']], value => {
       eachGroup = value; saveEachSettings(); loadEachRate(); update();
-    }));
-    const brand = field('Brand', el('select'));
+    }), panel);
+    group.parentElement.classList.add('ai-inline-bar');
+    const brand = field('Brand', el('select'), panel);
     brand.addEventListener('change', () => { eachBrand = brand.value; saveEachSettings(); loadEachRate(); });
-    const rate = field('Tỷ giá', el('input')); rate.type = 'text'; rate.inputMode = 'numeric'; rate.autocomplete = 'off';
+    const rate = field('1 USD =', el('input'), panel); rate.type = 'text'; rate.inputMode = 'numeric'; rate.autocomplete = 'off';
     rate.addEventListener('input', () => {
       eachRateRequest++; // số nhập tay được ưu tiên hơn kết quả đang tra
+      rate.placeholder = 'Nhập tỷ giá';
       setEachRate(parseInt(rate.value.replace(/\D/g, ''), 10) || null);
     });
-    return { style, price, group, brand, rate };
+    document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+    menu.addEventListener('keydown', event => { if (event.key === 'Escape') { menu.open = false; summary.focus(); } });
+    $('each-settings').prepend(fields);
+    return { style, price, group, brand, rate, rateText };
   })();
   function setEachRate(value) {
     eachRate = value;
@@ -783,7 +800,6 @@
   function setEachState(entry, state, message) {
     entry.state = state;
     entry.row.dataset.state = state;
-    entry.badge.textContent = EACH_STATES[state];
     entry.loading.hidden = state === 'done';
     entry.loading.replaceChildren();
     if (state === 'loading') entry.loading.append(el('span', 'ai-spinner'));
@@ -802,8 +818,10 @@
     $('ai-each-stop').hidden = !batchRunning;
     $('ai-each-stop').disabled = batchCancelled;
     $('ai-each-stop').textContent = batchCancelled ? 'Đang dừng…' : 'Dừng';
-    markChoice(settingsBar.style, eachStyle);
-    markChoice(settingsBar.price, eachPrice);
+    settingsBar.style.value = eachStyle;
+    settingsBar.price.value = eachPrice;
+    settingsBar.rateText.textContent = [eachRate ? eachRate.toLocaleString('vi-VN') : settingsBar.rate.placeholder,
+      eachGroup === 'retail' ? 'Khách lẻ' : 'CTV', settingsBar.brand.selectedOptions[0]?.textContent].filter(Boolean).join(' · ');
     markChoice(settingsBar.group, eachGroup);
     const restyle = eachEntries.filter(needsRestyle).length;
     $('ai-each-restyle').hidden = batchRunning || !restyle;
@@ -814,14 +832,31 @@
     $('ai-each-save-all').textContent = 'Lưu ' + unsaved + ' bản nháp';
     for (const entry of eachEntries) {
       updateEachChoices(entry);
+      const label = entry.state === 'done' && entry.savedBody === entry.textarea.value ? 'saved' : entry.state;
+      for (const badge of [entry.badge, entry.navBadge]) { badge.textContent = EACH_STATES[label]; badge.dataset.badge = label; }
+      const shownPrice = entry.priceMode ? eachPriceText(entry) : '';
+      entry.navPrice.textContent = [entry.salePrice, shownPrice].filter(Boolean).join(' · ');
       entry.retry.disabled = entry.rewrite.disabled = batchRunning || eachBusy;
       entry.saveBtn.disabled = entry.saving || !isUnsaved(entry);
       entry.saveBtn.textContent = entry.savedBody && entry.savedBody === entry.textarea.value ? 'Đã lưu' : 'Lưu bản nháp';
       entry.postBtn.disabled = entry.saving || !entry.textarea.value.trim();
     }
   }
+  // Danh sách bên trái chọn sản phẩm, bên phải chỉ hiện bài đang chọn.
+  function showEachEntry(entry) {
+    for (const other of eachEntries) {
+      other.row.hidden = other !== entry;
+      if (other === entry) other.nav.setAttribute('aria-current', 'true'); else other.nav.removeAttribute('aria-current');
+    }
+    // Chỉ cuộn trong danh sách, không kéo cả trang.
+    const list = $('ai-each-nav'), item = entry.nav;
+    if (item.offsetLeft < list.scrollLeft || item.offsetLeft + item.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = item.offsetLeft - 12;
+    if (item.offsetTop < list.scrollTop || item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop - 12;
+  }
   function setEachTitle(entry, title) {
     entry.title = title;
+    entry.navTitle.textContent = title;
+    entry.nav.title = title;
     entry.heading.textContent = title;
     entry.heading.title = title;
     entry.mainImg.alt = title;
@@ -879,6 +914,16 @@
     gallery.setAttribute('role', 'group'); gallery.setAttribute('aria-label', 'Ảnh sản phẩm dùng tạo bài'); gallery.hidden = true;
     media.append(mainLink, gallery);
 
+    const nav = entry.nav = el('button', 'category-ai-each-tab');
+    const navThumb = el('img'); navThumb.src = p.thumbnail; navThumb.alt = ''; navThumb.loading = 'lazy';
+    navThumb.addEventListener('error', () => { if (p.thumbnailFallback && navThumb.src === p.thumbnail) navThumb.src = p.thumbnailFallback; });
+    const navText = el('span', 'category-ai-each-tab-text');
+    entry.navTitle = el('b'); entry.navPrice = el('small');
+    entry.navBadge = el('span', 'category-ai-each-badge');
+    navText.append(entry.navTitle, entry.navPrice);
+    nav.append(navThumb, navText, entry.navBadge);
+    nav.addEventListener('click', () => showEachEntry(entry));
+
     const main = el('div', 'category-ai-each-body');
     const head = el('div', 'category-ai-each-head');
     const heading = entry.heading = el('a', 'category-ai-each-title');
@@ -887,6 +932,7 @@
     head.append(heading, entry.badge);
     const price = el('div', 'category-price');
     const parsed = parseCategoryPrice(p.price);
+    entry.salePrice = parsed.sale || p.price || '';
     if (parsed.sale) {
       price.append(el('span', 'category-sale', parsed.sale));
       if (parsed.original) price.append(el('s', 'category-original', parsed.original));
@@ -918,8 +964,8 @@
       if (confirmEachOverwrite(entry)) runEachSingle(entry);
     });
     const styleBar = el('div', 'ai-inline-bar'), priceBar = el('div', 'ai-inline-bar');
-    styleBar.append(styleGroup, rewrite);
-    priceBar.append(priceGroup, finalInput, entry.pricePreview);
+    styleBar.append(el('span', 'ai-inline-tag', 'Phong cách AI'), styleGroup, rewrite);
+    priceBar.append(el('span', 'ai-inline-tag', 'Giá trong bài'), priceGroup, finalInput, entry.pricePreview);
     const textarea = entry.textarea = el('textarea'); textarea.rows = 5;
     textarea.addEventListener('input', updateEachBar);
     editor.append(styleBar, priceBar, textarea);
@@ -949,7 +995,13 @@
       }
     });
     actions.append(copyBtn, saveBtn, postBtn, draftLink, saveStatus);
-    main.append(head, price, loading, retry, editor, actions);
+    const next = entry.next = el('button', 'category-secondary category-ai-each-next', 'Bài sau →');
+    next.addEventListener('click', () => {
+      const following = eachEntries[eachEntries.indexOf(entry) + 1];
+      if (following) { showEachEntry(following); following.nav.focus({ preventScroll: true }); }
+    });
+    const foot = el('div', 'category-ai-each-foot'); foot.append(actions, next);
+    main.append(head, price, loading, retry, editor, foot);
     row.append(media, main);
     setEachTitle(entry, productDisplayTitle(p));
     return entry;
@@ -1038,6 +1090,10 @@
     // Hiện sẵn toàn bộ sản phẩm đã chọn để thấy ngay cái nào đang chờ.
     const entries = eachEntries = items.map(createEachEntry);
     $('ai-each-list').replaceChildren(...entries.map(entry => entry.row));
+    $('ai-each-nav').replaceChildren(...entries.map(entry => entry.nav));
+    $('ai-each-nav').hidden = entries.length < 2;
+    entries.at(-1).next.hidden = true;
+    showEachEntry(entries[0]);
     await writeEachQueue(entries);
   }
   $('ai-each-restyle').addEventListener('click', () => {

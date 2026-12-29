@@ -562,13 +562,26 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   const settings = get('each-settings');
   assert.equal(settings.hidden, false);
   const pick = (scope, value) => scope.querySelector('[data-value="' + value + '"]');
-  pick(settings, 'detailed').click(); pick(settings, 'kg').click();
+  const [styleSelect, priceSelect] = settings.querySelectorAll('select');
+  const choose = (select, value) => { select.value = value; select.dispatchEvent(new w.Event('change')); };
+  choose(styleSelect, 'detailed'); choose(priceSelect, 'kg');
   const ai = [];
   w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); return 'Bài ' + name + '\n#A'; };
   get('ai-each').click(); await wait();
   assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
   const [one, two] = get('ai-each-list').children;
   const text = row => row.querySelector('textarea').value;
+  // Danh sách bên trái chọn bài, bên phải chỉ hiện 1 bài.
+  const tabs = get('ai-each-nav').children;
+  assert.equal(tabs.length, 2);
+  assert.deepEqual([one.hidden, two.hidden], [false, true]);
+  one.querySelector('.category-ai-each-next').click();
+  assert.deepEqual([one.hidden, two.hidden], [true, false]);
+  assert.equal(tabs[1].getAttribute('aria-current'), 'true');
+  assert.equal(two.querySelector('.category-ai-each-next').hidden, true);
+  tabs[0].click();
+  assert.equal(one.hidden, false);
+  assert.match(tabs[0].textContent, /\$20 · 520K \+ kg/);
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
   assert.equal(text(two), 'Bài Dress 2\n#A');
   assert.equal(pick(two, 'kg').disabled, true);
@@ -586,7 +599,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   // Đổi phong cách 1 thẻ thì chỉ viết lại thẻ đó; đổi chung thì hiện nút viết lại.
   pick(one, 'short').click(); await wait();
   assert.deepEqual(ai[2], ['Dress 1', 'short', undefined]);
-  pick(settings, 'custom').click();
+  choose(styleSelect, 'custom');
   assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
   get('ai-each-restyle').click(); await wait();
   assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', '1.250K về tay']]);
