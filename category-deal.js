@@ -137,6 +137,7 @@
     }
     $('toolbar').hidden = !products.length;
     $('create-toolbar').hidden = !products.length;
+    $('each-settings').hidden = !products.length;
     if ($('tab-count')) { $('tab-count').textContent = products.length; $('tab-count').hidden = !products.length; }
   }
   // Tên chung chung ("Sản phẩm", "Product"…) khi site không cho đọc tên thật
@@ -362,7 +363,7 @@
         }
         throw err;
       }
-      if (!append) { products = []; selected.clear(); visited.clear(); categoryContext = describeCategoryUrl(url); showView('catalog'); }
+      if (!append) { products = []; selected.clear(); visited.clear(); categoryContext = describeCategoryUrl(url); showView('catalog'); prepareEachSettings(incoming[0].url); }
       const ids = new Set(products.map(p => p.id));
       for (const p of incoming) if (!ids.has(p.id)) { products.push(p); ids.add(p.id); selected.add(p.id); }
       visited.add(url);
@@ -638,6 +639,146 @@
     if (tag === 'button') node.type = 'button';
     return node;
   };
+  // ===== Phong cách AI + giá trong bài cho "Viết từng sản phẩm" =====
+  // Thanh cài đặt chung áp dụng cho mọi bài; từng thẻ vẫn đổi riêng được.
+  const STYLE_OPTIONS = [['short', 'Ngắn gọn', 'Vài dòng, vào thẳng ý chính'], ['detailed', 'Chi tiết', 'Nêu lợi ích, kêu gọi mua hàng'], ['custom', 'Tùy chỉnh', 'Viết theo Giọng văn AI đã lưu trong Cài đặt']];
+  const RATE_PRICES = [['kg', 'Giá cụ thể + kg', 'Ví dụ: 4.560K + kg'], ['masked', 'Giá xxx', 'Ví dụ: 4.xxx']];
+  const EACH_SETTINGS_KEY = 'xeko-category-each-settings';
+  let eachStyle = 'short', eachStylePicked = false, eachPrice = '', eachGroup = 'ctv', eachBrand = '';
+  let eachRate = null, eachRateUrl = '', eachRateRequest = 0, eachRatePending = Promise.resolve();
+  try {
+    const saved = JSON.parse(localStorage.getItem(EACH_SETTINGS_KEY)) || {};
+    if (['kg', 'masked'].includes(saved.price)) eachPrice = saved.price;
+    if (saved.group === 'retail') eachGroup = 'retail';
+    eachBrand = String(saved.brand || '');
+  } catch { /* dùng mặc định */ }
+  function saveEachSettings() {
+    try { localStorage.setItem(EACH_SETTINGS_KEY, JSON.stringify({ price: eachPrice, group: eachGroup, brand: eachBrand })); } catch {}
+  }
+  function choiceGroup(label, options, onPick) {
+    const group = el('div', 'ai-inline-styles');
+    group.setAttribute('role', 'group'); group.setAttribute('aria-label', label);
+    for (const [value, text, title] of options) {
+      const button = el('button', 'ai-inline-style', text);
+      button.dataset.value = value; button.title = title;
+      button.addEventListener('click', () => onPick(value));
+      group.append(button);
+    }
+    return group;
+  }
+  function markChoice(group, value) {
+    for (const button of group.children) {
+      button.classList.toggle('active', button.dataset.value === value);
+      button.setAttribute('aria-pressed', String(button.dataset.value === value));
+    }
+  }
+  const settingsBar = (() => {
+    const field = (label, control) => {
+      const wrap = el(control.matches('select, input') ? 'label' : 'div', 'category-each-field ai-inline-bar');
+      wrap.append(el('span', 'category-each-label', label), control);
+      $('each-settings').append(wrap);
+      return control;
+    };
+    const style = field('Phong cách AI', choiceGroup('Phong cách AI cho mọi bài', STYLE_OPTIONS, value => {
+      eachStyle = value; eachStylePicked = true;
+      for (const entry of eachEntries) if (!entry.textarea.value) entry.style = value;
+      update();
+    }));
+    const price = field('Giá trong bài', choiceGroup('Giá trong bài cho mọi bài', [['', 'Không kèm', 'Bài chỉ có nội dung'], ...RATE_PRICES], value => {
+      eachPrice = value; saveEachSettings();
+      for (const entry of eachEntries) { entry.priceMode = value; syncEachPrice(entry); }
+      update();
+    }));
+    const group = field('Loại khách', choiceGroup('Loại khách tính tỷ giá', [['retail', 'Khách lẻ', ''], ['ctv', 'Khách CTV', '']], value => {
+      eachGroup = value; saveEachSettings(); loadEachRate(); update();
+    }));
+    const brand = field('Brand', el('select'));
+    brand.addEventListener('change', () => { eachBrand = brand.value; saveEachSettings(); loadEachRate(); });
+    const rate = field('Tỷ giá', el('input')); rate.type = 'text'; rate.inputMode = 'numeric'; rate.autocomplete = 'off';
+    rate.addEventListener('input', () => {
+      eachRateRequest++; // số nhập tay được ưu tiên hơn kết quả đang tra
+      setEachRate(parseInt(rate.value.replace(/\D/g, ''), 10) || null);
+    });
+    return { style, price, group, brand, rate };
+  })();
+  function setEachRate(value) {
+    eachRate = value;
+    for (const entry of eachEntries) syncEachPrice(entry);
+    updateEachBar();
+  }
+  function prepareEachSettings(url) {
+    if (!eachStylePicked) eachStyle = window.dealDefaultStyle?.() || 'short';
+    eachRateUrl = url;
+    // Danh sách Brand do product-deal.js nạp sẵn vào ô Brand của trang sản phẩm.
+    const source = root.querySelector('[data-deal-id="brand"]');
+    if (source?.options.length) {
+      settingsBar.brand.replaceChildren(...[...source.options].map(option => option.cloneNode(true)));
+      settingsBar.brand.value = eachBrand;
+      if (!settingsBar.brand.value) settingsBar.brand.value = source.value;
+      eachBrand = settingsBar.brand.value;
+    }
+    settingsBar.brand.parentElement.hidden = !settingsBar.brand.options.length;
+    loadEachRate();
+  }
+  function loadEachRate() {
+    const request = ++eachRateRequest, input = settingsBar.rate;
+    input.value = ''; input.placeholder = 'Đang tra…';
+    setEachRate(null);
+    eachRatePending = (async () => {
+      let rate = null;
+      try {
+        const response = await fetch(base + '/api/exchange-rate?website=' + encodeURIComponent(new URL(eachRateUrl).hostname)
+          + '&group=' + eachGroup + (eachBrand ? '&brand=' + encodeURIComponent(eachBrand) : ''));
+        rate = Number((await response.json())?.rate) || null;
+      } catch { /* để nhập tay */ }
+      if (request !== eachRateRequest) return;
+      input.placeholder = 'Nhập tỷ giá';
+      input.value = rate ? rate.toLocaleString('vi-VN') : '';
+      setEachRate(rate);
+    })();
+  }
+  // Giá USD để quy đổi: giá ở danh sách, không có số rõ ràng thì lấy giá ở trang
+  // sản phẩm. Khoảng giá hoặc tiền tệ khác thì bỏ qua, không đoán.
+  function usdPrice(text) {
+    const sale = parseCategoryPrice(text).sale;
+    if (!sale || /[€£¥₫đ]|vnd|eur/i.test(sale)) return null;
+    const numbers = sale.match(/\d[\d.,]*/g) || [];
+    return numbers.length === 1 ? parseFloat(numbers[0].replace(/,/g, '')) || null : null;
+  }
+  function eachAmount(entry) {
+    const usd = usdPrice(entry.product.price) ?? usdPrice(entry.dealPrice);
+    return usd && eachRate ? Math.round(usd * eachRate) : null;
+  }
+  const eachPriceText = entry => window.dealPriceTools?.text(entry.priceMode, eachAmount(entry), entry.finalInput.value) || '';
+  // Đưa giá đang chọn vào bài đã viết ngay, không cần gọi lại AI.
+  function syncEachPrice(entry) {
+    if (entry.state !== 'done' || !window.dealPriceTools) return;
+    const before = entry.textarea.value;
+    const result = window.dealPriceTools.place(before, entry.priceInText, eachPriceText(entry), true);
+    if (!result) { entry.saveStatus.textContent = 'Giá nằm liền trong câu · sửa tay hoặc bấm Viết lại để bỏ.'; return; }
+    entry.priceInText = result.inText;
+    if (result.text === before) return;
+    entry.textarea.value = result.text;
+    if (entry.aiText === before) entry.aiText = result.text; // chỉ đổi giá thì chưa tính là sửa tay
+    entry.saveStatus.textContent = '';
+  }
+  function updateEachChoices(entry) {
+    markChoice(entry.styleGroup, entry.style);
+    markChoice(entry.priceGroup, entry.priceMode);
+    const amount = eachAmount(entry), text = eachPriceText(entry);
+    for (const button of entry.styleGroup.children) button.disabled = batchRunning || eachBusy;
+    for (const button of entry.priceGroup.children) {
+      if (button.dataset.value === 'final') continue;
+      button.disabled = amount === null;
+      button.title = amount === null ? 'Cần có giá sale rõ ràng và tỷ giá' : '';
+    }
+    entry.finalInput.hidden = entry.priceMode !== 'final';
+    entry.pricePreview.hidden = !entry.priceMode || entry.priceMode === 'final' && !text;
+    entry.pricePreview.textContent = text || (eachRate ? 'Không đọc được giá' : 'Chưa có tỷ giá');
+  }
+  const isEdited = entry => !!entry.textarea.value.trim() && entry.textarea.value !== entry.aiText;
+  const confirmEachOverwrite = entry => !isEdited(entry) || confirm('Nội dung trong ô đã được sửa. AI viết lại sẽ ghi đè, tiếp tục?');
+  const needsRestyle = entry => entry.state === 'done' && entry.style !== eachStyle;
   const isUnsaved = entry => entry.state === 'done' && !!entry.textarea.value.trim() && entry.savedBody !== entry.textarea.value;
   function setEachState(entry, state, message) {
     entry.state = state;
@@ -661,10 +802,18 @@
     $('ai-each-stop').hidden = !batchRunning;
     $('ai-each-stop').disabled = batchCancelled;
     $('ai-each-stop').textContent = batchCancelled ? 'Đang dừng…' : 'Dừng';
+    markChoice(settingsBar.style, eachStyle);
+    markChoice(settingsBar.price, eachPrice);
+    markChoice(settingsBar.group, eachGroup);
+    const restyle = eachEntries.filter(needsRestyle).length;
+    $('ai-each-restyle').hidden = batchRunning || !restyle;
+    $('ai-each-restyle').disabled = eachBusy;
+    $('ai-each-restyle').textContent = 'Viết lại ' + restyle + ' bài theo kiểu ' + STYLE_OPTIONS.find(o => o[0] === eachStyle)[1];
     const unsaved = eachEntries.filter(isUnsaved).length;
     $('ai-each-save-all').hidden = batchRunning || eachEntries.length < 2 || !unsaved;
     $('ai-each-save-all').textContent = 'Lưu ' + unsaved + ' bản nháp';
     for (const entry of eachEntries) {
+      updateEachChoices(entry);
       entry.retry.disabled = entry.rewrite.disabled = batchRunning || eachBusy;
       entry.saveBtn.disabled = entry.saving || !isUnsaved(entry);
       entry.saveBtn.textContent = entry.savedBody && entry.savedBody === entry.textarea.value ? 'Đã lưu' : 'Lưu bản nháp';
@@ -715,7 +864,8 @@
     return data;
   }
   function createEachEntry(p) {
-    const entry = { product: p, images: [], state: 'waiting', saving: false, savedBody: null, savedData: null, aiText: '' };
+    const entry = { product: p, images: [], state: 'waiting', saving: false, savedBody: null, savedData: null, aiText: '',
+      style: eachStyle, priceMode: eachPrice, priceInText: '', dealPrice: '' };
     const row = entry.row = el('article', 'category-ai-each-item');
     const media = el('div', 'category-ai-each-media');
     const mainLink = entry.mainLink = el('a', 'category-ai-each-main');
@@ -747,17 +897,32 @@
     const retry = entry.retry = el('button', 'category-secondary category-ai-each-retry');
     retry.addEventListener('click', () => runEachSingle(entry));
 
-    const editor = entry.editor = el('div', 'category-ai-each-editor');
-    const rewrite = entry.rewrite = el('button', 'category-ai-each-rewrite', 'Viết lại');
+    const editor = entry.editor = el('div', 'ai-inline-box category-ai-each-editor');
+    const styleGroup = entry.styleGroup = choiceGroup('Phong cách AI', STYLE_OPTIONS, value => {
+      if (!confirmEachOverwrite(entry)) return;
+      runEachSingle(entry, value);
+    });
+    const priceGroup = entry.priceGroup = choiceGroup('Giá trong bài', [['final', 'Giá về tay', 'Tự nhập con số'], ...RATE_PRICES], value => {
+      entry.priceMode = entry.priceMode === value ? '' : value; // bấm lại để bỏ giá
+      syncEachPrice(entry); updateEachBar();
+      if (entry.priceMode === 'final') entry.finalInput.focus();
+    });
+    const finalInput = entry.finalInput = el('input', 'deal-final-price');
+    finalInput.type = 'text'; finalInput.inputMode = 'decimal'; finalInput.autocomplete = 'off'; finalInput.maxLength = 30;
+    finalInput.placeholder = 'Ví dụ: 4.560K'; finalInput.setAttribute('aria-label', 'Giá về tay');
+    finalInput.addEventListener('input', () => { syncEachPrice(entry); updateEachBar(); });
+    entry.pricePreview = el('span', 'deal-price-preview'); entry.pricePreview.setAttribute('aria-live', 'polite');
+    const rewrite = entry.rewrite = el('button', 'ai-inline-retry category-ai-each-rewrite', 'Viết lại');
     rewrite.title = 'Để AI viết bản khác cho sản phẩm này';
     rewrite.addEventListener('click', () => {
-      if (entry.textarea.value.trim() && entry.textarea.value !== entry.aiText
-        && !confirm('Nội dung trong ô đã được sửa. AI viết lại sẽ ghi đè, tiếp tục?')) return;
-      runEachSingle(entry);
+      if (confirmEachOverwrite(entry)) runEachSingle(entry);
     });
-    editor.append(el('span', '', 'Nội dung bài viết'), rewrite);
+    const styleBar = el('div', 'ai-inline-bar'), priceBar = el('div', 'ai-inline-bar');
+    styleBar.append(styleGroup, rewrite);
+    priceBar.append(priceGroup, finalInput, entry.pricePreview);
     const textarea = entry.textarea = el('textarea'); textarea.rows = 5;
     textarea.addEventListener('input', updateEachBar);
+    editor.append(styleBar, priceBar, textarea);
 
     const actions = entry.actions = el('div', 'category-ai-each-actions');
     const copyBtn = el('button', '', 'Sao chép');
@@ -784,7 +949,7 @@
       }
     });
     actions.append(copyBtn, saveBtn, postBtn, draftLink, saveStatus);
-    main.append(head, price, loading, retry, editor, textarea, actions);
+    main.append(head, price, loading, retry, editor, actions);
     row.append(media, main);
     setEachTitle(entry, productDisplayTitle(p));
     return entry;
@@ -794,8 +959,9 @@
     const name = String(data.debug?.jsonLdProducts?.[0]?.name || '').trim();
     return name || String(data.debug?.pageTitle || '').split(/\s+[|–—]\s+/)[0].trim();
   }
-  async function writeEachEntry(entry) {
-    const p = entry.product;
+  async function writeEachEntry(entry, style = entry.style) {
+    const p = entry.product, previousStyle = entry.style;
+    entry.style = style;
     setEachState(entry, 'loading', entry.images.length ? 'Đang soạn nội dung…' : 'Đang lấy ảnh và thông tin sản phẩm…');
     try {
       if (!entry.images.length) {
@@ -812,28 +978,37 @@
         const images = validDealImages(data.images).slice(0, 5);
         if (!images.length) throw new Error('Không tìm thấy ảnh sản phẩm.');
         entry.images = images;
+        entry.dealPrice = String(data.price || '');
         if (GENERIC_TITLES.test(entry.title)) setEachTitle(entry, dealTitle(data) || entry.title);
         renderEachImages(entry);
         setEachState(entry, 'loading', 'Đã lấy ' + images.length + ' ảnh · Đang soạn nội dung…');
       }
-      const content = await window.aiSuggestFromUrls(entry.images, window.dealDefaultStyle?.() || 'short', '', entry.title);
+      if (entry.priceMode && entry.priceMode !== 'final') await eachRatePending;
+      const priceText = eachPriceText(entry);
+      const content = await window.aiSuggestFromUrls(entry.images, style, '', entry.title, priceText ? { type: 'product', priceText } : undefined);
       if (!content) throw new Error('AI không trả về nội dung.');
       entry.textarea.value = entry.aiText = content;
+      entry.priceInText = content.includes(priceText) ? priceText : '';
       entry.saveStatus.textContent = '';
       entry.draftLink.hidden = true;
+      entry.state = 'done';
+      syncEachPrice(entry); // AI bỏ sót giá, hoặc giá đổi trong lúc AI viết
       setEachState(entry, 'done');
     } catch (e) {
       // Viết lại bị lỗi thì giữ nguyên bài đang có, chỉ báo lỗi bên dưới.
       if (entry.textarea.value) {
+        entry.style = previousStyle;
+        entry.state = 'done';
+        syncEachPrice(entry);
         setEachState(entry, 'done');
         entry.saveStatus.textContent = 'Không viết lại được: ' + e.message;
       } else setEachState(entry, 'error', e.message);
     }
   }
-  async function runEachSingle(entry) {
+  async function runEachSingle(entry, style) {
     if (batchRunning || eachBusy) return;
     eachBusy = true; update();
-    await writeEachEntry(entry);
+    await writeEachEntry(entry, style);
     eachBusy = false; update();
     setEachSummary();
   }
@@ -859,17 +1034,33 @@
   async function runAiEachBatch() {
     const items = products.filter(p => selected.has(p.id));
     if (!items.length || batchRunning || eachBusy) return;
-    batchCurrent = 0; batchTotal = items.length;
     batchRunning = true; batchCancelled = false;
     // Hiện sẵn toàn bộ sản phẩm đã chọn để thấy ngay cái nào đang chờ.
     const entries = eachEntries = items.map(createEachEntry);
     $('ai-each-list').replaceChildren(...entries.map(entry => entry.row));
+    await writeEachQueue(entries);
+  }
+  $('ai-each-restyle').addEventListener('click', () => {
+    const entries = eachEntries.filter(needsRestyle);
+    if (!entries.length || batchRunning || eachBusy) return;
+    const edited = entries.filter(isEdited).length;
+    if (edited && !confirm(edited + ' bài đã được sửa tay. AI viết lại sẽ ghi đè, tiếp tục?')) return;
+    batchRunning = true; batchCancelled = false;
+    writeEachQueue(entries, eachStyle);
+  });
+  async function writeEachQueue(entries, style) {
+    batchCurrent = 0; batchTotal = entries.length;
     entries.forEach(entry => setEachState(entry, 'waiting', 'Chờ tới lượt…'));
     for (const [index, entry] of entries.entries()) {
-      if (batchCancelled) { setEachState(entry, 'stopped', 'Chưa viết bài cho sản phẩm này.'); continue; }
+      if (batchCancelled) {
+        // Bài đã có sẵn (đang chờ viết lại) thì giữ nguyên bài cũ.
+        if (entry.textarea.value) { entry.state = 'done'; syncEachPrice(entry); setEachState(entry, 'done'); }
+        else setEachState(entry, 'stopped', 'Chưa viết bài cho sản phẩm này.');
+        continue;
+      }
       batchCurrent = index + 1; update();
       $('ai-each-status').textContent = 'Đang viết ' + batchCurrent + '/' + batchTotal + ' sản phẩm…';
-      await writeEachEntry(entry);
+      await writeEachEntry(entry, style);
     }
     setEachSummary();
     batchRunning = false; update(); markContentReady();

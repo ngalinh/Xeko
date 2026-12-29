@@ -1173,13 +1173,15 @@ function formatFinalPrice(raw) {
   return number % 1000 ? groupVndDigits(number) + 'đ' : groupVndDigits(number / 1000) + 'K';
 }
 function dealPriceText() {
-  if (_dealPriceMode === 'final') {
-    const price = formatFinalPrice($('final-price').value);
+  return priceTextFor(_dealPriceMode, vndAmount(), $('final-price')?.value);
+}
+function priceTextFor(mode, amount, finalRaw) {
+  if (mode === 'final') {
+    const price = formatFinalPrice(finalRaw);
     return price && price + ' về tay';
   }
-  const amount = vndAmount();
-  if (!_dealPriceMode || amount === null) return '';
-  return _dealPriceMode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
+  if (!mode || amount === null) return '';
+  return mode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
 }
 let _dealPriceShown = '';
 let _dealPriceInText = ''; // chuỗi giá đang nằm trong ô Nội dung, để đổi/bỏ đúng chỗ
@@ -1188,28 +1190,33 @@ const DEAL_PRICE_LABEL = '💰 Giá: ';
 // insert) thêm một dòng ngay trên cụm hashtag cuối bài; bỏ chọn thì xoá dòng đó.
 // Trả về false nếu không bỏ được giá vì AI đã viết nó liền trong câu.
 function applyDealPrice(content, next, insert) {
-  const prev = _dealPriceInText;
+  const result = placePrice(content, _dealPriceInText, next, insert);
+  if (!result) return false;
+  _dealPriceInText = result.inText;
+  return result.text;
+}
+// Bản không giữ trạng thái, dùng chung với các thẻ "Viết từng sản phẩm" của
+// danh mục (category-deal.js). prev/inText: chuỗi giá đang nằm trong bài.
+function placePrice(content, prev, next, insert) {
   const at = prev ? new RegExp('(?<![\\d.,])' + prev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\dx])', 'g') : null;
   if (at && content.search(at) >= 0) {
-    if (next) { _dealPriceInText = next; return content.replace(at, () => next); }
+    if (next) return { text: content.replace(at, () => next), inText: next };
     const lines = content.split('\n');
     const kept = lines.filter(line => line.trim() !== DEAL_PRICE_LABEL + prev);
     if (kept.length === lines.length) return false;
-    _dealPriceInText = '';
-    return kept.join('\n');
+    return { text: kept.join('\n'), inText: '' };
   }
-  _dealPriceInText = '';
-  if (!next || !content.trim()) return content;
-  if (content.includes(next)) { _dealPriceInText = next; return content; }
-  if (!insert) return content;
-  _dealPriceInText = next;
+  if (!next || !content.trim()) return { text: content, inText: '' };
+  if (content.includes(next)) return { text: content, inText: next };
+  if (!insert) return { text: content, inText: '' };
   const lines = content.trimEnd().split('\n');
   let i = lines.length;
   while (i > 0 && (!lines[i - 1].trim() || /^#\S/.test(lines[i - 1].trim()))) i--;
   if (i === 0) i = lines.length; // cả bài chỉ có hashtag
   lines.splice(i, 0, DEAL_PRICE_LABEL + next);
-  return lines.join('\n');
+  return { text: lines.join('\n'), inText: next };
 }
+window.dealPriceTools = { text: priceTextFor, place: placePrice };
 function syncDealPriceToContent(insert) {
   if (_dealAiGenerating) return; // AI viết xong sẽ tự đồng bộ theo giá mới nhất
   const box = $('draft-description');

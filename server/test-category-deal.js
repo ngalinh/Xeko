@@ -550,6 +550,50 @@ test('viết từng sản phẩm: lấy tên thật khi danh sách chỉ ghi "S�
   dom.window.close();
 });
 
+test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho tất cả hoặc riêng từng thẻ', async () => {
+  const dealImage = 'https://slimages.macysassets.com/is/image/MCY/products/full.jpg';
+  const range = { ...product('2'), price: '$31.50 - $41.99' };
+  const { dom, w, get } = setup([{ products: [product('1'), range] }, { images: [dealImage] }, { images: [dealImage] }]);
+  const mockFetch = w.fetch; let rate = 26000;
+  w.fetch = async (url, opts) => url.includes('/api/exchange-rate?') ? { ok: true, json: async () => ({ rate }) } : mockFetch(url, opts);
+  const wait = async () => { for (let i = 0; i < 8; i++) await tick(); };
+  get('url').value = 'https://www.macys.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
+  const settings = get('each-settings');
+  assert.equal(settings.hidden, false);
+  const pick = (scope, value) => scope.querySelector('[data-value="' + value + '"]');
+  pick(settings, 'detailed').click(); pick(settings, 'kg').click();
+  const ai = [];
+  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); return 'Bài ' + name + '\n#A'; };
+  get('ai-each').click(); await wait();
+  assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
+  const [one, two] = get('ai-each-list').children;
+  const text = row => row.querySelector('textarea').value;
+  assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
+  assert.equal(text(two), 'Bài Dress 2\n#A');
+  assert.equal(pick(two, 'kg').disabled, true);
+
+  // Đổi giá không gọi lại AI.
+  pick(two, 'final').click();
+  const final = two.querySelector('.deal-final-price'); final.value = '1250'; final.dispatchEvent(new w.Event('input'));
+  assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
+  rate = 30000; pick(settings, 'retail').click(); await wait();
+  assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
+  pick(one, 'kg').click();
+  assert.equal(text(one), 'Bài Dress 1\n#A');
+  assert.equal(ai.length, 2);
+
+  // Đổi phong cách 1 thẻ thì chỉ viết lại thẻ đó; đổi chung thì hiện nút viết lại.
+  pick(one, 'short').click(); await wait();
+  assert.deepEqual(ai[2], ['Dress 1', 'short', undefined]);
+  pick(settings, 'custom').click();
+  assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
+  get('ai-each-restyle').click(); await wait();
+  assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', '1.250K về tay']]);
+  assert.equal(get('ai-each-restyle').hidden, true);
+  dom.window.close();
+});
+
 test('dừng khi đang viết từng sản phẩm: các sản phẩm còn lại giữ trong danh sách và viết tiếp được', async () => {
   const dealImage = 'https://slimages.macysassets.com/is/image/MCY/products/full.jpg';
   const { dom, w, calls, get } = setup([{ products: [product('1'), product('2')] }, { images: [dealImage] }]);
