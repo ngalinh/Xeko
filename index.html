@@ -3832,6 +3832,43 @@
       #postComposer .btn-attach, #postComposer .btn-extras, #postComposer .btn-send { height: 40px; }
     }
 
+    /* AI Editor dạng thẻ, nằm trong cột chat ngay trên khung soạn */
+    .ai-sheet-backdrop.inline { position: static; z-index: auto; background: none; box-sizing: border-box; width: calc(100% - 32px); max-width: var(--post-col); margin: 0 auto 10px; flex: 0 1 auto; min-height: 0; align-items: stretch; }
+    .ai-sheet-backdrop.inline .ai-sheet { max-height: 46vh; min-height: 0; border: 1px solid #c9ccfb; border-radius: 18px; box-shadow: 0 6px 24px rgba(20,40,80,0.08); overflow: hidden; animation: none; }
+    [data-theme="dark"] .ai-sheet-backdrop.inline .ai-sheet { border-color: #45438a; }
+    .ai-sheet-backdrop.inline .ai-sheet-handle { display: none; }
+    .ai-sheet-backdrop.inline .ai-sheet-close { width: 34px; height: 34px; }
+    .ai-sheet-backdrop.inline .ai-style-chip { flex-direction: row; gap: 6px; min-width: 0; padding: 7px 14px; border-radius: 999px; }
+    .ai-sheet-backdrop.inline .chip-icon { font-size: 15px; }
+    .ai-sheet-backdrop.inline .chip-label { font-size: 13.5px; }
+    .ai-sheet-backdrop.inline .ai-result-area { padding-top: 10px; }
+    .ai-sheet-backdrop.inline .ai-result-text { font-size: 15px; }
+    .ai-sheet-backdrop.inline #aiSheetSettings { flex-shrink: 1 !important; min-height: 0; }
+    .ai-sheet-backdrop.inline .ai-sheet-footer { justify-content: flex-end; padding: 10px 18px 12px; }
+    .ai-sheet-backdrop.inline .ai-apply-btn { flex: 0 0 auto; padding: 11px 24px; border-radius: 999px; }
+    .ai-sheet-backdrop.inline .ai-retry-btn { border-radius: 999px; }
+    [data-theme="dark"] #aiProductName, [data-theme="dark"] #aiSheetGuideTextarea { background: #16172b !important; border-color: #3a3a5a !important; color: #e0e0f0 !important; }
+    [data-theme="dark"] .ai-style-chip .chip-label { color: #c3c8e6; }
+    [data-theme="dark"] .ai-style-chip.active .chip-label { color: #b9c0ff; }
+    [data-theme="dark"] #aiSheetSettings [style*="color:#6d28d9"] { color: #b9a5ff !important; }
+    [data-theme="dark"] .ai-retry-btn { background: #2a2a4a; color: #b9c0ff; }
+    [data-theme="dark"] #aiSheetMain > div, [data-theme="dark"] #aiSheetSettings, [data-theme="dark"] #aiSheetSettings > div { border-color: #2a2a4a !important; }
+    [data-theme="dark"] #aiSheetSettings > div:last-child { background: #1e1b40 !important; }
+    /* Phong cách nằm cùng hàng với tiêu đề để dành chỗ cho kết quả */
+    @media (min-width: 1025px) {
+      .ai-sheet-backdrop.inline #aiSheetMain { overflow: visible !important; }
+      .ai-sheet-backdrop.inline .ai-style-row { margin: -46px 100px 0 118px; padding: 0 0 10px; border-bottom: none !important; }
+      .ai-sheet-backdrop.inline .ai-sheet-header { min-height: 34px; padding-bottom: 12px; }
+    }
+    /* Laptop thấp: thu gọn khung soạn trong lúc AI Editor đang mở */
+    @media (min-width: 769px) and (max-height: 820px) {
+      .ai-sheet-backdrop.inline.show ~ #postComposer .link-bar { display: none; }
+      .ai-sheet-backdrop.inline.show ~ #postComposer .image-preview { padding-top: 10px; }
+      .ai-sheet-backdrop.inline.show ~ #postComposer .preview-item img { width: 44px; height: 44px; }
+      .ai-sheet-backdrop.inline.show ~ #postComposer #msgInput { min-height: 46px; max-height: 58px; }
+      .ai-sheet-backdrop.inline .ai-sheet { max-height: 52vh; }
+    }
+
     /* Máy tính: cột chat giãn theo màn hình, chữ và nút to hơn */
     @media (min-width: 1025px) {
       #pageDangBai { --post-col: clamp(860px, 86%, 1360px); }
@@ -8181,6 +8218,7 @@
     let _aiCurrentCategory = '';
     let _aiGenerating = false;
     let _aiCurrentResult = '';
+    let _aiRun = 0;
     let _aiTarget = 'post'; // 'post' (khung chat đăng bài) | 'category' (nội dung cho danh mục)
     let _aiCategoryImages = [];
 
@@ -8201,10 +8239,13 @@
       _aiStyleCache = {};
       _aiCurrentResult = '';
       const backdrop = document.getElementById('aiSheetBackdrop');
-      // Shared by posting and deal pages: do not keep the editor inside a hidden page.
-      document.body.appendChild(backdrop);
+      // Đăng bài trên máy tính: thẻ nằm ngay trên khung soạn. Mobile và trang Lấy deal: tấm trượt phủ màn hình.
+      const inline = _aiTarget === 'post' && window.matchMedia('(min-width: 769px)').matches;
+      if (inline) document.getElementById('postComposer').before(backdrop);
+      else document.body.appendChild(backdrop);
+      backdrop.classList.toggle('inline', inline);
       backdrop.classList.add('show');
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = inline ? '' : 'hidden';
       document.getElementById('aiSheetSettings').style.display = 'none';
       document.getElementById('aiSheetMain').style.display = 'flex';
       const _footer = document.querySelector('#aiSheet .ai-sheet-footer');
@@ -8224,6 +8265,7 @@
       if (backdrop) backdrop.classList.remove('show');
       document.body.style.overflow = '';
       _aiGenerating = false;
+      _aiRun++; // bỏ kết quả của lượt đang chạy dở
     }
 
     let _aiGuidesCache = {};          // { 'style|cat': guideText }
@@ -8362,6 +8404,7 @@
     async function runAiGenerate() {
       if (_aiGenerating) return;
       _aiGenerating = true;
+      const run = ++_aiRun;
       const resultEl = document.getElementById('aiResultText');
       const applyBtn = document.getElementById('aiApplyBtn');
       const retryBtn = document.getElementById('aiRetryBtn');
@@ -8387,17 +8430,21 @@
         if (productName) form.append('productName', productName);
         const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
         const data = await res.json();
+        if (run !== _aiRun) return;
         if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
         const text = (data.suggestions || [])[0] || '';
         _aiStyleCache[cacheKey] = text;
         showAiResult(text);
       } catch (err) {
+        if (run !== _aiRun) return;
         resultEl.className = 'ai-result-text';
         resultEl.textContent = '❌ ' + err.message;
         applyBtn.disabled = true;
       } finally {
-        _aiGenerating = false;
-        retryBtn.disabled = false;
+        if (run === _aiRun) {
+          _aiGenerating = false;
+          retryBtn.disabled = false;
+        }
       }
     }
 
@@ -8765,7 +8812,7 @@
       dest.classList.remove('expanded');
       dest.hidden = !composing;
       dest.innerHTML = composing
-        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(destLabels)}${destLabels.length > 1 ? `<button type="button" class="composer-dest-more" aria-expanded="false" aria-label="Xem đủ ${destLabels.length} kênh" onclick="toggleDestChips(this)">+${destLabels.length - 1}</button>` : ''}<button type="button" class="composer-dest-edit" onclick="showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
+        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(destLabels)}${destLabels.length > 1 ? `<button type="button" class="composer-dest-more" aria-expanded="false" aria-label="Xem đủ ${destLabels.length} kênh" onclick="toggleDestChips(this)">+${destLabels.length - 1}</button>` : ''}<button type="button" class="composer-dest-edit" onclick="closeAiSheet(); showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
         : '';
 
       document.getElementById('msgInput').placeholder = composing ? 'Nhập nội dung bài viết...'

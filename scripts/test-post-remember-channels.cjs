@@ -24,6 +24,7 @@ async function run(browser, name, viewport) {
     }
     if (url.pathname.startsWith('/api/job/')) return json({ status: 'done', result: { success: true } });
     if (url.pathname.startsWith('/api/zalo/status')) return json({ status: 'done', success: true });
+    if (url.pathname === '/api/ai/suggest') return json({ suggestions: ['Bài AI viết'] });
     if (url.pathname === '/api/me') return json({ success: true, email: me, isXekoAdmin: true });
     if (url.pathname === '/api/accounts') return json({ facebook: [{ key: 'lt', name: 'Linh Thảo US' }, { key: 'p2', name: 'Profile 2' }], instagram: [{ key: 'ig1', name: 'tram10230129' }] });
     if (url.pathname === '/api/channels') return json({ fbGroups: [{ key: 'g1', id: '1', name: 'G1', category: 'Test' }, { key: 'g2', id: '2', name: 'G2', category: 'Test' }], fbPages: [{ key: 'pg', id: '9', name: 'Page Mỹ phẩm' }], zaloGroups: [{ key: 'z1', name: 'Test đăng bài' }], profileChannels: { lt } });
@@ -130,6 +131,23 @@ async function run(browser, name, viewport) {
   await shot('5-dest');
   await page.click('#btnAiSuggest');
   assert.equal(await page.locator('#aiHint').isVisible(), true);
+  // AI Editor: máy tính là thẻ thẳng cột khung soạn, mobile là tấm trượt; áp dụng được kết quả.
+  await page.setInputFiles('#fileInput', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await page.click('#btnAiSuggest');
+  await page.locator('#aiApplyBtn:not([disabled])').waitFor();
+  const [ai, composer] = [await page.locator('#aiSheet').boundingBox(), await page.locator('#postComposer').boundingBox()];
+  if (viewport.width > 768) {
+    assert.ok(Math.abs(ai.x - composer.x) < 1 && Math.abs(ai.width - composer.width) < 1);
+    assert.ok(ai.y + ai.height <= composer.y);
+  } else assert.equal(ai.width, viewport.width);
+  await page.click('.ai-style-chip[data-style="viral"]');
+  await page.locator('.ai-style-chip.active[data-style="viral"]').waitFor();
+  await page.locator('#aiApplyBtn:not([disabled])').waitFor();
+  await page.click('#aiApplyBtn');
+  assert.equal(await page.inputValue('#msgInput'), 'Bài AI viết');
+  assert.equal(await page.locator('#aiSheet').isVisible(), false);
+  await page.evaluate(() => { clearImages(); document.getElementById('msgInput').value = ''; });
+  await page.click('#btnAiSuggest');
   await shot('6-ai-hint');
   if (viewport.width < 768) {
     assert.equal(await page.locator('#composerDest .dest-chip:visible').count(), 1);
