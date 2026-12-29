@@ -4933,7 +4933,6 @@
             </div>
             <div class="deal-quick-label">Nội dung</div>
             <div class="deal-quick-seg" data-deal-id="quick-style" role="group" aria-label="Kiểu nội dung AI viết"><button type="button" class="deal-quick-opt" data-quick-style="short" aria-pressed="false" title="Vài dòng, vào thẳng ý chính">Ngắn gọn</button><button type="button" class="deal-quick-opt" data-quick-style="detailed" aria-pressed="false" title="Nêu lợi ích, kêu gọi mua hàng">Chi tiết</button><button type="button" class="deal-quick-opt" data-quick-style="custom" aria-pressed="false" title="Theo Giọng văn AI trong Cài đặt">Tùy chỉnh</button></div>
-            <button type="button" class="deal-voice-link" data-open-category-voice>Sửa yêu cầu viết cho link danh mục</button>
             <div class="deal-quick-label">Giá trong bài</div>
             <div class="deal-quick-seg" data-deal-id="quick-price" role="group" aria-label="Giá trong bài đăng nhanh"><button type="button" class="deal-quick-opt" data-quick-price="" aria-pressed="false" title="Bài chỉ có nội dung">Không kèm</button><button type="button" class="deal-quick-opt" data-quick-price="exact" aria-pressed="false" title="Ví dụ: 4.150.000đ. Chỉ áp dụng cho link sản phẩm">Cụ thể</button><button type="button" class="deal-quick-opt" data-quick-price="masked" aria-pressed="false" title="Ví dụ: 4.xxx. Chỉ áp dụng cho link sản phẩm">Giá xx</button></div>
             <div class="deal-quick-rate" data-deal-id="quick-rate" hidden>
@@ -4941,7 +4940,17 @@
               <div class="deal-quick-line"><span>Loại khách</span><div class="deal-quick-seg" data-deal-id="quick-group" role="group" aria-label="Loại khách tính tỷ giá"><button type="button" class="deal-quick-opt" data-quick-group="retail" aria-pressed="false">Khách lẻ</button><button type="button" class="deal-quick-opt" data-quick-group="ctv" aria-pressed="false">Khách CTV</button></div></div>
               <div class="deal-quick-line" data-deal-id="quick-rate-line" hidden><span>Tỷ giá</span><div class="deal-quick-rate-value" aria-live="polite"><b data-deal-id="quick-rate-value"></b><small data-deal-id="quick-rate-source"></small></div></div>
             </div>
+            <div class="deal-quick-card deal-quick-voice"><button type="button" class="deal-quick-row" data-deal-id="quick-voice" data-category-voice-row></button></div>
             <button type="button" class="deal-quick-go" data-deal-id="quick-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-go-label">Đăng nhanh</span></button>
+          </div>
+          <div data-deal-id="voice-pop" hidden>
+            <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Bài cho link danh mục</b></div>
+            <p class="deal-voice-note" id="deal-category-voice-note">AI viết theo yêu cầu này khi link là danh mục, ở mọi kiểu nội dung. Link một sản phẩm không bị ảnh hưởng.</p>
+            <div class="deal-voice-bar"><label for="deal-category-voice">Yêu cầu viết</label><button type="button" class="deal-voice-link" data-deal-id="category-voice-sample">Chèn mẫu gợi ý</button></div>
+            <textarea class="deal-voice-input" id="deal-category-voice" data-deal-id="category-voice" rows="9" maxlength="2000" aria-describedby="deal-category-voice-note" placeholder="Bố cục, độ dài, xưng hô, emoji, câu chốt, hashtag… Để trống thì viết theo Giọng văn AI chung."></textarea>
+            <div class="deal-voice-meta"><span data-deal-id="category-voice-status" role="status"></span><span data-deal-id="category-voice-count">0/2000</span></div>
+            <button type="button" class="deal-quick-go" data-deal-id="category-voice-save">Lưu yêu cầu</button>
+            <button type="button" class="deal-voice-clear" data-deal-id="category-voice-reset">Xoá yêu cầu, dùng giọng văn chung</button>
           </div>
           <div id="deal-account-pop" data-deal-id="account-pop" hidden>
             <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Đăng bằng tài khoản</b><button type="button" class="deal-quick-done" data-quick-back>Xong</button></div>
@@ -5204,24 +5213,6 @@
         <button type="button" class="deal-ai-voice-save" data-deal-id="ai-voice-save">Lưu giọng văn</button>
         <button type="button" class="deal-ai-voice-reset" data-deal-id="ai-voice-reset">Khôi phục mặc định</button>
         <span class="deal-ai-voice-status" data-deal-id="ai-voice-status" role="status"></span>
-      </div>
-    </div>
-    <div class="deal-ai-voice deal-setting-block" data-deal-id="category-voice-block">
-      <div class="deal-ai-voice-head">
-        <label class="deal-setting-title" for="deal-category-voice">Yêu cầu viết bài cho link danh mục</label>
-      </div>
-      <div class="deal-setting-desc">Dùng riêng cho bài chung của cả danh mục: <b>Đăng nhanh</b> link danh mục và nút <b>Viết bài danh mục</b>, ở mọi phong cách. Ghi rõ bố cục, xưng hô, câu cố định và hashtag bắt buộc. Để trống thì dùng Giọng văn AI ở trên.</div>
-      <div class="ai-inline-box">
-        <div class="ai-inline-bar deal-ai-voice-bar">
-          <button type="button" class="deal-voice-sample" data-deal-id="category-voice-sample">Chèn mẫu gợi ý</button>
-          <span class="deal-ai-voice-count" data-deal-id="category-voice-count">0/2000</span>
-        </div>
-        <div class="ai-inline-input"><textarea id="deal-category-voice" data-deal-id="category-voice" rows="7" maxlength="2000" placeholder="Ví dụ: Mở đầu bằng tên danh mục và website đang sale. 4-5 dòng, xưng &quot;shop&quot;, gọi khách là &quot;cả nhà&quot;. Kết bằng &quot;Inbox shop để được tư vấn nhé!&quot;. Luôn kèm hashtag: #HangMy #OrderMy #SaleMy"></textarea><button type="button" id="dealCategoryVoiceEmojiBtn" class="deal-emoji-btn" onclick="toggleExtrasPicker('emoji','deal-category-voice','dealCategoryVoiceEmojiBtn')" aria-label="Chèn emoji hoặc kiểu chữ" title="Emoji &amp; Kiểu chữ"><svg class="xi xi-md" aria-hidden="true"><use href="#ic-smile"/></svg></button></div>
-      </div>
-      <div class="deal-ai-voice-actions">
-        <button type="button" class="deal-ai-voice-save" data-deal-id="category-voice-save">Lưu yêu cầu</button>
-        <button type="button" class="deal-ai-voice-reset" data-deal-id="category-voice-reset">Xoá yêu cầu</button>
-        <span class="deal-ai-voice-status" data-deal-id="category-voice-status" role="status"></span>
       </div>
     </div>
     <!-- Ẩn ảnh chụp trang + JSON debug sau khi quét deal (bỏ hidden nếu cần xem để gỡ lỗi). -->
@@ -16681,6 +16672,7 @@
       const dealSettingsTab = document.getElementById('dealSettingsTab');
       if (dealSettingsTab) dealSettingsTab.style.display = user.isXekoAdmin ? '' : 'none';
       document.querySelectorAll('[data-open-category-voice]').forEach(el => { el.hidden = !user.isXekoAdmin; });
+      document.querySelectorAll('[data-category-voice-row]').forEach(el => { el.disabled = !user.isXekoAdmin; el.title = user.isXekoAdmin ? '' : 'Chỉ admin sửa được'; });
       if (!user.isXekoAdmin && dealSettingsTab?.hasAttribute('aria-current')) {
         document.querySelector('[data-deal-tab="product"]')?.click();
       }

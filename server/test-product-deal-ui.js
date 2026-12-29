@@ -507,7 +507,7 @@ test('"Đăng bài" mang theo tài khoản và nơi đăng đã chọn ở dòng
   w.close();
 });
 
-test('Cài đặt: lưu yêu cầu viết cho link danh mục mà không đè giọng văn khác', async () => {
+test('Đăng nhanh: soạn và lưu yêu cầu viết cho link danh mục mà không đè giọng văn khác', async () => {
   const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/', runScripts: 'outside-only' });
   const w = dom.window, get = id => w.document.querySelector('[data-deal-app] [data-deal-id="' + id + '"]');
   let guides = { '': 'Giọng chung' };
@@ -522,12 +522,24 @@ test('Cài đặt: lưu yêu cầu viết cho link danh mục mà không đè gi
   const wait = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setImmediate(resolve)); };
   await wait();
   assert.equal(get('category-voice-save').disabled, true);
-  w.document.querySelector('[data-open-category-voice]').click();
-  assert.equal(w.document.querySelector('[data-deal-panel="settings"]').hidden, false);
+  assert.match(get('quick-voice').textContent, /Theo giọng văn chung/);
+  get('account-chip').click();
+  get('quick-voice').click(); await wait();
+  assert.equal(get('voice-pop').hidden, false);
+  assert.equal(get('quick-main').hidden, true);
   get('category-voice').value = 'Luôn kèm #HangMy';
   get('category-voice').dispatchEvent(new w.Event('input'));
+  // Quay lại khi chưa lưu: giữ chữ đã gõ và báo ở hàng ngoài, không ghi gì.
+  get('voice-pop').querySelector('[data-quick-back]').click();
+  assert.match(get('quick-voice').textContent, /chưa lưu/);
+  assert.deepEqual(guides, { '': 'Giọng chung' });
+  // Lối tắt ở khung soạn bài danh mục mở cùng màn này, không bị đóng ngay.
+  w.document.querySelector('[data-open-category-voice]').click(); await wait();
+  assert.equal(get('voice-pop').hidden, false);
+  assert.equal(get('category-voice').value, 'Luôn kèm #HangMy');
   get('category-voice-save').click(); await wait();
   assert.deepEqual(guides, { '': 'Giọng chung', 'type:category': 'Luôn kèm #HangMy' });
-  assert.match(get('category-voice-status').textContent, /Đã lưu/);
+  assert.equal(get('quick-main').hidden, false);
+  assert.match(get('quick-voice').textContent, /Theo yêu cầu riêng/);
   dom.window.close();
 });

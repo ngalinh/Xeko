@@ -403,6 +403,8 @@ function dealChannelSub(o) {
   return o.type === 'group' ? o.sub + ' nhóm' : (o.sub || '');
 }
 
+const DEAL_QUICK_CHEV = '<svg class="deal-quick-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const dealQuickRow = (icon, label, value, empty) => icon + `<span class="deal-quick-text"><small>${label}</small><b${empty ? ' class="is-empty"' : ''}>${dealEsc(value)}</b></span>` + DEAL_QUICK_CHEV;
 function renderDealDest() {
   const select = $('post-profile');
   const profileKey = select.value;
@@ -417,10 +419,8 @@ function renderDealDest() {
   chip.classList.toggle('is-empty', !names.length);
   chip.title = names.join(', ');
   chip.setAttribute('aria-label', 'Cài đặt Đăng nhanh. ' + (profileKey ? 'Đăng bằng ' + profileName + ', nơi đăng: ' + (names.join(', ') || 'chưa chọn') : 'Chưa chọn tài khoản'));
-  const chev = '<svg class="deal-quick-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-  const row = (icon, label, value, empty) => icon + `<span class="deal-quick-text"><small>${label}</small><b${empty ? ' class="is-empty"' : ''}>${dealEsc(value)}</b></span>` + chev;
-  $('quick-account').innerHTML = row(dealAvatar(profileKey, profileName || '?'), 'Tài khoản', profileName || 'Chọn tài khoản', !profileKey);
-  $('quick-places').innerHTML = row(`<span class="deal-quick-icon">${dealIcon('send') || '↗'}</span>`, 'Nơi đăng', names.length ? names.join(', ') : 'Chọn nơi đăng', !names.length);
+  $('quick-account').innerHTML = dealQuickRow(dealAvatar(profileKey, profileName || '?'), 'Tài khoản', profileName || 'Chọn tài khoản', !profileKey);
+  $('quick-places').innerHTML = dealQuickRow(`<span class="deal-quick-icon">${dealIcon('send') || '↗'}</span>`, 'Nơi đăng', names.length ? names.join(', ') : 'Chọn nơi đăng', !names.length);
   $('quick-places').disabled = !profileKey;
   $('quick-go-label').textContent = names.length ? 'Đăng nhanh lên ' + names.length + ' nơi' : 'Đăng nhanh';
   $('quick-go').disabled = !names.length;
@@ -556,7 +556,9 @@ function toggleDealChannel(key) {
   renderDealDest();
 }
 
-const DEAL_QUICK_VIEWS = ['quick-main', 'account-pop', 'add-pop'];
+const DEAL_QUICK_VIEWS = ['quick-main', 'account-pop', 'add-pop', 'voice-pop'].filter(id => $(id));
+// Hàng ở màn chính đã mở màn con đang hiện, để quay lại đúng chỗ.
+const dealQuickOrigin = () => (!$('add-pop').hidden ? 'quick-places' : $('voice-pop')?.hidden === false ? 'quick-voice' : 'quick-account');
 function showDealQuick(view) {
   $('quick-pop').hidden = !view;
   for (const id of DEAL_QUICK_VIEWS) $(id).hidden = id !== view;
@@ -587,7 +589,7 @@ for (const id of ['account-chip', 'quick-toggle']) {
 $('quick-account').addEventListener('click', openDealAccountPop);
 $('quick-places').addEventListener('click', openDealAddPop);
 $('quick-pop').querySelectorAll('[data-quick-back]').forEach(b => b.addEventListener('click', () =>
-  openDealQuickMain($('add-pop').hidden ? 'quick-account' : 'quick-places')));
+  openDealQuickMain(dealQuickOrigin())));
 $('quick-go').addEventListener('click', () => quickPostBtn?.click());
 
 // Kiểu giá của Đăng nhanh: '' (không kèm) | 'exact' | 'masked', nhớ theo trình
@@ -759,7 +761,7 @@ document.addEventListener('click', e => {
 $('dest').addEventListener('keydown', e => {
   if (e.key !== 'Escape' || $('quick-pop').hidden) return;
   // Đang ở màn con thì lùi về màn chính, đang ở màn chính thì đóng bảng.
-  if ($('quick-main').hidden) { openDealQuickMain($('add-pop').hidden ? 'quick-account' : 'quick-places'); return; }
+  if ($('quick-main').hidden) { openDealQuickMain(dealQuickOrigin()); return; }
   closeDealPops();
   ($('quick-toggle') || $('account-chip')).focus();
 });
@@ -1779,14 +1781,27 @@ const CATEGORY_VOICE_KEY = 'type:category';
 const CATEGORY_VOICE_SAMPLE = 'Mở đầu: 1 dòng giới thiệu danh mục và website, kèm 1 emoji.\nThân bài: 3-4 dòng ngắn, xưng "shop", gọi khách là "cả nhà", giọng vui vẻ.\nKết bài: "Inbox shop để được tư vấn và đặt hàng nhé!"\nHashtag bắt buộc: #HangMy #OrderMy #SaleMy';
 const categoryVoice = $('category-voice');
 if (categoryVoice) {
-  let saved = '', busy = false;
+  let saved = '', loaded = false, busy = false;
+  const icon = '<span class="deal-quick-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg></span>';
   const render = (message = '', tone = '') => {
-    const text = categoryVoice.value.trim(), dirty = text !== saved;
+    const text = categoryVoice.value.trim(), dirty = loaded && text !== saved;
     $('category-voice-count').textContent = categoryVoice.value.length + '/2000';
+    categoryVoice.disabled = $('category-voice-sample').disabled = busy || !loaded;
     $('category-voice-save').disabled = busy || !dirty;
-    $('category-voice-reset').disabled = busy || (!text && !saved);
-    $('category-voice-status').textContent = message || (dirty ? 'Chưa lưu' : saved ? 'Đang dùng yêu cầu này' : 'Đang dùng Giọng văn AI chung');
+    $('category-voice-reset').hidden = !saved;
+    $('category-voice-reset').disabled = busy;
+    $('category-voice-status').textContent = message || (dirty ? 'Chưa lưu' : '');
     $('category-voice-status').dataset.tone = message ? tone : dirty ? 'warn' : '';
+    $('quick-voice').innerHTML = dealQuickRow(icon, 'Bài cho link danh mục',
+      !loaded ? 'Chưa tải được yêu cầu' : dirty ? 'Có thay đổi chưa lưu' : saved ? 'Theo yêu cầu riêng' : 'Theo giọng văn chung');
+  };
+  const load = async () => {
+    try {
+      saved = String((await loadAiGuides())[CATEGORY_VOICE_KEY] || '').trim();
+      loaded = true;
+      categoryVoice.value = saved;
+      render();
+    } catch (err) { render('Lỗi: ' + err.message, 'error'); }
   };
   const save = async text => {
     busy = true; render('Đang lưu…');
@@ -1804,12 +1819,15 @@ if (categoryVoice) {
       message = text ? 'Đã lưu ✓' : 'Đã xoá ✓';
     } catch (err) { message = 'Lỗi: ' + err.message; tone = 'error'; }
     busy = false; render(message, tone);
+    // Lưu xong thì quay lại màn chính để đăng tiếp; lỗi thì ở lại để thử lại.
+    if (tone === 'ok' && !$('voice-pop').hidden) openDealQuickMain('quick-voice');
   };
-  loadAiGuides().then(guides => {
-    saved = String(guides[CATEGORY_VOICE_KEY] || '').trim();
-    if (!categoryVoice.value.trim()) categoryVoice.value = saved;
-    render();
-  }).catch(() => {});
+  const open = async () => {
+    showDealQuick('voice-pop');
+    if (!loaded) await load();
+    if (!$('voice-pop').hidden) categoryVoice.focus();
+  };
+  load();
   categoryVoice.addEventListener('input', () => render());
   $('category-voice-save').addEventListener('click', () => save(categoryVoice.value.trim()));
   $('category-voice-reset').addEventListener('click', () => {
@@ -1821,11 +1839,10 @@ if (categoryVoice) {
     categoryVoice.value = CATEGORY_VOICE_SAMPLE;
     categoryVoice.focus(); render();
   });
-  root.querySelectorAll('[data-open-category-voice]').forEach(button => button.addEventListener('click', () => {
-    closeDealPops();
-    document.querySelector('[data-deal-tab="settings"]')?.click();
-    $('category-voice-block').scrollIntoView?.({ block: 'center' });
-    categoryVoice.focus({ preventScroll: true });
+  $('quick-voice').addEventListener('click', open);
+  root.querySelectorAll('[data-open-category-voice]').forEach(button => button.addEventListener('click', e => {
+    e.stopPropagation(); // nút nằm ngoài bảng: đừng để cú bấm này đóng luôn bảng vừa mở
+    open();
   }));
   render();
 }
