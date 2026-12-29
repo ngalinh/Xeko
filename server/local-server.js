@@ -576,7 +576,7 @@ app.post('/api/zalo/post', upload.array('images', MAX_POST_IMAGES), async (req, 
 
   // COPY ảnh sang thư mục RIÊNG của job (giống scheduler) — tách khỏi vòng đời
   // temp chung của multer. Khi đăng nhiều kênh/group 1 phiên, job xếp hàng chờ
-  // 30-60s/group; nếu temp bị dọn hay server dọn dẹp giữa chừng thì tới lúc thật
+  // 10-20s/group; nếu temp bị dọn hay server dọn dẹp giữa chừng thì tới lúc thật
   // sự đăng, file gốc có thể không còn → đính 0 ảnh, "chỉ gửi text". Có bản riêng
   // của job thì file luôn còn tới khi job chạy xong. Copy xong dọn temp gốc ngay.
   let jobImagePaths = imagePaths;

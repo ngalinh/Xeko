@@ -1,14 +1,14 @@
 const { sleep } = require('./delay');
 
 function readGap(value) {
-  if (value == null || String(value).trim() === '') return 60_000;
+  if (value == null || String(value).trim() === '') return 20_000;
   const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? n : 60_000;
+  return Number.isFinite(n) && n >= 0 ? n : 20_000;
 }
 
 // One worker process: serialize matching group names even across accounts.
 // Keep expired entries only until the next call; active/waiting chains are retained.
-function createGroupPostPacer({ gapMs = 60_000, now = Date.now, pause = sleep, onWait = () => {} } = {}) {
+function createGroupPostPacer({ gapMs = 20_000, now = Date.now, pause = sleep, onWait = () => {} } = {}) {
   const groups = new Map();
   return async function withGroupPostGap(groupName, fn, shouldCancel = () => false) {
     const key = String(groupName || '').normalize('NFC').trim().replace(/\s+/g, ' ');

@@ -12,10 +12,10 @@
  * Chỉnh qua env (ms). Giữ tương thích với env cũ:
  *   ZALO_POST_MIN_INTERVAL_MS / POST_MIN_INTERVAL_MS → fallback cho GROUP min.
  *
- *   POST_GROUP_DELAY_MIN_MS    (mặc định 30000)  — cùng profile, giữa các group
- *   POST_GROUP_DELAY_MAX_MS    (mặc định 60000)
- *   POST_PROFILE_DELAY_MIN_MS  (mặc định 15000)  — giữa 2 profile khác nhau
- *   POST_PROFILE_DELAY_MAX_MS  (mặc định 30000)
+ *   POST_GROUP_DELAY_MIN_MS    (mặc định 10000)  — cùng profile, giữa các group
+ *   POST_GROUP_DELAY_MAX_MS    (mặc định 20000)
+ *   POST_PROFILE_DELAY_MIN_MS  (mặc định 5000)  — giữa 2 profile khác nhau
+ *   POST_PROFILE_DELAY_MAX_MS  (mặc định 10000)
  */
 
 function num(name, def) {
@@ -24,18 +24,18 @@ function num(name, def) {
 }
 
 // --- GROUP: cùng 1 profile/account, giữa các kênh/group ---
-const _groupMinDefault = num('ZALO_POST_MIN_INTERVAL_MS', num('POST_MIN_INTERVAL_MS', 30_000));
+const _groupMinDefault = num('ZALO_POST_MIN_INTERVAL_MS', num('POST_MIN_INTERVAL_MS', 10_000));
 const GROUP_DELAY_MIN_MS = num('POST_GROUP_DELAY_MIN_MS', _groupMinDefault);
 const GROUP_DELAY_MAX_MS = Math.max(
   GROUP_DELAY_MIN_MS,
-  num('POST_GROUP_DELAY_MAX_MS', Math.max(GROUP_DELAY_MIN_MS, 60_000))
+  num('POST_GROUP_DELAY_MAX_MS', Math.max(GROUP_DELAY_MIN_MS, 20_000))
 );
 
 // --- PROFILE: giữa 2 profile/account KHÁC nhau ---
-const PROFILE_DELAY_MIN_MS = num('POST_PROFILE_DELAY_MIN_MS', 15_000);
+const PROFILE_DELAY_MIN_MS = num('POST_PROFILE_DELAY_MIN_MS', 5_000);
 const PROFILE_DELAY_MAX_MS = Math.max(
   PROFILE_DELAY_MIN_MS,
-  num('POST_PROFILE_DELAY_MAX_MS', Math.max(PROFILE_DELAY_MIN_MS, 30_000))
+  num('POST_PROFILE_DELAY_MAX_MS', Math.max(PROFILE_DELAY_MIN_MS, 10_000))
 );
 
 function randBetween(min, max) {

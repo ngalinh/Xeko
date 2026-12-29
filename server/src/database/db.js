@@ -75,5 +75,10 @@ if (!cols.includes('website')) {
 if (!cols.includes('owner_email')) {
   db.exec(`ALTER TABLE post_logs ADD COLUMN owner_email TEXT`);
 }
+// posted_at: giờ đăng XONG thật; timestamp là giờ bấm đăng (bài có thể phải chờ
+// trong hàng đợi). NULL với bài cũ, bài lỗi và bài ghi log sau khi đăng → dùng timestamp.
+if (!cols.includes('posted_at')) {
+  db.exec(`ALTER TABLE post_logs ADD COLUMN posted_at TEXT`);
+}
 
 module.exports = db;

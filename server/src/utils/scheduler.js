@@ -5,6 +5,7 @@ const seedScheduleStore = require('../database/seed-schedule-store');
 const seedStore = require('../database/seed-store');
 const { queuePost } = require('./post-queue');
 const { groupDelayMs } = require('./post-delays');
+const { setTimerAt, clearTimerAt } = require('./long-timer');
 const fs = require('fs');
 const path = require('path');
 
@@ -124,10 +125,9 @@ function addSchedule({ time, target, groupId, message, imagePaths, profile, prof
   scheduleStore.insert(job);
 
   // Đặt timer
-  const delay = scheduleTime.getTime() - Date.now();
-  job.timer = setTimeout(() => {
+  job.timer = setTimerAt(() => {
     queuePost(() => executeSchedule(job), job.type === 'zalo' ? `zalo:${job.zaloAccount}` : job.profile);
-  }, delay);
+  }, scheduleTime.getTime());
 
   scheduledPosts.push(job);
   logger.info(`Lên lịch #${id}: ${scheduleTime.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} - ${target} - "${message?.substring(0, 30)}..."`);
@@ -367,7 +367,7 @@ function removeSchedule(id) {
   }
 
   const job = scheduledPosts[index];
-  if (job.timer) clearTimeout(job.timer);
+  if (job.timer) clearTimerAt(job.timer);
   scheduledPosts.splice(index, 1);
   scheduleStore.remove(id);
   logger.info(`Đã xoá lịch #${id}`);
@@ -399,14 +399,13 @@ function rescheduleSchedule(id, newTime) {
   if (isNaN(scheduleTime.getTime())) throw new Error('Thời gian không hợp lệ');
   if (scheduleTime <= new Date()) throw new Error('Thời gian phải ở tương lai');
 
-  if (job.timer) clearTimeout(job.timer);
+  if (job.timer) clearTimerAt(job.timer);
   job.time = scheduleTime;
   scheduleStore.updateTime(id, scheduleTime.toISOString());
 
-  const delay = scheduleTime.getTime() - Date.now();
-  job.timer = setTimeout(() => {
+  job.timer = setTimerAt(() => {
     queuePost(() => executeSchedule(job), job.type === 'zalo' ? `zalo:${job.zaloAccount}` : job.profile);
-  }, delay);
+  }, scheduleTime.getTime());
 
   logger.info(`Đã đổi lịch #${id} → ${scheduleTime.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`);
   return job;
@@ -460,7 +459,7 @@ function init() {
       queuePost(() => executeSchedule(job), job.type === 'zalo' ? `zalo:${job.zaloAccount}` : job.profile);
     } else {
       // Còn trong tương lai -> re-schedule
-      job.timer = setTimeout(() => queuePost(() => executeSchedule(job), job.type === 'zalo' ? `zalo:${job.zaloAccount}` : job.profile), delay);
+      job.timer = setTimerAt(() => queuePost(() => executeSchedule(job), job.type === 'zalo' ? `zalo:${job.zaloAccount}` : job.profile), p.time.getTime());
       restored++;
       logger.info(`Khôi phục lịch #${p.id}: ${p.time.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`);
     }
@@ -551,8 +550,7 @@ function addSeedSchedule({ time, postLogId, postUrl, comments, accounts, minDela
   };
 
   seedScheduleStore.insert(job);
-  const delay = scheduleTime.getTime() - Date.now();
-  job.timer = setTimeout(() => executeSeedSchedule(job), delay);
+  job.timer = setTimerAt(() => executeSeedSchedule(job), scheduleTime.getTime());
   seedSchedules.push(job);
   logger.info(`Lên lịch seeding #${id}: ${scheduleTime.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} — ${ownComments.length} bình luận, ${accounts.length} tài khoản`);
   return job;
@@ -701,7 +699,7 @@ function removeSeedSchedule(id) {
   const index = seedSchedules.findIndex(j => j.id === id);
   if (index === -1) { seedScheduleStore.remove(id); return false; }
   const job = seedSchedules[index];
-  if (job.timer) clearTimeout(job.timer);
+  if (job.timer) clearTimerAt(job.timer);
   _cleanupSeedImages(job);
   seedSchedules.splice(index, 1);
   seedScheduleStore.remove(id);
@@ -726,7 +724,7 @@ function initSeeds() {
       catchup++;
       executeSeedSchedule(job);
     } else {
-      job.timer = setTimeout(() => executeSeedSchedule(job), delay);
+      job.timer = setTimerAt(() => executeSeedSchedule(job), p.time.getTime());
       restored++;
     }
   }
