@@ -703,6 +703,43 @@ test('thanh cài đặt từng sản phẩm không trùng với Phong cách AI c
   dom.window.close();
 });
 
+test('bài danh mục: chọn giá trong bài theo khoảng giá các sản phẩm đã chọn', async () => {
+  const { dom, w, get } = setup([{ products: [{ ...product('1'), price: '$20.16 · Giá gốc $48.00' }, { ...product('2'), price: '$90.00 - $97.99' }] }]);
+  const wait = async () => { for (let i = 0; i < 8; i++) await tick(); };
+  get('url').value = 'https://www.macys.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
+  const sent = [];
+  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { sent.push(ctx.prices); return 'Bài danh mục\n\n#Macys'; };
+  get('ai-content').click(); await wait();
+  const bar = w.document.querySelector('.category-post-price'), box = get('ai-result-text');
+  const pick = value => bar.querySelector('.ai-inline-styles [data-value="' + value + '"]').click();
+  assert.equal(bar.hidden, false);
+  assert.equal(sent[0].length, 2, 'mặc định vẫn gửi giá USD cho AI');
+  const rate = bar.querySelector('.category-each-pop input');
+  rate.value = '25.000'; rate.dispatchEvent(new w.Event('input'));
+  assert.equal(get('each-settings').querySelector('.category-each-pop input').value, '25.000', 'hai chỗ dùng chung tỷ giá');
+  pick('kg'); await wait();
+  assert.deepEqual([...sent[1]], [], 'giá VNĐ thì không để AI tự nhắc giá USD');
+  assert.equal(box.value, 'Bài danh mục\n💰 Giá: 504K - 2.450K + kg\n\n#Macys');
+  rate.value = '26.000'; rate.dispatchEvent(new w.Event('input'));
+  assert.match(box.value, /524K - 2\.548K \+ kg/);
+  pick('masked'); await wait();
+  assert.match(box.value, /Giá: 5xx - 2\.xxx/);
+  pick('final'); await wait();
+  assert.doesNotMatch(box.value, /Giá:/);
+  const input = bar.querySelector('.deal-final-price');
+  input.value = '490'; input.dispatchEvent(new w.Event('input'));
+  assert.match(box.value, /Giá: 490K về tay/);
+  pick(''); await wait();
+  assert.equal(box.value, 'Bài danh mục\n\n#Macys');
+  assert.equal(sent.length, 2, 'đổi giữa các kiểu giá VNĐ không gọi lại AI');
+  box.value = 'Tự sửa'; w.confirm = () => false;
+  pick('usd'); await wait();
+  assert.equal(box.value, 'Tự sửa');
+  assert.equal(bar.querySelector('[data-value=""]').classList.contains('active'), true, 'huỷ ghi đè thì giữ lựa chọn cũ');
+  dom.window.close();
+});
+
 test('inline editor handles pending requests, errors, retry and selection changes', async () => {
   const { dom, w, get } = setup([{ products: [product('1')] }]);
   get('url').value = 'https://www.macys.com/shop/sale';
