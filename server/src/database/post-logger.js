@@ -14,12 +14,14 @@ const insertPendingStmt = db.prepare(`
 
 const completePendingStmt = db.prepare(
   `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
+     posted_at=CASE WHEN @success=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE posted_at END,
      profile=COALESCE(NULLIF(@profile,''), profile),
      profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
    WHERE id=@id AND (success=-1 OR (success=0 AND error IN ('Timeout - không xác nhận được kết quả', 'Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng')))`
 );
 const completePendingWithGroupStmt = db.prepare(
-  `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl, group_name=@groupName,
+  `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
+     posted_at=CASE WHEN @success=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE posted_at END, group_name=@groupName,
      profile=COALESCE(NULLIF(@profile,''), profile),
      profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
    WHERE id=@id AND (success=-1 OR (success=0 AND error IN ('Timeout - không xác nhận được kết quả', 'Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng')))`
@@ -131,6 +133,7 @@ function completePendingByJobId(jobId, { success, error, postUrl, profile, profi
   _bustHistoryCache();
   return db.prepare(
     `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
+     posted_at=CASE WHEN @success=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE posted_at END,
        profile=COALESCE(NULLIF(@profile,''), profile),
        profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
      WHERE job_id=@jobId AND (success=-1 OR (success=0 AND error IN ('Timeout - không xác nhận được kết quả', 'Mất kết nối với máy đăng bài giữa chừng (máy đăng bị mất mạng/khởi động lại) — không xác nhận được kết quả, bài CÓ THỂ đã đăng')))`
@@ -141,13 +144,15 @@ function completePendingByJobId(jobId, { success, error, postUrl, profile, profi
 // Dùng cho luồng auto-retry: row đang ở success=2 (chờ đăng lại) cần được ghi
 // kết quả thật (1/0) mà completePendingPost (chỉ match success=-1) không xử lý được.
 const completeByIdStmt = db.prepare(
-  `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl, retry_at=NULL,
+  `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
+     posted_at=CASE WHEN @success=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE posted_at END, retry_at=NULL,
      profile=COALESCE(NULLIF(@profile,''), profile),
      profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
    WHERE id=@id`
 );
 const completeByIdWithGroupStmt = db.prepare(
-  `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl, retry_at=NULL, group_name=@groupName,
+  `UPDATE post_logs SET success=@success, error=@error, post_url=@postUrl,
+     posted_at=CASE WHEN @success=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE posted_at END, retry_at=NULL, group_name=@groupName,
      profile=COALESCE(NULLIF(@profile,''), profile),
      profile_name=COALESCE(NULLIF(@profileName,''), profile_name)
    WHERE id=@id`

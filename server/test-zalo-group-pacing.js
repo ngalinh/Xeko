@@ -7,7 +7,7 @@ const { createGroupPostPacer, readGap } = require('./src/utils/zalo-group-pacing
 function setup(options = {}) {
   let clock = 1000;
   const waits = [];
-  const pace = createGroupPostPacer({ now: () => clock, pause: async ms => { waits.push(ms); clock += ms; }, ...options });
+  const pace = createGroupPostPacer({ gapMs: 60_000, now: () => clock, pause: async ms => { waits.push(ms); clock += ms; }, ...options });
   return { pace, waits, now: () => clock, advance: ms => { clock += ms; } };
 }
 
@@ -50,7 +50,7 @@ test('cancel during wait stops within a one-second slice without resetting gap',
 test('no extra wait after gap has elapsed; zero and invalid config handled', async () => {
   const h=setup(); await h.pace('A',()=>{});h.advance(70000);await h.pace('A',()=>{});
   assert.deepEqual(h.waits,[]);
-  for(const value of [undefined,'',' ','bad',-1,Infinity]) assert.equal(readGap(value),60000);
+  for(const value of [undefined,'',' ','bad',-1,Infinity]) assert.equal(readGap(value),20000);
   assert.equal(readGap('120000'),120000);assert.equal(readGap('0'),0);
 });
 

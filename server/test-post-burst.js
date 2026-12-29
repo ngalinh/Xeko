@@ -15,7 +15,7 @@ function loggerHarness(t) {
     platform TEXT, target TEXT, group_name TEXT, group_id TEXT, message TEXT,
     image_count INTEGER, success INTEGER, error TEXT, post_url TEXT, source TEXT,
     images TEXT, batch_id TEXT, job_id TEXT, website TEXT, retry_at TEXT, retry_count INTEGER,
-    owner_email TEXT
+    owner_email TEXT, posted_at TEXT
   )`);
   const mod = { exports: {} };
   vm.runInNewContext(source('src/database/post-logger.js'), {
@@ -190,4 +190,19 @@ test('browser keeps following a healthy FB job through a long queue', async () =
   assert.equal((await c.pollJob('fb-job')).success, true);
   assert.equal(polls, 16);
   assert.equal(c._jobSseBus.size, 0);
+});
+
+test('completed row keeps the click time and records the real posting time', t => {
+  const { db, log } = loggerHarness(t);
+  const ok = log.insertPendingPost({ jobId: 'ok', profile: 'A' });
+  const bad = log.insertPendingPost({ jobId: 'bad', profile: 'A' });
+  const clicked = '2026-01-01T00:00:00.000Z';
+  db.prepare('UPDATE post_logs SET timestamp=?').run(clicked);
+  log.completePendingPost(ok, { success: true });
+  log.completePendingByJobId('bad', { success: false, error: 'x' });
+  const row = id => db.prepare('SELECT * FROM post_logs WHERE id=?').get(id);
+  assert.equal(row(ok).timestamp, clicked);
+  assert.match(row(ok).posted_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  assert.ok(Math.abs(Date.now() - new Date(row(ok).posted_at)) < 5000);
+  assert.equal(row(bad).posted_at, null);
 });

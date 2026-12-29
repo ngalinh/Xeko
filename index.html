@@ -10625,7 +10625,7 @@
         // Posts đã đăng (post_logs)
         const history = (histRes.rows || []);
         for (const r of history) {
-          const d = new Date(r.timestamp);
+          const d = new Date(r.posted_at || r.timestamp);
           if (isNaN(d)) continue;
           events.push({
             kind: 'post',
@@ -14305,6 +14305,9 @@
             const pad = n => String(n).padStart(2,'0');
             return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
           };
+          // Giờ đăng thật; bài cũ/bài lỗi không có posted_at thì dùng giờ bấm đăng.
+          const postedTs = (row) => row.posted_at || row.timestamp;
+          const postedTitle = (row) => row.posted_at ? ` title="Bấm đăng lúc ${fmtTime(row.timestamp)}"` : '';
           const fmtTimeStacked = (ts, sub) => {
             const d = new Date(ts);
             const pad = n => String(n).padStart(2,'0');
@@ -14497,7 +14500,7 @@
           };
 
           const renderSingleRow = (row, idx, stt) => {
-            const time = fmtTime(row.timestamp);
+            const time = fmtTime(postedTs(row));
             const groupId = resolveGroupLabel(row.platform, row.group_id, row.group_name);
             const sharedGroups = (row.target === 'personal+groups' || row.target === 'personal-share-groups') ? parseSharedGroups(row.group_name) : null;
             let noiDangSub = null, noiDangTitle = '';
@@ -14525,7 +14528,7 @@
               ${linkCell(row.website, String(row.id))}
               <td style="padding:8px 12px; font-size:12px;" title="${profileName.replace(/"/g,'&quot;')}"><div style="display:flex;align-items:center;gap:4px;overflow:hidden;min-width:0;">${platBadge(row.platform)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto;">${profileName}</span></div></td>
               <td style="padding:8px 12px;"><div style="line-height:1.3; overflow:hidden; min-width:0;"><div style="font-size:12px; display:inline-flex; align-items:center; gap:4px; max-width:100%; overflow:hidden;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${noiDangLabel(row)}</span>${postLinkIcon(row.post_url)}</div>${(row.target === 'personal' || !noiDangSub) ? '' : `<div style="font-size:11px; color:#6b7280; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;" title="${noiDangTitle.replace(/"/g,'&quot;')}">${noiDangSub}</div>`}</div></td>
-              <td style="padding:8px 12px; vertical-align:middle;">${fmtTimeStacked(row.timestamp)}</td>
+              <td style="padding:8px 12px; vertical-align:middle;"${postedTitle(row)}>${fmtTimeStacked(postedTs(row))}</td>
               <td style="padding:8px 12px; text-align:center;">${statusBadgeFor(row)}</td>
               <td style="padding:8px 10px; text-align:center;">
                 <div style="display:flex; gap:5px; justify-content:center; align-items:center;">
@@ -14547,7 +14550,7 @@
             // reset, bài sau (mới hơn → thành anchor) có thể không có link trong khi
             // bài trước đã lưu link → trước đây cả phiên hiện "+ Link" như bị mất link.
             const groupWebsite = (group.rows.find(r => (r.website || '').trim()) || firstRow).website;
-            const time = fmtTime(firstRow.timestamp);
+            const time = fmtTime(postedTs(firstRow));
             const fullMsg = (firstRow.message || '').replace(/"/g,'&quot;');
             const ctipMsg = escapeHtml(JSON.stringify({body: firstRow.message || ''}));
             const msg = firstRow.message ? (firstRow.message.length > 160 ? firstRow.message.substring(0, 160) + '…' : firstRow.message) : '-';
@@ -14621,7 +14624,7 @@
               ${linkCell(groupWebsite, group.rows.map(r => r.id).join(','))}
               <td style="padding:8px 12px; font-size:12px;" title="${accTitle}">${repAccountCell}</td>
               <td style="padding:8px 12px;"><div style="line-height:1.3; overflow:hidden; min-width:0;"><div style="font-size:12px;">Đa kênh</div><div style="font-size:11px; color:#6b7280; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;">${platBreakdown}</div></div></td>
-              <td style="padding:8px 12px; vertical-align:middle;">${fmtTimeStacked(firstRow.timestamp)}</td>
+              <td style="padding:8px 12px; vertical-align:middle;"${postedTitle(firstRow)}>${fmtTimeStacked(postedTs(firstRow))}</td>
               <td style="padding:8px 12px; text-align:center;">${summaryBadge}</td>
               <td style="padding:8px 10px; text-align:center;" onclick="event.stopPropagation()">
                 <div style="display:flex; gap:5px; justify-content:center; align-items:center;">
@@ -14651,7 +14654,7 @@
                 childNoisub = gid;
                 childNoiTitle = row.group_id || row.group_name || '';
               }
-              const childTime = fmtTime(row.timestamp);
+              const childTime = fmtTime(postedTs(row));
               return `<tr id="dashRow-${row.id}" data-batch-child="${groupKey}" style="display:none; border-bottom:1px solid #f3f4f6; background:#fafbfc;">
                 <td style="padding:8px 10px;"><div style="display:flex; align-items:center; gap:6px; padding-left:18px;"><input type="checkbox" data-id="${row.id}" onchange="onRowCheckbox(this)" style="cursor:pointer; width:14px; height:14px;"><span style="font-size:11px; color:#6b7280;">${stt}.${k + 1}</span></div></td>
                 <td style="background:#eef2f6;"></td>
@@ -14659,7 +14662,7 @@
                 <td style="background:#eef2f6;"></td>
                 <td style="padding:8px 12px; font-size:12px;" title="${profileName.replace(/"/g,'&quot;')}"><div style="display:flex;align-items:center;gap:4px;overflow:hidden;min-width:0;">${platBadge(row.platform)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto;">${profileName}</span></div></td>
                 <td style="padding:8px 12px;"><div style="line-height:1.3; overflow:hidden; min-width:0;"><div style="font-size:12px; display:inline-flex; align-items:center; gap:4px; max-width:100%; overflow:hidden;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${noiDangLabel(row)}</span>${postLinkIcon(row.post_url)}</div>${(row.target === 'personal' || !childNoisub) ? '' : `<div style="font-size:11px; color:#6b7280; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;" title="${childNoiTitle.replace(/"/g,'&quot;')}">${childNoisub}</div>`}</div></td>
-                <td style="padding:8px 12px; vertical-align:middle;">${fmtTimeStacked(row.timestamp, true)}</td>
+                <td style="padding:8px 12px; vertical-align:middle;"${postedTitle(row)}>${fmtTimeStacked(postedTs(row), true)}</td>
                 <td style="padding:8px 12px; text-align:center;">${statusBadgeFor(row)}</td>
                 <td style="padding:6px 10px; text-align:center;">
                   <div style="display:flex; gap:5px; justify-content:center; align-items:center;">
