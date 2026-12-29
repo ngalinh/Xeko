@@ -10,7 +10,7 @@ const shotDir = process.env.POST_SCREENSHOT_DIR;
 
 async function run(browser, name, viewport) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block', deviceScaleFactor: shotDir ? 2 : 1 });
-  let me = 'a@b.c';
+  let me = 'a@b.c', aiCalls = 0, aiFail = false;
   const lt = { fbGroups: ['g1', 'g2'], fbPages: ['pg'], zaloGroups: ['z1'], zaloAccount: 'za', instagram: ['ig1'] };
   const posts = [], errors = [];
   await context.route('**/*', async route => {
@@ -24,7 +24,11 @@ async function run(browser, name, viewport) {
     }
     if (url.pathname.startsWith('/api/job/')) return json({ status: 'done', result: { success: true } });
     if (url.pathname.startsWith('/api/zalo/status')) return json({ status: 'done', success: true });
-    if (url.pathname === '/api/ai/suggest') return json({ suggestions: ['Bài AI viết'] });
+    if (url.pathname === '/api/ai/suggest') {
+      const style = /name="style"\s+(\w+)/.exec(req.postDataBuffer().toString('latin1'))[1], n = ++aiCalls, fail = aiFail;
+      await new Promise(done => setTimeout(done, 200));
+      return fail ? route.fulfill({ status: 500, json: { error: 'AI bận' } }) : json({ suggestions: [`Bài AI ${style} ${n}`] });
+    }
     if (url.pathname === '/api/me') return json({ success: true, email: me, isXekoAdmin: true });
     if (url.pathname === '/api/accounts') return json({ facebook: [{ key: 'lt', name: 'Linh Thảo US' }, { key: 'p2', name: 'Profile 2' }], instagram: [{ key: 'ig1', name: 'tram10230129' }] });
     if (url.pathname === '/api/channels') return json({ fbGroups: [{ key: 'g1', id: '1', name: 'G1', category: 'Test' }, { key: 'g2', id: '2', name: 'G2', category: 'Test' }], fbPages: [{ key: 'pg', id: '9', name: 'Page Mỹ phẩm' }], zaloGroups: [{ key: 'z1', name: 'Test đăng bài' }], profileChannels: { lt } });
@@ -131,21 +135,45 @@ async function run(browser, name, viewport) {
   await shot('5-dest');
   await page.click('#btnAiSuggest');
   assert.equal(await page.locator('#aiHint').isVisible(), true);
-  // AI Editor: máy tính là thẻ thẳng cột khung soạn, mobile là tấm trượt; áp dụng được kết quả.
-  await page.setInputFiles('#fileInput', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  // AI viết thẳng vào ô nội dung, hoàn tác được; khoá gửi trong lúc viết.
+  const msg = () => page.inputValue('#msgInput');
+  const style = k => page.locator(`#aiBar .ai-style-chip[data-style="${k}"]`);
+  const idle = () => page.locator('#postComposer:not(.ai-busy)').waitFor();
+  const addImage = () => page.setInputFiles('#fileInput', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await addImage();
+  await page.fill('#msgInput', 'Bài tự gõ');
   await page.click('#btnAiSuggest');
-  await page.locator('#aiApplyBtn:not([disabled])').waitFor();
-  const [ai, composer] = [await page.locator('#aiSheet').boundingBox(), await page.locator('#postComposer').boundingBox()];
-  if (viewport.width > 768) {
-    assert.ok(Math.abs(ai.x - composer.x) < 1 && Math.abs(ai.width - composer.width) < 1);
-    assert.ok(ai.y + ai.height <= composer.y);
-  } else assert.equal(ai.width, viewport.width);
-  await page.click('.ai-style-chip[data-style="viral"]');
-  await page.locator('.ai-style-chip.active[data-style="viral"]').waitFor();
-  await page.locator('#aiApplyBtn:not([disabled])').waitFor();
-  await page.click('#aiApplyBtn');
-  assert.equal(await page.inputValue('#msgInput'), 'Bài AI viết');
-  assert.equal(await page.locator('#aiSheet').isVisible(), false);
+  assert.equal(await msg(), 'Bài tự gõ'); // có chữ sẵn → chưa thay
+  await style('short').click();
+  assert.equal(await page.locator('#sendBtn').isDisabled(), true);
+  await idle();
+  assert.equal(await msg(), 'Bài AI short 1');
+  await style('viral').click();
+  await idle();
+  assert.equal(await msg(), 'Bài AI viral 2');
+  await style('short').click(); // đã viết rồi → lấy lại ngay, không gọi AI
+  assert.equal(await msg(), 'Bài AI short 1');
+  assert.equal(aiCalls, 2);
+  await shot('8-ai');
+  for (const text of ['Bài AI viral 2', 'Bài AI short 1', 'Bài tự gõ']) {
+    await page.click('#aiUndoBtn');
+    assert.equal(await msg(), text);
+  }
+  assert.equal(await page.locator('#aiUndoBtn').isDisabled(), true);
+  // Lỗi AI: giữ nguyên chữ, báo lỗi, gửi lại được.
+  aiFail = true;
+  await page.click('#aiRetryBtn');
+  await idle();
+  aiFail = false;
+  assert.equal(await msg(), 'Bài tự gõ');
+  assert.match(await page.locator('#aiHint').textContent(), /AI bận/);
+  assert.equal(await page.locator('#sendBtn').isDisabled(), false);
+  // Xoá ảnh giữa chừng: kết quả về muộn không được chèn vào bài.
+  await page.click('#aiRetryBtn');
+  await page.evaluate(() => clearImages());
+  await page.waitForTimeout(500);
+  assert.equal(await msg(), 'Bài tự gõ');
+  assert.equal(await page.locator('#aiBar').isVisible(), false);
   await page.evaluate(() => { clearImages(); document.getElementById('msgInput').value = ''; });
   await page.click('#btnAiSuggest');
   await shot('6-ai-hint');
@@ -159,6 +187,27 @@ async function run(browser, name, viewport) {
   await button('Lên lịch').click();
   await page.locator('#chatArea .msg.bot', { hasText: 'Instagram chưa hẹn giờ được' }).waitFor();
   assert.deepEqual(await dest(), ['Page Mỹ phẩm']);
+
+  // Tin vừa gửi: ảnh nằm một hàng, bài dài gập lại; tải lại trang vẫn còn ảnh.
+  await reopen();
+  await button('Đúng kênh này').click();
+  for (let i = 0; i < 3; i++) await addImage();
+  await page.fill('#msgInput', 'Dòng nội dung\n'.repeat(12) + 'Hết');
+  await page.click('#sendBtn');
+  const sent = page.locator('#chatArea .msg.user:has(.photo-row)').last();
+  await sent.locator('img[data-thumb]').nth(2).waitFor();
+  assert.equal(new Set(await sent.locator('.photo-item').evaluateAll(els => els.map(e => e.offsetTop))).size, 1);
+  const folded = (await sent.boundingBox()).height;
+  assert.ok(folded < 270, `tin cao ${folded}px`);
+  await sent.locator('.msg-more-btn').click();
+  assert.ok((await sent.boundingBox()).height > folded + 100);
+  await sent.locator('.msg-more-btn').click();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await openPost();
+  const kept = page.locator('#chatArea .msg.user:has(.photo-row)').last().locator('img');
+  assert.equal(await kept.count(), 3);
+  assert.match(await kept.first().getAttribute('src'), /^data:image\/jpeg/);
 
   // Người khác đăng nhập cùng trình duyệt: không thấy chat cũ lẫn kênh của người trước.
   await page.waitForTimeout(500);

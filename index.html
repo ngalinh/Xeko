@@ -226,10 +226,6 @@
       color: #1e1e2e;
       box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     }
-    .msg.bot:has(.photo-grid) {
-      padding-bottom: 4px;
-      overflow: hidden;
-    }
     /* Status accents — viền trái màu giúp scan nhanh tiến trình/kết quả */
     .msg.bot.status-progress {
       background: #F8FAFC;
@@ -613,69 +609,15 @@
       display: flex; align-items: center; justify-content: center;
     }
     .ai-sheet-close:hover { background: #e2e8f0; }
-    /* Style chips */
-    .ai-style-row {
-      display: flex; gap: 8px; padding: 4px 18px 12px;
-      overflow-x: auto; flex-shrink: 0;
-      scrollbar-width: none;
-    }
-    .ai-style-row::-webkit-scrollbar { display: none; }
     .ai-style-chip {
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      padding: 8px 14px; border-radius: 14px; border: 1.5px solid #e2e8f0;
-      background: #f8fafc; cursor: pointer; flex-shrink: 0;
-      transition: all 0.15s; min-width: 64px;
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      padding: 6px 12px; border-radius: 999px; border: 1.5px solid #e2e8f0;
+      background: #fff; color: #475569; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer; transition: border-color 0.15s, background 0.15s;
     }
     .ai-style-chip:hover { border-color: #a5b4fc; background: #f0f0ff; }
-    .ai-style-chip.active { border-color: #6366f1; background: #eef2ff; }
-    .ai-style-chip .chip-icon { font-size: 20px; line-height: 1; }
-    .ai-style-chip .chip-label { font-size: 11px; font-weight: 600; color: #475569; white-space: nowrap; }
-    .ai-style-chip.active .chip-label { color: #4f46e5; }
-    /* Category chips — single-row compact pills */
-    .ai-cat-chip {
-      padding: 5px 12px; border-radius: 20px; border: 1.5px solid #e2e8f0;
-      background: #f8fafc; cursor: pointer; flex-shrink: 0;
-      transition: all 0.15s; white-space: nowrap;
-    }
-    .ai-cat-chip:hover { border-color: #a5b4fc; background: #f0f0ff; }
-    .ai-cat-chip.active { border-color: #6366f1; background: #eef2ff; }
-    .ai-cat-chip .chip-label { font-size: 12px; font-weight: 600; color: #475569; }
-    .ai-cat-chip.active .chip-label { color: #4f46e5; }
-    [data-theme="dark"] .ai-cat-chip { background: #252545; border-color: #3a3a5a; }
-    [data-theme="dark"] .ai-cat-chip.active { background: #2d2b60; border-color: #6366f1; }
-    [data-theme="dark"] .ai-cat-chip .chip-label { color: #a0a0c0; }
-    [data-theme="dark"] .ai-cat-chip.active .chip-label { color: #a5b4fc; }
-    /* Result area */
-    .ai-result-area {
-      flex: 1; overflow-y: auto; padding: 0 18px 8px;
-      min-height: 80px;
-    }
-    .ai-result-text {
-      background: #f8fafc; border: 1.5px solid #e2e8f0;
-      border-radius: 12px; padding: 12px 14px;
-      font-size: 14px; line-height: 1.6; color: #1e293b;
-      white-space: pre-wrap; word-break: break-word;
-      min-height: 64px;
-    }
-    .ai-result-text.loading { color: #94a3b8; font-style: italic; }
-    .ai-sheet-footer {
-      padding: 10px 18px 18px; display: flex; gap: 8px; flex-shrink: 0;
-      border-top: 1px solid #f1f5f9;
-    }
-    .ai-apply-btn {
-      flex: 1; background: #6366f1; color: #fff; border: none;
-      border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 700;
-      cursor: pointer; transition: background 0.15s;
-    }
-    .ai-apply-btn:hover { background: #4f46e5; }
-    .ai-apply-btn:disabled { background: #a5b4fc; cursor: not-allowed; }
-    .ai-retry-btn {
-      width: 46px; background: #f1f5f9; color: #6366f1; border: none;
-      border-radius: 14px; font-size: 18px; cursor: pointer; flex-shrink: 0;
-      transition: background 0.15s;
-    }
-    .ai-retry-btn:hover { background: #e0e7ff; }
-    .ai-retry-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ai-style-chip.active { border-color: #6366f1; background: #eef2ff; color: #4f46e5; }
+    .ai-style-chip:disabled { cursor: progress; opacity: 0.6; }
     .ai-spinner {
       width: 18px; height: 18px; border: 2px solid #c7d2fe; border-top-color: #6366f1;
       border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle;
@@ -684,10 +626,8 @@
     [data-theme="dark"] .ai-sheet { background: #1e1b40; }
     [data-theme="dark"] .ai-sheet-title { color: #e0e0f0; }
     [data-theme="dark"] .ai-sheet-close { background: #2a2a4a; color: #a0a0c0; }
-    [data-theme="dark"] .ai-style-chip { background: #252545; border-color: #3a3a5a; }
-    [data-theme="dark"] .ai-style-chip.active { background: #2d2b60; border-color: #6366f1; }
-    [data-theme="dark"] .ai-result-text { background: #16172b; border-color: #3a3a5a; color: #e0e0f0; }
-    [data-theme="dark"] .ai-sheet-footer { border-color: #2a2a4a; }
+    [data-theme="dark"] .ai-style-chip { background: #252545; border-color: #3a3a5a; color: #c3c8e6; }
+    [data-theme="dark"] .ai-style-chip.active { background: #2d2b60; border-color: #6366f1; color: #b9c0ff; }
 
     /* Input area */
     .input-area {
@@ -888,41 +828,17 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
-    /* Photo grid */
-    .photo-grid {
-      display: grid; gap: 2px; border-radius: 12px;
-      overflow: hidden; margin: 8px 0 0;
-      /* Giới hạn để 1 ảnh không phình full chiều rộng bong bóng → tràn xuống quá to */
-      width: 100%; max-width: 280px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.13);
-    }
-    .photo-grid.count-1 { grid-template-columns: 1fr; }
-    .photo-grid.count-2 { grid-template-columns: 1fr 1fr; }
-    .photo-grid.count-3 { grid-template-columns: 1fr 1fr; }
-    .photo-grid.count-3 .photo-item:first-child { grid-column: 1 / -1; }
-    .photo-grid.count-4 { grid-template-columns: 1fr 1fr; }
-    .photo-grid.count-5 { grid-template-columns: 1fr 1fr 1fr; }
-    .photo-grid.count-5 .photo-item:nth-child(1) { grid-column: 1 / 2; }
-    .photo-grid.count-5 .photo-item:nth-child(2) { grid-column: 2 / 4; }
-    .photo-grid.count-more { grid-template-columns: 1fr 1fr; }
-    .photo-item {
-      position: relative; aspect-ratio: 1; overflow: hidden; cursor: pointer;
-      background: #f0f0f0;
-    }
-    .photo-item img {
-      width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0;
-      max-height: none;
-      transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
-    }
-    .photo-item:hover img { transform: scale(1.06); }
-    .photo-more {
-      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.52);
-      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-      display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
-    }
-
+    /* Ảnh trong tin nhắn vừa gửi: một hàng ảnh nhỏ */
+    .photo-row { display: flex; gap: 5px; margin-top: 8px; }
+    .msg > .photo-row:first-child { margin-top: 0; }
+    .photo-item { position: relative; flex: 0 1 72px; min-width: 0; aspect-ratio: 1; overflow: hidden; border-radius: 9px; background: #f0f0f0; }
+    .msg .photo-item img { width: 100%; height: 100%; max-height: none; object-fit: cover; margin: 0; border-radius: 0; }
+    .photo-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); color: #fff; font-size: 16px; font-weight: 700; }
+    /* Bài dài: hiện 3 dòng, bấm để xem hết */
+    .msg-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .msg-clamp.open { display: block; }
+    .msg-clamp.folded:not(.open) .blank { display: none; }
+    .msg-more-btn { display: block; margin-top: 3px; padding: 2px 0; border: none; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; opacity: 0.85; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
     /* Loading */
     .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
@@ -1203,7 +1119,6 @@
       .msg-row { max-width: 88%; }
       .msg { font-size: 14px; padding: 8px 12px; }
       .msg img { max-height: 155px; }
-      .photo-grid { margin: 6px 0 0; border-radius: 10px; }
 
       /* Input area */
       .input-area { padding: 6px 8px; gap: 5px; }
@@ -1344,7 +1259,6 @@
       .image-preview { padding: 6px 10px; }
 
       /* Photo grid — giữ gọn trên mobile, không tràn full bong bóng */
-      .photo-grid { width: 100%; max-width: 240px; }
 
       /* Channel form inputs wrap nicely */
       #panelChannels > div > div:last-child { gap: 6px !important; }
@@ -3832,42 +3746,45 @@
       #postComposer .btn-attach, #postComposer .btn-extras, #postComposer .btn-send { height: 40px; }
     }
 
-    /* AI Editor dạng thẻ, nằm trong cột chat ngay trên khung soạn */
+    /* Hàng nút AI trong khung soạn — bài AI được viết thẳng vào #msgInput */
+    .ai-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #f5f4ff; border-bottom: 1px solid #dddcfb; }
+    .ai-bar[hidden] { display: none; }
+    .ai-bar-styles { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .ai-bar-styles::-webkit-scrollbar { display: none; }
+    .ai-bar input { flex: 1; min-width: 110px; box-sizing: border-box; padding: 7px 13px; border: 1px solid #dddcfb; border-radius: 999px; background: #fff; color: var(--post-text); font-size: 13px; outline: none; }
+    .ai-bar input:focus { border-color: #6366f1; }
+    .ai-bar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex-shrink: 0; padding: 6px 8px; border: none; border-radius: 8px; background: none; color: #4f46e5; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .ai-bar-btn:hover:not(:disabled) { background: #e6e5fd; }
+    .ai-bar-btn:disabled { opacity: 0.45; cursor: default; }
+    .ai-bar-btn.icon { width: 32px; height: 32px; padding: 0; color: #64748b; }
+    .ai-bar-btn .ai-spinner { width: 14px; height: 14px; }
+    #postComposer.ai-busy #msgInput { opacity: 0.5; }
+    [data-theme="dark"] .ai-bar { background: #1e1b40; border-color: #38366b; }
+    [data-theme="dark"] .ai-bar input { background: #16172b; border-color: #3a3a5a; }
+    [data-theme="dark"] .ai-bar-btn { color: #b9c0ff; }
+    [data-theme="dark"] .ai-bar-btn:hover:not(:disabled) { background: #2d2b60; }
+    @media (max-width: 1024px) {
+      .ai-bar { flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
+      .ai-bar-styles { flex: 0 0 100%; }
+    }
+    @media (max-width: 768px) {
+      .ai-style-chip, .ai-bar input, .ai-bar-btn { min-height: 38px; }
+      .ai-bar input { font-size: 16px; }
+    }
+
+    /* Cài đặt giọng văn AI: thẻ trên khung soạn (máy tính), tấm trượt (mobile) */
     .ai-sheet-backdrop.inline { position: static; z-index: auto; background: none; box-sizing: border-box; width: calc(100% - 32px); max-width: var(--post-col); margin: 0 auto 10px; flex: 0 1 auto; min-height: 0; align-items: stretch; }
-    .ai-sheet-backdrop.inline .ai-sheet { max-height: 46vh; min-height: 0; border: 1px solid #c9ccfb; border-radius: 18px; box-shadow: 0 6px 24px rgba(20,40,80,0.08); overflow: hidden; animation: none; }
-    [data-theme="dark"] .ai-sheet-backdrop.inline .ai-sheet { border-color: #45438a; }
+    .ai-sheet-backdrop.inline .ai-sheet { max-height: 50vh; min-height: 0; border: 1px solid #c9ccfb; border-radius: 18px; box-shadow: 0 6px 24px rgba(20,40,80,0.08); overflow: hidden; animation: none; }
     .ai-sheet-backdrop.inline .ai-sheet-handle { display: none; }
     .ai-sheet-backdrop.inline .ai-sheet-close { width: 34px; height: 34px; }
-    .ai-sheet-backdrop.inline .ai-style-chip { flex-direction: row; gap: 6px; min-width: 0; padding: 7px 14px; border-radius: 999px; }
-    .ai-sheet-backdrop.inline .chip-icon { font-size: 15px; }
-    .ai-sheet-backdrop.inline .chip-label { font-size: 13.5px; }
-    .ai-sheet-backdrop.inline .ai-result-area { padding-top: 10px; }
-    .ai-sheet-backdrop.inline .ai-result-text { font-size: 15px; }
     .ai-sheet-backdrop.inline #aiSheetSettings { flex-shrink: 1 !important; min-height: 0; }
-    .ai-sheet-backdrop.inline .ai-sheet-footer { justify-content: flex-end; padding: 10px 18px 12px; }
-    .ai-sheet-backdrop.inline .ai-apply-btn { flex: 0 0 auto; padding: 11px 24px; border-radius: 999px; }
-    .ai-sheet-backdrop.inline .ai-retry-btn { border-radius: 999px; }
-    [data-theme="dark"] #aiProductName, [data-theme="dark"] #aiSheetGuideTextarea { background: #16172b !important; border-color: #3a3a5a !important; color: #e0e0f0 !important; }
-    [data-theme="dark"] .ai-style-chip .chip-label { color: #c3c8e6; }
-    [data-theme="dark"] .ai-style-chip.active .chip-label { color: #b9c0ff; }
+    .ai-sheet-backdrop.inline #aiSheetSettings > * { flex-shrink: 0; }
+    .ai-sheet-backdrop.inline.show ~ #postComposer :is(.image-preview, .link-bar) { display: none; }
+    .ai-sheet-backdrop.inline.show ~ #postComposer #msgInput { max-height: 80px; }
+    [data-theme="dark"] #aiSheetGuideTextarea { background: #16172b !important; border-color: #3a3a5a !important; color: #e0e0f0 !important; }
     [data-theme="dark"] #aiSheetSettings [style*="color:#6d28d9"] { color: #b9a5ff !important; }
-    [data-theme="dark"] .ai-retry-btn { background: #2a2a4a; color: #b9c0ff; }
-    [data-theme="dark"] #aiSheetMain > div, [data-theme="dark"] #aiSheetSettings, [data-theme="dark"] #aiSheetSettings > div { border-color: #2a2a4a !important; }
+    [data-theme="dark"] #aiSheetSettings, [data-theme="dark"] #aiSheetSettings > div { border-color: #2a2a4a !important; }
     [data-theme="dark"] #aiSheetSettings > div:last-child { background: #1e1b40 !important; }
-    /* Phong cách nằm cùng hàng với tiêu đề để dành chỗ cho kết quả */
-    @media (min-width: 1025px) {
-      .ai-sheet-backdrop.inline #aiSheetMain { overflow: visible !important; }
-      .ai-sheet-backdrop.inline .ai-style-row { margin: -46px 100px 0 118px; padding: 0 0 10px; border-bottom: none !important; }
-      .ai-sheet-backdrop.inline .ai-sheet-header { min-height: 34px; padding-bottom: 12px; }
-    }
-    /* Laptop thấp: thu gọn khung soạn trong lúc AI Editor đang mở */
-    @media (min-width: 769px) and (max-height: 820px) {
-      .ai-sheet-backdrop.inline.show ~ #postComposer .link-bar { display: none; }
-      .ai-sheet-backdrop.inline.show ~ #postComposer .image-preview { padding-top: 10px; }
-      .ai-sheet-backdrop.inline.show ~ #postComposer .preview-item img { width: 44px; height: 44px; }
-      .ai-sheet-backdrop.inline.show ~ #postComposer #msgInput { min-height: 46px; max-height: 58px; }
-      .ai-sheet-backdrop.inline .ai-sheet { max-height: 52vh; }
-    }
 
     /* Máy tính: cột chat giãn theo màn hình, chữ và nút to hơn */
     @media (min-width: 1025px) {
@@ -3877,7 +3794,6 @@
       #pageDangBai .chat-area::-webkit-scrollbar { width: 10px; }
       #pageDangBai .chat-area::-webkit-scrollbar-track { background: transparent; }
       #pageDangBai .chat-area::-webkit-scrollbar-thumb { background: #b4c4db; border: 2px solid transparent; border-radius: 999px; background-clip: padding-box; }
-      #pageDangBai .photo-grid { max-width: 400px; }
       #pageDangBai .channel-panel { width: 600px; max-width: 100%; }
       #pageDangBai .msg-row { max-width: min(76%, 760px); gap: 10px; }
       #pageDangBai .msg-avatar { width: 36px; height: 36px; }
@@ -4574,6 +4490,21 @@
     <datalist id="msgLinkList"></datalist>
   </div>
 
+  <div class="ai-bar" id="aiBar" role="group" aria-label="AI viết bài" hidden>
+    <div class="ai-bar-styles">
+      <button type="button" class="ai-style-chip" data-style="short" onclick="selectAiStyle(this)"><span aria-hidden="true">⚡</span>Ngắn gọn</button>
+      <button type="button" class="ai-style-chip" data-style="detailed" onclick="selectAiStyle(this)"><span aria-hidden="true">📖</span>Chi tiết</button>
+      <button type="button" class="ai-style-chip" data-style="story" onclick="selectAiStyle(this)"><span aria-hidden="true">✨</span>Kể chuyện</button>
+      <button type="button" class="ai-style-chip" data-style="promo" onclick="selectAiStyle(this)"><span aria-hidden="true">🔥</span>Quảng cáo</button>
+      <button type="button" class="ai-style-chip" data-style="viral" onclick="selectAiStyle(this)"><span aria-hidden="true">🚀</span>Viral</button>
+    </div>
+    <input id="aiProductName" type="text" placeholder="Tên sản phẩm (nếu cần)" aria-label="Tên sản phẩm cho AI" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();runAiGenerate();}">
+    <button type="button" class="ai-bar-btn" id="aiRetryBtn" onclick="runAiGenerate()">Viết lại</button>
+    <button type="button" class="ai-bar-btn" id="aiUndoBtn" onclick="undoAi()" disabled>Hoàn tác</button>
+    <button type="button" class="ai-bar-btn icon" onclick="openAiSettings()" title="Hướng dẫn giọng văn" aria-label="Hướng dẫn giọng văn"><svg class="xi" aria-hidden="true"><use href="#ic-settings"/></svg></button>
+    <button type="button" class="ai-bar-btn icon" onclick="closeAiBar()" aria-label="Đóng AI viết"><svg class="xi" aria-hidden="true"><use href="#ic-x"/></svg></button>
+  </div>
+
   <div class="input-area" id="inputArea">
     <button class="btn-icon btn-attach" onclick="document.getElementById('fileInput').click()" aria-label="Đính kèm ảnh"><svg class="xi xi-md"><use href="#ic-camera"/></svg><span>Thêm ảnh</span></button>
     <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this)">
@@ -4588,20 +4519,19 @@
   </div>
   </div>
 
-  <!-- AI Editor bottom sheet -->
+  <!-- Cài đặt giọng văn AI -->
   <div class="ai-sheet-backdrop" id="aiSheetBackdrop" onclick="handleAiBackdropClick(event)">
     <div class="ai-sheet" id="aiSheet">
       <div class="ai-sheet-handle"></div>
       <div class="ai-sheet-header">
-        <span class="ai-sheet-title"><svg width="14" height="14" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="#6366f1"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="#8b5cf6" opacity="0.85"/></svg>AI Editor</span>
+        <span class="ai-sheet-title"><svg width="14" height="14" viewBox="0 0 14 13" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="#6366f1"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="#8b5cf6" opacity="0.85"/></svg>Giọng văn AI</span>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button class="ai-sheet-close" id="aiSettingsBtn" onclick="toggleAiSettings()" title="Hướng dẫn giọng văn"><svg class="xi" aria-hidden="true"><use href="#ic-settings"/></svg></button>
           <button class="ai-sheet-close" onclick="closeAiSheet()" aria-label="Đóng"><svg class="xi" aria-hidden="true"><use href="#ic-x"/></svg></button>
         </div>
       </div>
 
       <!-- Settings panel (hidden by default) -->
-      <div id="aiSheetSettings" style="display:none; flex-direction:column; gap:8px; padding:14px 18px; border-bottom:1px solid #f1f5f9; flex-shrink:0; overflow-y:auto; max-height:60vh;">
+      <div id="aiSheetSettings" style="display:flex; flex-direction:column; gap:8px; padding:14px 18px; border-bottom:1px solid #f1f5f9; flex-shrink:0; overflow-y:auto; max-height:60vh;">
         <div style="font-size:12px; font-weight:600; color:#6d28d9;">📝 Mô tả phong cách viết</div>
         <div style="font-size:11px; color:#94a3b8; margin-top:-4px;">Cài đặt chung cho mọi nội dung — AI sẽ tự biến tấu theo từng thể loại (Ngắn gọn, Chi tiết, Kể chuyện…).</div>
         <textarea id="aiSheetGuideTextarea" rows="3" placeholder="Ví dụ: Viết trẻ trung, vui vẻ, dùng emoji. Nhấn mạnh giá trị thực tế..."
@@ -4616,47 +4546,11 @@
         </div>
         <div id="aiSheetExamplesGrid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         <div style="position:sticky; bottom:0; display:flex; justify-content:flex-end; gap:8px; padding:10px 0 2px; margin-top:4px; background:#fff; border-top:1px solid #f1f5f9; z-index:1;">
-          <button onclick="toggleAiSettings()" style="padding:8px 16px; background:#f1f5f9; color:#555; border:none; border-radius:8px; font-size:13px; cursor:pointer;">Đóng</button>
+          <button onclick="closeAiSheet()" style="padding:8px 16px; background:#f1f5f9; color:#555; border:none; border-radius:8px; font-size:13px; cursor:pointer;">Đóng</button>
           <button onclick="saveAiGuideFromSheet()" id="btnSaveSheetGuide" style="padding:8px 18px; background:#7c3aed; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">💾 Lưu</button>
         </div>
       </div>
 
-      <!-- Main content -->
-      <div id="aiSheetMain" style="display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;">
-        <!-- Style chips -->
-        <div class="ai-style-row" id="aiStyleRow" style="border-bottom:1px solid #f1f5f9;">
-          <button class="ai-style-chip active" data-style="short" onclick="selectAiStyle(this)">
-            <span class="chip-icon">⚡</span><span class="chip-label">Ngắn gọn</span>
-          </button>
-          <button class="ai-style-chip" data-style="detailed" onclick="selectAiStyle(this)">
-            <span class="chip-icon">📖</span><span class="chip-label">Chi tiết</span>
-          </button>
-          <button class="ai-style-chip" data-style="story" onclick="selectAiStyle(this)">
-            <span class="chip-icon">✨</span><span class="chip-label">Kể chuyện</span>
-          </button>
-          <button class="ai-style-chip" data-style="promo" onclick="selectAiStyle(this)">
-            <span class="chip-icon">🔥</span><span class="chip-label">Quảng cáo</span>
-          </button>
-          <button class="ai-style-chip" data-style="viral" onclick="selectAiStyle(this)">
-            <span class="chip-icon">🚀</span><span class="chip-label">Viral</span>
-          </button>
-        </div>
-        <!-- Product focus input -->
-        <div style="padding:8px 18px 10px; border-bottom:1px solid #f1f5f9; flex-shrink:0;">
-          <input id="aiProductName" type="text" placeholder="🎯 Tên / mô tả sản phẩm cần focus  (vd: áo sơ mi trắng Ralph Lauren)"
-            style="width:100%; box-sizing:border-box; padding:8px 12px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:13px; outline:none; color:#1e293b; background:#f8fafc; font-family:inherit;"
-            onfocus="this.style.borderColor='#6366f1'" onblur="this.style.borderColor='#e2e8f0'"
-            oninput="_aiStyleCache={}" onkeydown="if(event.key==='Enter'){event.preventDefault();runAiGenerate();}">
-        </div>
-        <div class="ai-result-area">
-          <div class="ai-result-text loading" id="aiResultText">Chọn phong cách và nhấn tạo content...</div>
-        </div>
-      </div>
-
-      <div class="ai-sheet-footer">
-        <button class="ai-retry-btn" id="aiRetryBtn" onclick="runAiGenerate()" title="Tạo lại">↻</button>
-        <button class="ai-apply-btn" id="aiApplyBtn" onclick="applyAiResult()" disabled>Dùng nội dung này</button>
-      </div>
     </div>
   </div>
 
@@ -6420,7 +6314,7 @@
 
     function autoGrowMsgInput(el) {
       el.style.height = 'auto';
-      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+      el.style.height = Math.min(el.scrollHeight, Math.max(160, Math.round(window.innerHeight * 0.26))) + 'px';
     }
     function resetMsgInput() {
       const el = document.getElementById('msgInput');
@@ -7166,18 +7060,32 @@
       return `<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:34px;font-size:10px;line-height:1.4;font-weight:700;padding:1px 6px;border-radius:20px;flex-shrink:0;white-space:nowrap;vertical-align:middle;background:${bg};color:${color};">${label}</span>`;
     }
 
-    function buildPhotoGrid(photos) {
-      if (!photos || photos.length === 0) return '';
-      const maxShow = Math.min(photos.length, 5);
-      let gridClass = 'photo-grid count-' + maxShow;
-      if (photos.length > 5) gridClass = 'photo-grid count-5 count-more';
-      let html = `<div class="${gridClass}">`;
-      for (let i = 0; i < maxShow; i++) {
-        html += `<div class="photo-item"><img src="${photos[i]}">`;
-        if (i === maxShow - 1 && photos.length > 5) html += `<div class="photo-more">+${photos.length - 5}</div>`;
-        html += '</div>';
-      }
-      return html + '</div>';
+    function buildPhotoRow(photos) {
+      const show = photos.slice(0, 5), rest = photos.length - show.length;
+      if (!show.length) return '';
+      return `<div class="photo-row">${show.map((src, i) =>
+        `<div class="photo-item"><img src="${src}" alt="Ảnh ${i + 1}">${rest && i === show.length - 1 ? `<div class="photo-more">+${rest}</div>` : ''}</div>`).join('')}</div>`;
+    }
+
+    // Đổi ảnh gốc (blob, mất sau khi tải lại trang) thành ảnh thu nhỏ vài KB để lưu kèm lịch sử chat.
+    function shrinkPhoto(img) {
+      const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), size = 144;
+      if (!side) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+      img.dataset.thumb = '1';
+      img.src = canvas.toDataURL('image/jpeg', 0.7);
+      saveChatState();
+    }
+
+    function toggleMsgText(btn) {
+      const open = btn.previousElementSibling.classList.toggle('open');
+      btn.textContent = open ? 'Thu gọn' : 'Xem thêm';
+      btn.setAttribute('aria-expanded', open);
     }
 
     function addBot(text, buttons = null, imgSrc = null, extraClass = '') {
@@ -7300,14 +7208,21 @@
       row.className = 'msg-row user' + (isGrouped ? ' grouped' : '');
 
       let content = '';
-      if (text) content += (isHtml ? text : escapeHtml(text)).replace(/\n/g, '<br>');
-      content += buildPhotoGrid(photos);
+      if (isHtml) content += text;
+      else if (text) content += `<div class="msg-clamp">${escapeHtml(text).replace(/\n(\s*\n)+/g, m => '<br>' + `<span class="blank">${'<br>'.repeat(m.split('\n').length - 2)}</span>`).replace(/\n/g, '<br>')}</div>`;
+      content += buildPhotoRow(photos);
 
       row.innerHTML = `
         <div class="msg-wrapper">
           <div class="msg user">${content}<span class="msg-time">${now()}</span></div>
         </div>`;
       chat.appendChild(row);
+      row.querySelectorAll('.photo-item img').forEach(img => img.addEventListener('load', () => shrinkPhoto(img), { once: true }));
+      const body = row.querySelector('.msg-clamp');
+      if (body && body.scrollHeight > body.clientHeight + 2) {
+        body.classList.add('folded');
+        body.insertAdjacentHTML('afterend', '<button type="button" class="msg-more-btn" aria-expanded="false" onclick="toggleMsgText(this)">Xem thêm</button>');
+      }
       chat.scrollTop = chat.scrollHeight;
       saveChatState();
     }
@@ -8112,7 +8027,7 @@
       const countEl = document.getElementById('imageCount');
       if (countEl) countEl.textContent = '';
       document.getElementById('btnAiSuggest').classList.add('needs-image');
-      closeAiSheet();
+      closeAiBar();
     }
 
     function updatePreview() {
@@ -8124,7 +8039,8 @@
       if (selectedFiles.length > 0) {
         preview.classList.add('show');
         if (btnAi) btnAi.classList.remove('needs-image');
-        document.getElementById('aiHint').hidden = true;
+        if (document.getElementById('aiBar').hidden) setAiHint('');
+        _aiStyleCache = {}; // ảnh đổi → bài AI đã viết không còn khớp
         if (countEl) countEl.textContent = `Đã chọn ${selectedFiles.length} ảnh`;
         selectedFiles.forEach((file, index) => {
           const item = document.createElement('div');
@@ -8150,7 +8066,7 @@
         preview.classList.remove('show');
         if (btnAi) btnAi.classList.add('needs-image');
         if (countEl) countEl.textContent = '';
-        closeAiSheet();
+        closeAiBar();
       }
     }
 
@@ -8212,60 +8128,80 @@
       });
     }
 
-    // ===== AI Editor (Telegram-style bottom sheet) =====
-    let _aiStyleCache = {};   // { `${style}|${cat}`: result_text }
-    let _aiCurrentStyle = 'short';
-    let _aiCurrentCategory = '';
+    // ===== AI viết thẳng vào ô nội dung =====
+    let _aiStyleCache = {};     // { `${style}|${tên sản phẩm}`: bài AI } — cho bộ ảnh hiện tại
+    let _aiCurrentStyle = '';
     let _aiGenerating = false;
-    let _aiCurrentResult = '';
-    let _aiRun = 0;
-    let _aiTarget = 'post'; // 'post' (khung chat đăng bài) | 'category' (nội dung cho danh mục)
-    let _aiCategoryImages = [];
+    let _aiRun = 0;             // tăng khi chạy lượt mới / đóng → lượt cũ trả về muộn bị bỏ
+    let _aiUndo = [];           // nội dung trước mỗi lần AI ghi đè
+
+    function setAiHint(text) {
+      const hint = document.getElementById('aiHint');
+      hint.textContent = text || '';
+      hint.hidden = !text;
+    }
 
     // AI viết từ ảnh nên cần ảnh trước; chưa có thì chỉ cho user biết phải làm gì.
     function clickAiSuggest() {
-      if (selectedFiles.length > 0) { openAiSheet(); return; }
-      const hint = document.getElementById('aiHint');
-      hint.textContent = 'Thêm ảnh sản phẩm trước, AI sẽ nhìn ảnh và viết bài giúp bạn.';
-      hint.hidden = false;
+      if (!selectedFiles.length) { setAiHint('Thêm ảnh sản phẩm trước, AI sẽ nhìn ảnh và viết bài giúp bạn.'); return; }
+      if (!document.getElementById('aiBar').hidden) { closeAiBar(); return; }
+      document.getElementById('aiBar').hidden = false;
+      // Đã có chữ thì để user chủ động chọn phong cách rồi mới thay.
+      if (document.getElementById('msgInput').value.trim()) setAiHint('Chọn phong cách, bài AI sẽ thay nội dung đang có. Bấm Hoàn tác để lấy lại.');
+      else selectAiStyle(document.querySelector('#aiBar .ai-style-chip'));
     }
 
-    function openAiSheet(target, overrides) {
-      _aiTarget = target || 'post';
-      _aiCategoryImages = (overrides && overrides.images) || [];
-      const hasImages = _aiTarget === 'category' ? _aiCategoryImages.length > 0
-        : selectedFiles.length > 0;
-      if (!hasImages) return;
+    function closeAiBar() {
+      _aiRun++;
+      setAiBusy(false);
       _aiStyleCache = {};
-      _aiCurrentResult = '';
-      const backdrop = document.getElementById('aiSheetBackdrop');
-      // Đăng bài trên máy tính: thẻ nằm ngay trên khung soạn. Mobile và trang Lấy deal: tấm trượt phủ màn hình.
-      const inline = _aiTarget === 'post' && window.matchMedia('(min-width: 769px)').matches;
-      if (inline) document.getElementById('postComposer').before(backdrop);
-      else document.body.appendChild(backdrop);
-      backdrop.classList.toggle('inline', inline);
-      backdrop.classList.add('show');
-      document.body.style.overflow = inline ? '' : 'hidden';
-      document.getElementById('aiSheetSettings').style.display = 'none';
-      document.getElementById('aiSheetMain').style.display = 'flex';
-      const _footer = document.querySelector('#aiSheet .ai-sheet-footer');
-      if (_footer) _footer.style.display = '';
-      document.getElementById('aiSettingsBtn').style.background = '';
-      document.querySelectorAll('.ai-style-chip').forEach(c => c.classList.toggle('active', c.dataset.style === 'short'));
-      document.querySelectorAll('.ai-cat-chip').forEach(c => c.classList.toggle('active', c.dataset.cat === ''));
-      document.getElementById('aiProductName').value = _aiTarget === 'category' ? ((overrides && overrides.productName) || '')
-        : '';
-      _aiCurrentStyle = 'short';
-      _aiCurrentCategory = '';
-      runAiGenerate();
+      _aiUndo = [];
+      _aiCurrentStyle = '';
+      document.getElementById('aiBar').hidden = true;
+      document.getElementById('aiProductName').value = '';
+      document.getElementById('aiUndoBtn').disabled = true;
+      document.querySelectorAll('#aiBar .ai-style-chip').forEach(c => c.classList.remove('active'));
+      setAiHint('');
+      closeAiSheet();
+    }
+
+    // Đang viết thì khoá nút gửi, tránh đăng nhầm bài chưa có nội dung.
+    function setAiBusy(on) {
+      _aiGenerating = on;
+      document.getElementById('postComposer').classList.toggle('ai-busy', on);
+      document.getElementById('msgInput').readOnly = on;
+      document.getElementById('sendBtn').disabled = on || step !== 'compose';
+      document.querySelectorAll('#aiBar .ai-style-chip').forEach(c => { c.disabled = on; });
+      const retry = document.getElementById('aiRetryBtn');
+      retry.disabled = on;
+      retry.innerHTML = on ? '<span class="ai-spinner"></span> Đang viết...' : 'Viết lại';
+      document.getElementById('aiUndoBtn').disabled = on || !_aiUndo.length;
+    }
+
+    function setComposeText(text) {
+      const input = document.getElementById('msgInput');
+      input.value = text;
+      autoGrowMsgInput(input);
+      input.scrollTop = 0;
+    }
+
+    function applyAiText(text) {
+      const current = document.getElementById('msgInput').value;
+      if (current === text) return;
+      _aiUndo.push(current);
+      setComposeText(text);
+      document.getElementById('aiUndoBtn').disabled = false;
+    }
+
+    function undoAi() {
+      if (_aiGenerating || !_aiUndo.length) return;
+      setComposeText(_aiUndo.pop());
+      document.getElementById('aiUndoBtn').disabled = !_aiUndo.length;
     }
 
     function closeAiSheet() {
-      const backdrop = document.getElementById('aiSheetBackdrop');
-      if (backdrop) backdrop.classList.remove('show');
+      document.getElementById('aiSheetBackdrop').classList.remove('show');
       document.body.style.overflow = '';
-      _aiGenerating = false;
-      _aiRun++; // bỏ kết quả của lượt đang chạy dở
     }
 
     let _aiGuidesCache = {};          // { 'style|cat': guideText }
@@ -8275,32 +8211,24 @@
     // Single general guide shared across all styles; AI varies tone per style itself.
     function _settingsKey() { return ''; }
 
-    async function toggleAiSettings() {
-      const panel = document.getElementById('aiSheetSettings');
-      const main = document.getElementById('aiSheetMain');
-      const btn = document.getElementById('aiSettingsBtn');
-      const footer = document.querySelector('#aiSheet .ai-sheet-footer');
-      const isOpen = panel.style.display !== 'none';
-      if (isOpen) {
-        panel.style.display = 'none';
-        main.style.display = 'flex';
-        if (footer) footer.style.display = '';
-        btn.style.background = '';
-      } else {
-        panel.style.display = 'flex';
-        main.style.display = 'none';
-        if (footer) footer.style.display = 'none';
-        btn.style.background = '#ede9fe';
-        _aiSettingsCat = '';
-        _aiGuidesCache = {};
-        _aiExamplesByCat = {};
-        const res = await fetch(BASE_URL + '/api/ai/guide', { credentials: 'include' });
-        const data = await res.json();
-        _aiGuidesCache = data.guides || {};
-        _aiExamplesByCat = data.examplesByCategory || {};
-        document.getElementById('aiSheetGuideTextarea').value = _aiGuidesCache[_settingsKey()] || '';
-        renderAiSheetExamples(_aiExamplesByCat[''] || []);
-      }
+    async function openAiSettings() {
+      const backdrop = document.getElementById('aiSheetBackdrop');
+      if (backdrop.classList.contains('show')) { closeAiSheet(); return; }
+      const inline = window.matchMedia('(min-width: 769px)').matches;
+      if (inline) document.getElementById('postComposer').before(backdrop);
+      else document.body.appendChild(backdrop);
+      backdrop.classList.toggle('inline', inline);
+      backdrop.classList.add('show');
+      document.body.style.overflow = inline ? '' : 'hidden';
+      _aiSettingsCat = '';
+      _aiGuidesCache = {};
+      _aiExamplesByCat = {};
+      const res = await fetch(BASE_URL + '/api/ai/guide', { credentials: 'include' });
+      const data = await res.json();
+      _aiGuidesCache = data.guides || {};
+      _aiExamplesByCat = data.examplesByCategory || {};
+      document.getElementById('aiSheetGuideTextarea').value = _aiGuidesCache[_settingsKey()] || '';
+      renderAiSheetExamples(_aiExamplesByCat[''] || []);
     }
 
     function renderAiSheetExamples(examples) {
@@ -8377,101 +8305,44 @@
     }
 
     function _aiCacheKey() {
-      const p = (document.getElementById('aiProductName')?.value || '').trim();
-      return `${_aiCurrentStyle}|${_aiCurrentCategory}|${p}`;
+      return `${_aiCurrentStyle}|${document.getElementById('aiProductName').value.trim()}`;
     }
 
     function selectAiStyle(chip) {
-      const style = chip.dataset.style;
-      if (style === _aiCurrentStyle && !_aiGenerating) return;
-      document.querySelectorAll('.ai-style-chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      _aiCurrentStyle = style;
+      if (_aiGenerating) return;
+      document.querySelectorAll('#aiBar .ai-style-chip').forEach(c => c.classList.toggle('active', c === chip));
+      _aiCurrentStyle = chip.dataset.style;
       const cached = _aiStyleCache[_aiCacheKey()];
-      if (cached) showAiResult(cached); else runAiGenerate();
-    }
-
-    function selectAiCategory(chip) {
-      const cat = chip.dataset.cat;
-      if (cat === _aiCurrentCategory) return;
-      document.querySelectorAll('.ai-cat-chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      _aiCurrentCategory = cat;
-      const cached = _aiStyleCache[_aiCacheKey()];
-      if (cached) showAiResult(cached); else runAiGenerate();
+      if (cached) { setAiHint(''); applyAiText(cached); } else runAiGenerate();
     }
 
     async function runAiGenerate() {
-      if (_aiGenerating) return;
-      _aiGenerating = true;
+      if (_aiGenerating || !selectedFiles.length) return;
+      if (!_aiCurrentStyle) { selectAiStyle(document.querySelector('#aiBar .ai-style-chip')); return; }
       const run = ++_aiRun;
-      const resultEl = document.getElementById('aiResultText');
-      const applyBtn = document.getElementById('aiApplyBtn');
-      const retryBtn = document.getElementById('aiRetryBtn');
-      _aiCurrentResult = '';
-      resultEl.className = 'ai-result-text loading';
-      resultEl.innerHTML = '<span class="ai-spinner"></span> AI đang phân tích ảnh sản phẩm...';
-      applyBtn.disabled = true;
-      retryBtn.disabled = true;
+      const cacheKey = _aiCacheKey();
+      const productName = document.getElementById('aiProductName').value.trim();
+      setAiHint('');
+      setAiBusy(true);
       try {
-        const productName = (document.getElementById('aiProductName')?.value || '').trim();
-        const cacheKey = `${_aiCurrentStyle}|${_aiCurrentCategory}|${productName}`;
         const form = new FormData();
-        if (_aiTarget === 'category') {
-          const urls = _aiCategoryImages.slice(0, 5);
-          for (const url of urls) {
-            try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
-          }
-        } else {
-          selectedFiles.slice(0, 5).forEach(f => form.append('images', f));
-        }
+        selectedFiles.slice(0, 5).forEach(f => form.append('images', f));
         form.append('style', _aiCurrentStyle);
-        form.append('category', _aiCurrentCategory);
+        form.append('category', '');
         if (productName) form.append('productName', productName);
         const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
         const data = await res.json();
         if (run !== _aiRun) return;
         if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
         const text = (data.suggestions || [])[0] || '';
+        if (!text) throw new Error('AI chưa viết được bài');
         _aiStyleCache[cacheKey] = text;
-        showAiResult(text);
+        applyAiText(text);
       } catch (err) {
-        if (run !== _aiRun) return;
-        resultEl.className = 'ai-result-text';
-        resultEl.textContent = '❌ ' + err.message;
-        applyBtn.disabled = true;
+        if (run === _aiRun) setAiHint(`${err.message}. Bấm Viết lại để thử lần nữa.`);
       } finally {
-        if (run === _aiRun) {
-          _aiGenerating = false;
-          retryBtn.disabled = false;
-        }
+        if (run === _aiRun) setAiBusy(false);
       }
-    }
-
-    function showAiResult(text) {
-      _aiCurrentResult = text;
-      const resultEl = document.getElementById('aiResultText');
-      const applyBtn = document.getElementById('aiApplyBtn');
-      resultEl.className = 'ai-result-text';
-      resultEl.textContent = text || '(Không có kết quả)';
-      applyBtn.disabled = !text;
-    }
-
-    function applyAiResult() {
-      if (!_aiCurrentResult) return;
-      if (_aiTarget === 'category') {
-        const panel = document.querySelector('[data-category="ai-result"]');
-        const text = document.querySelector('[data-category="ai-result-text"]');
-        if (panel) panel.hidden = false;
-        if (text) text.value = _aiCurrentResult;
-        closeAiSheet();
-        return;
-      }
-      const input = document.getElementById('msgInput');
-      input.value = _aiCurrentResult;
-      autoGrowMsgInput(input);
-      closeAiSheet();
-      input.focus();
     }
 
     // Gọi AI suggest trực tiếp từ URL ảnh, không qua AI Editor sheet — dùng cho các luồng
@@ -8812,14 +8683,14 @@
       dest.classList.remove('expanded');
       dest.hidden = !composing;
       dest.innerHTML = composing
-        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(destLabels)}${destLabels.length > 1 ? `<button type="button" class="composer-dest-more" aria-expanded="false" aria-label="Xem đủ ${destLabels.length} kênh" onclick="toggleDestChips(this)">+${destLabels.length - 1}</button>` : ''}<button type="button" class="composer-dest-edit" onclick="closeAiSheet(); showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
+        ? `<span class="composer-dest-label">Đăng lên</span>${destChips(destLabels)}${destLabels.length > 1 ? `<button type="button" class="composer-dest-more" aria-expanded="false" aria-label="Xem đủ ${destLabels.length} kênh" onclick="toggleDestChips(this)">+${destLabels.length - 1}</button>` : ''}<button type="button" class="composer-dest-edit" onclick="showTargetSelect({ keepSelection: true })">Đổi kênh</button>`
         : '';
 
       document.getElementById('msgInput').placeholder = composing ? 'Nhập nội dung bài viết...'
         : step === 'schedule-time' ? 'Chọn giờ đăng ở khung chat phía trên'
         : step === 'confirm' ? 'Xác nhận kênh ở trên, rồi soạn bài ở đây'
         : 'Chọn kênh đăng trước, rồi soạn bài ở đây';
-      document.getElementById('sendBtn').disabled = !composing;
+      document.getElementById('sendBtn').disabled = !composing || _aiGenerating;
       document.getElementById('sendBtnLabel').textContent = scheduling ? 'Chọn giờ' : 'Đăng bài';
     }
 
@@ -8864,6 +8735,7 @@
 
     // ===== Gửi bài =====
     async function sendMessage() {
+      if (_aiGenerating) return; // Ctrl+Enter khi AI đang viết
       if (postMode === 'schedule' && step === 'compose') {
         const _input = document.getElementById('msgInput');
         const _msg = _input.value.trim();
@@ -12856,7 +12728,9 @@
         // Strip ảnh nặng (screenshot + ảnh user) — chỉ giữ avatar nhẹ.
         // data:/blob: vừa phình localStorage (dễ tràn quota → mất cả tiến độ),
         // vừa chết link sau reload (blob bị revoke). Thay bằng placeholder nhẹ.
-        clone.querySelectorAll('img:not(.msg-avatar)').forEach(img => {
+        // Ảnh thu nhỏ trong tin đã gửi (vài KB) thì giữ, tối đa 40 ảnh mới nhất.
+        [...clone.querySelectorAll('img[data-thumb]')].slice(0, -40).forEach(img => img.removeAttribute('data-thumb'));
+        clone.querySelectorAll('img:not(.msg-avatar):not([data-thumb])').forEach(img => {
           const src = img.getAttribute('src') || '';
           if (src.startsWith('data:') || src.startsWith('blob:')) img.setAttribute('src', IMG_PLACEHOLDER);
         });
