@@ -495,7 +495,7 @@ test('"Lưu bản nháp" trên từng dòng sản phẩm gửi đúng ảnh deal
     if (url === '/b/member/api/contents') { saved = opts; return { ok: true, json: async () => ({ id: 7 }) }; }
     throw new Error('unexpected fetch ' + url);
   };
-  get('ai-each-list').querySelector('.category-ai-each-actions button:nth-child(2)').click();
+  get('ai-each-list').querySelector('.category-ai-each-actions button:first-child').click();
   await tick(); await tick();
   assert.equal(saved.body.get('title'), product('1').title);
   assert.equal(saved.body.get('link'), product('1').url);

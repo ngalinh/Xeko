@@ -971,7 +971,6 @@
     editor.append(styleBar, priceBar, textarea);
 
     const actions = entry.actions = el('div', 'category-ai-each-actions');
-    const copyBtn = el('button', '', 'Sao chép');
     const saveBtn = entry.saveBtn = el('button', '', 'Lưu bản nháp');
     const postBtn = entry.postBtn = el('button', 'is-primary', 'Đăng bài');
     postBtn.title = 'Lưu nội dung rồi chọn tài khoản, nơi đăng';
@@ -979,10 +978,6 @@
     saveStatus.setAttribute('role', 'status');
     const draftLink = entry.draftLink = el('a', 'category-ai-each-draft', 'Mở bản nháp'); draftLink.hidden = true;
     draftLink.addEventListener('click', openDraftLink);
-    copyBtn.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(textarea.value); saveStatus.textContent = 'Đã sao chép nội dung.'; }
-      catch { saveStatus.textContent = 'Không sao chép được. Hãy chọn và copy thủ công.'; }
-    });
     saveBtn.addEventListener('click', () => saveEachEntry(entry));
     postBtn.addEventListener('click', async () => {
       const data = await saveEachEntry(entry);
@@ -994,7 +989,7 @@
         saveStatus.textContent = 'Đã lưu bản nháp #' + data.id + ' nhưng chưa mở được cửa sổ đăng bài. Bấm "Mở bản nháp" để tiếp tục.';
       }
     });
-    actions.append(copyBtn, saveBtn, postBtn, draftLink, saveStatus);
+    actions.append(saveBtn, postBtn, draftLink, saveStatus);
     const next = entry.next = el('button', 'category-secondary category-ai-each-next', 'Bài sau →');
     next.addEventListener('click', () => {
       const following = eachEntries[eachEntries.indexOf(entry) + 1];
