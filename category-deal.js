@@ -137,7 +137,7 @@
     }
     $('toolbar').hidden = !products.length;
     $('create-toolbar').hidden = !products.length;
-    $('each-settings').hidden = !products.length;
+    updateEachSettings();
     if ($('tab-count')) { $('tab-count').textContent = products.length; $('tab-count').hidden = !products.length; }
   }
   // Tên chung chung ("Sản phẩm", "Product"…) khi site không cho đọc tên thật
@@ -449,9 +449,14 @@
   // Hai tab "Sản phẩm" / "Nội dung" thay cho bố cục chia đôi: mỗi lúc chỉ
   // hiện một phần, rộng toàn trang. Bấm viết bài thì tự chuyển sang Nội dung.
   const viewTabs = [...root.querySelectorAll('[data-category-tab]')];
+  // Cài đặt viết bài chỉ thuộc tab "Nội dung"; tab "Sản phẩm" chỉ để chọn ảnh.
+  function updateEachSettings() {
+    $('each-settings').hidden = !products.length || $('workbench')?.dataset.view !== 'content';
+  }
   function showView(view) {
     if (!$('workbench')) return;
     $('workbench').dataset.view = view;
+    updateEachSettings();
     root.querySelector('.category-catalog').hidden = view !== 'catalog';
     root.querySelector('.category-content').hidden = view !== 'content';
     for (const tab of viewTabs) {
