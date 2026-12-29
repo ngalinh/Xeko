@@ -1071,11 +1071,14 @@ async function runDealAiGenerate() {
     const form = new FormData();
     for (const url of urls) {
       try {
-        const blob = await (await fetch(url)).blob();
-        // Đặt đúng đuôi theo mime thật của blob -- server đọc đuôi file để suy ra
-        // mime_type gửi Gemini, hardcode .jpg cho ảnh webp/png khiến Gemini trả
-        // lỗi 400 "Unable to process input image" vì mime khai sai so với dữ liệu thật.
-        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[blob.type] || 'jpg';
+        // fetch() thẳng có thể bị CORS chặn hoặc CDN trả WebP/AVIF dù đã xin
+        // jpeg/png (một số CDN không tôn trọng Accept) -- dùng lại fetchImageBlob
+        // (có fallback qua proxy ảnh same-origin) rồi ép về jpeg/png/gif thật qua
+        // toSaveableBlob, để đuôi file luôn khớp đúng mime thật gửi Gemini.
+        let blob = (await fetchImageBlob(url)) || (await fetchImageBlob(BASE_URL + '/api/product-image?url=' + encodeURIComponent(url)));
+        if (!blob) continue;
+        blob = await toSaveableBlob(blob);
+        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' }[blob.type] || 'jpg';
         form.append('images', blob, 'image.' + ext);
       } catch { /* bỏ qua ảnh lỗi */ }
     }
