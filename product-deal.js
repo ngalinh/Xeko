@@ -1773,6 +1773,63 @@ if (voiceInput) {
   updateVoiceUi();
 }
 
+// Yêu cầu viết riêng cho bài danh mục — guides['type:category'], server dùng cho
+// Đăng nhanh link danh mục và "Viết bài danh mục" ở mọi phong cách.
+const CATEGORY_VOICE_KEY = 'type:category';
+const CATEGORY_VOICE_SAMPLE = 'Mở đầu: 1 dòng giới thiệu danh mục và website, kèm 1 emoji.\nThân bài: 3-4 dòng ngắn, xưng "shop", gọi khách là "cả nhà", giọng vui vẻ.\nKết bài: "Inbox shop để được tư vấn và đặt hàng nhé!"\nHashtag bắt buộc: #HangMy #OrderMy #SaleMy';
+const categoryVoice = $('category-voice');
+if (categoryVoice) {
+  let saved = '', busy = false;
+  const render = (message = '', tone = '') => {
+    const text = categoryVoice.value.trim(), dirty = text !== saved;
+    $('category-voice-count').textContent = categoryVoice.value.length + '/2000';
+    $('category-voice-save').disabled = busy || !dirty;
+    $('category-voice-reset').disabled = busy || (!text && !saved);
+    $('category-voice-status').textContent = message || (dirty ? 'Chưa lưu' : saved ? 'Đang dùng yêu cầu này' : 'Đang dùng Giọng văn AI chung');
+    $('category-voice-status').dataset.tone = message ? tone : dirty ? 'warn' : '';
+  };
+  const save = async text => {
+    busy = true; render('Đang lưu…');
+    let message, tone = 'ok';
+    try {
+      // Đọc lại trước khi ghi để không đè mất giọng văn khác vừa lưu.
+      const guides = { ...(await loadAiGuides()), [CATEGORY_VOICE_KEY]: text };
+      const res = await fetch(BASE_URL + '/api/ai/guide', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+        body: JSON.stringify({ guides }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Không lưu được');
+      saved = text; categoryVoice.value = text;
+      message = text ? 'Đã lưu ✓' : 'Đã xoá ✓';
+    } catch (err) { message = 'Lỗi: ' + err.message; tone = 'error'; }
+    busy = false; render(message, tone);
+  };
+  loadAiGuides().then(guides => {
+    saved = String(guides[CATEGORY_VOICE_KEY] || '').trim();
+    if (!categoryVoice.value.trim()) categoryVoice.value = saved;
+    render();
+  }).catch(() => {});
+  categoryVoice.addEventListener('input', () => render());
+  $('category-voice-save').addEventListener('click', () => save(categoryVoice.value.trim()));
+  $('category-voice-reset').addEventListener('click', () => {
+    if (saved && !confirm('Xoá yêu cầu viết cho link danh mục?')) return;
+    save('');
+  });
+  $('category-voice-sample').addEventListener('click', () => {
+    if (categoryVoice.value.trim() && !confirm('Thay nội dung đang có bằng mẫu gợi ý?')) return;
+    categoryVoice.value = CATEGORY_VOICE_SAMPLE;
+    categoryVoice.focus(); render();
+  });
+  root.querySelectorAll('[data-open-category-voice]').forEach(button => button.addEventListener('click', () => {
+    closeDealPops();
+    document.querySelector('[data-deal-tab="settings"]')?.click();
+    $('category-voice-block').scrollIntoView?.({ block: 'center' });
+    categoryVoice.focus({ preventScroll: true });
+  }));
+  render();
+}
+
 btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });
 async function fetchDeal() {
   const url = $('url').value.trim();

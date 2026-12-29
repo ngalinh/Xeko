@@ -2510,7 +2510,7 @@ app.delete('/api/contents/:id', (req, res) => {
 
 // ===== AI CONTENT SUGGEST =====
 const settingsStore = require('./src/database/settings-store');
-const { suggestContent } = require('./src/ai/gemini');
+const { CATEGORY_GUIDE_KEY, suggestContent } = require('./src/ai/gemini');
 
 function localUrlToPath(url) {
   // /api/image/YYYY-MM-DD/filename → UPLOADS_DIR/YYYY-MM-DD/filename
@@ -2581,7 +2581,9 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
     // "Tùy chỉnh" viết theo Giọng văn AI đã lưu, không mượn guide của "Ngắn gọn".
     const isCustom = style === 'custom';
-    const guide = guides[`${style}|${category}`]
+    // Yêu cầu riêng cho bài danh mục (nếu đã lưu) dùng cho mọi phong cách.
+    const categoryGuide = req.body.contentType === 'category' ? String(guides[CATEGORY_GUIDE_KEY] || '').trim() : '';
+    const guide = categoryGuide || guides[`${style}|${category}`]
       || guides[`${style}|`]
       || (!isCustom && (guides[`short|${category}`] || guides[`short|`]))
       || guides['']
@@ -2604,6 +2606,7 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
       categoryName: String(req.body.categoryName || '').trim().slice(0, 300),
       website: String(req.body.website || '').trim().slice(0, 200),
       prices: prices.map(p => String(p || '').trim().slice(0, 100)).filter(Boolean).slice(0, 5),
+      ...(categoryGuide ? { ownGuide: true } : {}),
     } : (priceText ? { type: 'product', priceText } : null);
     const suggestions = await suggestContent(imagePaths, guide, examplePaths, style, category, productName, captionContext);
     res.json({ suggestions });
@@ -2638,7 +2641,8 @@ app.post('/api/quick-post-start', (req, res) => {
   // Báo ngay khi chọn "Tùy chỉnh" mà chưa lưu giọng văn, khỏi quét xong mới lỗi.
   if (req.body?.style === 'custom') {
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
-    const voice = guides['custom|'] || guides[''] || settingsStore.get('ai_content_guide', '');
+    // Chưa biết link là sản phẩm hay danh mục nên có yêu cầu riêng cho danh mục cũng cho chạy.
+    const voice = guides['custom|'] || guides[''] || guides[CATEGORY_GUIDE_KEY] || settingsStore.get('ai_content_guide', '');
     if (!String(voice || '').trim()) {
       return res.status(400).json({ error: 'Chưa có giọng văn tùy chỉnh. Vào Lấy deal → Cài đặt → Giọng văn AI để nhập và lưu trước.' });
     }

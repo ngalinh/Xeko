@@ -1302,3 +1302,10 @@
   .deal-workspace .category-ai-each-actions button { flex:1 1 0; height:42px; padding:0 8px; }
   .deal-workspace .category-ai-each-next { flex:1 0 100%; height:42px; }
 }
+
+/* Yêu cầu viết riêng cho link danh mục: lối tắt mở ô trong Cài đặt. */
+.deal-workspace button.deal-voice-link { display:inline-block; margin:8px 2px 0; padding:2px 0; border:0; background:transparent; color:var(--xk-primary, #2563EB); font-size:12.5px; font-weight:600; box-shadow:none; }
+.deal-workspace button.deal-voice-link:hover { background:transparent; text-decoration:underline; }
+.deal-workspace .ai-inline-head .deal-voice-link { margin:0 auto 0 0; }
+[data-theme=dark] .deal-workspace button.deal-voice-link { color:#93c5fd; }
+.deal-workspace .ai-inline-bar .deal-voice-sample { border-color:var(--deal-line); color:var(--deal-text); }

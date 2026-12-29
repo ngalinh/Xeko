@@ -22,6 +22,12 @@ test('category prompt stays category-focused across styles; product prompt remai
       assert.match(prompt, /không nói sale, giảm giá/);
       assert.doesNotMatch(prompt, /Sản phẩm cần tập trung|Skechers Glide-Step|tạo urgency/);
     }
+    // Yêu cầu riêng cho link danh mục: bắt buộc làm theo, không lẫn cờ nội bộ vào dữ liệu.
+    await suggestContent([], 'Luôn kèm #HangMy', [], 'short', '', '', { type: 'category', categoryName: 'Womens Shoes', website: 'Macys', ownGuide: true });
+    assert.match(prompt, /PHẢI làm theo đầy đủ[\s\S]*Luôn kèm #HangMy/);
+    assert.match(prompt, /TOÀN BỘ DANH MỤC/);
+    assert.doesNotMatch(prompt, /ownGuide|chỉ áp dụng cho văn phong/);
+
     await suggestContent([], '', [], 'short', '', 'Skechers Glide-Step');
     assert.match(prompt, /Sản phẩm cần tập trung: "Skechers Glide-Step"/);
     assert.doesNotMatch(prompt, /TOÀN BỘ DANH MỤC/);

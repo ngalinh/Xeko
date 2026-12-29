@@ -328,3 +328,23 @@ test('parseSaleUsd / formatVnd', () => {
   // masked bỏ hẳn nhóm cuối, không ghi "đ"; dưới 1 triệu chỉ có 2 nhóm (không nhóm giữa) — che bớt số trong nhóm đầu thay, xem quick-post-price.js.
   assert.deepEqual([850000, 4150000, 12345678].map(n => [formatVnd(n), formatVnd(n, true)]), [['850.000đ', '8xx'], ['4.150.000đ', '4.xxx'], ['12.345.678đ', '12.xxx']]);
 });
+
+test('Đăng nhanh link danh mục dùng yêu cầu viết riêng; link sản phẩm vẫn dùng giọng văn chung', async () => {
+  const item = id => ({ id, url: 'https://shop.example/p/' + id, thumbnail: 'https://img.test/' + id + '.jpg', title: 'Dress', price: '$20' });
+  const guides = { '': 'Giọng chung', 'short|': 'Guide ngắn', 'type:category': 'Luôn kèm #HangMy' };
+  for (const [products, guide, own] of [[[item('1'), item('2')], 'Luôn kèm #HangMy', true], [[], 'Guide ngắn', undefined]]) {
+    let args;
+    const { deps, store } = baseDeps({
+      localJobs: {
+        'cat-job': { status: 'done', ok: true, result: { products } },
+        'deal-job': { status: 'done', ok: true, result: { images: ['https://img.test/1.jpg'], debug: { pageTitle: 'Dress' } } },
+      },
+      settingsStore: { get: (key, def) => (key === 'ai_content_guides' ? JSON.stringify(guides) : def) },
+      suggestContent: async (...values) => { args = values; return ['Caption']; },
+    });
+    await createQuickPostScanRunner(deps)('job-1', { url: 'https://shop.example/womens/dresses', engine: 'firefox', style: 'short' });
+    assert.equal(store.jobs.get('job-1').status, 'success');
+    assert.equal(args[1], guide);
+    assert.equal(args[6]?.ownGuide, own);
+  }
+});
