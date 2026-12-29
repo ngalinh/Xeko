@@ -589,20 +589,21 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.match(tabs[0].textContent, /\$20 · 520K \+ kg/);
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
   assert.equal(text(two), 'Bài Dress 2\n#A');
-  assert.equal(pick(two, 'kg').disabled, true);
+  const styleOf = row => row.querySelectorAll('select')[0], priceOf = row => row.querySelectorAll('select')[1];
+  assert.equal(priceOf(two).querySelector('[value="kg"]').disabled, true);
 
   // Đổi giá không gọi lại AI.
-  pick(two, 'final').click();
+  choose(priceOf(two), 'final');
   const final = two.querySelector('.deal-final-price'); final.value = '1250'; final.dispatchEvent(new w.Event('input'));
   assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
   rate = 30000; pick(settings, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
-  pick(one, 'kg').click();
+  choose(priceOf(one), '');
   assert.equal(text(one), 'Bài Dress 1\n#A');
   assert.equal(ai.length, 2);
 
   // Đổi phong cách 1 thẻ thì chỉ viết lại thẻ đó; đổi chung thì hiện nút viết lại.
-  pick(one, 'short').click(); await wait();
+  choose(styleOf(one), 'short'); await wait();
   assert.deepEqual(ai[2], ['Dress 1', 'short', undefined]);
   choose(styleSelect, 'custom');
   assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
@@ -711,8 +712,9 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   const sent = [];
   w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { sent.push(ctx.prices); return 'Bài danh mục\n\n#Macys'; };
   get('ai-content').click(); await wait();
-  const bar = w.document.querySelector('.category-post-price'), box = get('ai-result-text');
-  const pick = value => bar.querySelector('.ai-inline-styles [data-value="' + value + '"]').click();
+  const bar = get('editor-panel'), box = get('ai-result-text');
+  const price = bar.querySelectorAll('select')[1];
+  const pick = value => { price.value = value; price.dispatchEvent(new w.Event('change')); };
   assert.equal(bar.hidden, false);
   assert.equal(sent[0].length, 2, 'mặc định vẫn gửi giá USD cho AI');
   const rate = bar.querySelector('.category-each-pop input');
@@ -736,7 +738,7 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   box.value = 'Tự sửa'; w.confirm = () => false;
   pick('usd'); await wait();
   assert.equal(box.value, 'Tự sửa');
-  assert.equal(bar.querySelector('[data-value=""]').classList.contains('active'), true, 'huỷ ghi đè thì giữ lựa chọn cũ');
+  assert.equal(price.value, '', 'huỷ ghi đè thì giữ lựa chọn cũ');
   dom.window.close();
 });
 
@@ -750,7 +752,7 @@ test('inline editor handles pending requests, errors, retry and selection change
   get('ai-content').click();
   assert.equal(get('editor-apply').disabled, true);
   assert.equal(get('editor-retry').disabled, true);
-  assert.equal(get('editor-styles').querySelector('button').disabled, true);
+  assert.equal(get('editor-style').disabled, true);
   get('all').click();
   assert.equal(get('ai-content').disabled, true);
   finish('Bài sale danh mục'); await tick();
@@ -763,7 +765,7 @@ test('inline editor handles pending requests, errors, retry and selection change
   assert.equal(get('editor-apply').disabled, true);
   let style;
   w.aiSuggestFromUrls = async (images, value) => { style = value; return 'Bài mới'; };
-  get('editor-styles').querySelector('[data-style="custom"]').click(); await tick();
+  get('editor-style').value = 'custom'; get('editor-style').dispatchEvent(new w.Event('change')); await tick();
   assert.equal(style, 'custom');
   get('editor-apply').click();
   assert.equal(get('ai-result-text').value, 'Bài mới');

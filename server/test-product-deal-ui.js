@@ -473,9 +473,8 @@ test('index.html: thanh AI ở tab Nội dung (sản phẩm lẫn danh mục) ch
   };
   w.eval(read('product-deal.js'));
   const labels = ['Ngắn gọn', 'Chi tiết', 'Tùy chỉnh'];
-  for (const bar of [get('ai-styles'), w.document.querySelector('[data-category="editor-styles"]')]) {
-    assert.deepEqual([...bar.querySelectorAll('[data-style]')].map(b => b.textContent), labels);
-  }
+  assert.deepEqual([...get('ai-styles').querySelectorAll('[data-style]')].map(b => b.textContent), labels);
+  assert.deepEqual([...w.document.querySelector('[data-category="editor-style"]').options].map(o => o.textContent), labels);
   get('ai-styles').querySelector('[data-style="custom"]').click();
   await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(suggestBody.get('style'), 'custom');
