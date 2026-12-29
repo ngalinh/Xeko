@@ -495,7 +495,7 @@ test('"Lưu bản nháp" trên từng dòng sản phẩm gửi đúng ảnh deal
     if (url === '/b/member/api/contents') { saved = opts; return { ok: true, json: async () => ({ id: 7 }) }; }
     throw new Error('unexpected fetch ' + url);
   };
-  get('ai-each-list').querySelector('.category-ai-each-actions button:nth-child(2)').click();
+  get('ai-each-list').querySelector('.category-ai-each-actions button:first-child').click();
   await tick(); await tick();
   assert.equal(saved.body.get('title'), product('1').title);
   assert.equal(saved.body.get('link'), product('1').url);
@@ -503,6 +503,123 @@ test('"Lưu bản nháp" trên từng dòng sản phẩm gửi đúng ảnh deal
   assert.equal(saved.body.getAll('images')[0] instanceof w.Blob, true);
   const status = get('ai-each-list').querySelector('.category-ai-save-status');
   assert.match(status.textContent, /Đã lưu bản nháp #7/);
+  dom.window.close();
+});
+
+test('viết từng sản phẩm: lấy tên thật khi danh sách chỉ ghi "Sản phẩm", thử lại khi lỗi, "Đăng bài" không lưu trùng bản nháp', async () => {
+  const dealImage = 'https://slimages.macysassets.com/is/image/MCY/products/full.jpg';
+  const generic = { ...product('1'), title: 'Sản phẩm', url: 'https://www.gap.com/browse/product.do?pid=1' };
+  const { dom, w, get } = setup([
+    { products: [generic, product('2')] },
+    { images: [dealImage], debug: { jsonLdProducts: [], pageTitle: 'Cable-Knit Sweater | Gap' } },
+    { ok: false, error: 'Access Denied' },
+    { images: [dealImage] },
+  ]);
+  get('url').value = 'https://www.gap.com/browse/category.do';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  const names = [];
+  w.aiSuggestFromUrls = async (images, style, cat, name) => { names.push(name); return 'Bài ' + name; };
+  get('ai-each').click();
+  const rows = get('ai-each-list').children;
+  assert.equal(rows.length, 2, 'hiện sẵn mọi sản phẩm đã chọn');
+  assert.equal(rows[1].dataset.state, 'waiting');
+  for (let i = 0; i < 6; i++) await tick();
+  assert.equal(rows[0].querySelector('.category-ai-each-title').textContent, 'Cable-Knit Sweater');
+  assert.equal(names[0], 'Cable-Knit Sweater');
+  assert.equal(rows[1].dataset.state, 'error');
+  assert.match(get('ai-each-status').textContent, /1 lỗi/);
+  rows[1].querySelector('.category-ai-each-retry').click();
+  for (let i = 0; i < 6; i++) await tick();
+  assert.equal(rows[1].dataset.state, 'done');
+  assert.equal(rows[1].querySelector('textarea').value, 'Bài Dress 2');
+
+  let saves = 0; const opened = [];
+  w.fetch = async url => {
+    if (url === dealImage) return { blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
+    if (url === '/b/member/api/contents') return { ok: true, json: async () => ({ id: ++saves }) };
+    throw new Error('unexpected fetch ' + url);
+  };
+  w.openContentModal = async (id, posting) => { opened.push([id, posting]); };
+  get('ai-each-save-all').click();
+  for (let i = 0; i < 10; i++) await tick();
+  assert.equal(saves, 2);
+  rows[0].querySelector('.is-primary').click();
+  for (let i = 0; i < 4; i++) await tick();
+  assert.equal(saves, 2, 'nội dung chưa đổi thì dùng lại bản nháp đã lưu');
+  assert.deepEqual(opened, [[1, true]]);
+  dom.window.close();
+});
+
+test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho tất cả hoặc riêng từng thẻ', async () => {
+  const dealImage = 'https://slimages.macysassets.com/is/image/MCY/products/full.jpg';
+  const range = { ...product('2'), price: '$31.50 - $41.99' };
+  const { dom, w, get } = setup([{ products: [product('1'), range] }, { images: [dealImage] }, { images: [dealImage] }]);
+  const mockFetch = w.fetch; let rate = 26000;
+  w.fetch = async (url, opts) => url.includes('/api/exchange-rate?') ? { ok: true, json: async () => ({ rate }) } : mockFetch(url, opts);
+  const wait = async () => { for (let i = 0; i < 8; i++) await tick(); };
+  get('url').value = 'https://www.macys.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
+  const settings = get('each-settings');
+  assert.equal(settings.hidden, false);
+  const pick = (scope, value) => scope.querySelector('[data-value="' + value + '"]');
+  const [styleSelect, priceSelect] = settings.querySelectorAll('select');
+  const choose = (select, value) => { select.value = value; select.dispatchEvent(new w.Event('change')); };
+  choose(styleSelect, 'detailed'); choose(priceSelect, 'kg');
+  const ai = [];
+  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); return 'Bài ' + name + '\n#A'; };
+  get('ai-each').click(); await wait();
+  assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
+  const [one, two] = get('ai-each-list').children;
+  const text = row => row.querySelector('textarea').value;
+  // Danh sách bên trái chọn bài, bên phải chỉ hiện 1 bài.
+  const tabs = get('ai-each-nav').children;
+  assert.equal(tabs.length, 2);
+  assert.deepEqual([one.hidden, two.hidden], [false, true]);
+  one.querySelector('.category-ai-each-next').click();
+  assert.deepEqual([one.hidden, two.hidden], [true, false]);
+  assert.equal(tabs[1].getAttribute('aria-current'), 'true');
+  assert.equal(two.querySelector('.category-ai-each-next').hidden, true);
+  tabs[0].click();
+  assert.equal(one.hidden, false);
+  assert.match(tabs[0].textContent, /\$20 · 520K \+ kg/);
+  assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
+  assert.equal(text(two), 'Bài Dress 2\n#A');
+  assert.equal(pick(two, 'kg').disabled, true);
+
+  // Đổi giá không gọi lại AI.
+  pick(two, 'final').click();
+  const final = two.querySelector('.deal-final-price'); final.value = '1250'; final.dispatchEvent(new w.Event('input'));
+  assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
+  rate = 30000; pick(settings, 'retail').click(); await wait();
+  assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
+  pick(one, 'kg').click();
+  assert.equal(text(one), 'Bài Dress 1\n#A');
+  assert.equal(ai.length, 2);
+
+  // Đổi phong cách 1 thẻ thì chỉ viết lại thẻ đó; đổi chung thì hiện nút viết lại.
+  pick(one, 'short').click(); await wait();
+  assert.deepEqual(ai[2], ['Dress 1', 'short', undefined]);
+  choose(styleSelect, 'custom');
+  assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
+  get('ai-each-restyle').click(); await wait();
+  assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', '1.250K về tay']]);
+  assert.equal(get('ai-each-restyle').hidden, true);
+  dom.window.close();
+});
+
+test('dừng khi đang viết từng sản phẩm: các sản phẩm còn lại giữ trong danh sách và viết tiếp được', async () => {
+  const dealImage = 'https://slimages.macysassets.com/is/image/MCY/products/full.jpg';
+  const { dom, w, calls, get } = setup([{ products: [product('1'), product('2')] }, { images: [dealImage] }]);
+  get('url').value = 'https://www.macys.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  w.aiSuggestFromUrls = async () => 'Bài';
+  get('ai-each').click(); get('ai-each-stop').click();
+  for (let i = 0; i < 6; i++) await tick();
+  const rows = get('ai-each-list').children;
+  assert.deepEqual([rows[0].dataset.state, rows[1].dataset.state], ['done', 'stopped']);
+  assert.equal(calls.length, 2, 'không lấy deal cho sản phẩm sau khi dừng');
+  assert.equal(rows[1].querySelector('.category-ai-each-retry').textContent, 'Viết bài này');
+  assert.match(get('ai-each-status').textContent, /Đã dừng · viết xong 1\/2/);
   dom.window.close();
 });
 

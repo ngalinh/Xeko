@@ -4940,7 +4940,17 @@
               <div class="deal-quick-line"><span>Loại khách</span><div class="deal-quick-seg" data-deal-id="quick-group" role="group" aria-label="Loại khách tính tỷ giá"><button type="button" class="deal-quick-opt" data-quick-group="retail" aria-pressed="false">Khách lẻ</button><button type="button" class="deal-quick-opt" data-quick-group="ctv" aria-pressed="false">Khách CTV</button></div></div>
               <div class="deal-quick-line" data-deal-id="quick-rate-line" hidden><span>Tỷ giá</span><div class="deal-quick-rate-value" aria-live="polite"><b data-deal-id="quick-rate-value"></b><small data-deal-id="quick-rate-source"></small></div></div>
             </div>
+            <div class="deal-quick-card deal-quick-voice"><button type="button" class="deal-quick-row" data-deal-id="quick-voice" data-category-voice-row></button></div>
             <button type="button" class="deal-quick-go" data-deal-id="quick-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-deal-id="quick-go-label">Đăng nhanh</span></button>
+          </div>
+          <div data-deal-id="voice-pop" hidden>
+            <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Bài cho link danh mục</b></div>
+            <p class="deal-voice-note" id="deal-category-voice-note">AI viết theo yêu cầu này khi link là danh mục, ở mọi kiểu nội dung. Link một sản phẩm không bị ảnh hưởng.</p>
+            <div class="deal-voice-bar"><label for="deal-category-voice">Yêu cầu viết</label><button type="button" class="deal-voice-link" data-deal-id="category-voice-sample">Chèn mẫu gợi ý</button></div>
+            <textarea class="deal-voice-input" id="deal-category-voice" data-deal-id="category-voice" rows="9" maxlength="2000" aria-describedby="deal-category-voice-note" placeholder="Bố cục, độ dài, xưng hô, emoji, câu chốt, hashtag… Để trống thì viết theo Giọng văn AI chung."></textarea>
+            <div class="deal-voice-meta"><span data-deal-id="category-voice-status" role="status"></span><span data-deal-id="category-voice-count">0/2000</span></div>
+            <button type="button" class="deal-quick-go" data-deal-id="category-voice-save">Lưu yêu cầu</button>
+            <button type="button" class="deal-voice-clear" data-deal-id="category-voice-reset">Xoá yêu cầu, dùng giọng văn chung</button>
           </div>
           <div id="deal-account-pop" data-deal-id="account-pop" hidden>
             <div class="deal-quick-head"><button type="button" class="deal-quick-back" data-quick-back aria-label="Quay lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b>Đăng bằng tài khoản</b><button type="button" class="deal-quick-done" data-quick-back>Xong</button></div>
@@ -4989,6 +4999,15 @@
         <button type="button" role="tab" class="category-tab" id="category-tab-catalog" data-category-tab="catalog" aria-selected="true" aria-controls="category-catalog-panel">Sản phẩm <span class="category-tab-count" data-category="tab-count" hidden></span></button>
         <button type="button" role="tab" class="category-tab" id="category-tab-content" data-category-tab="content" aria-selected="false" aria-controls="category-content-panel" tabindex="-1">Nội dung <span class="category-tab-dot" data-category="tab-dot" hidden aria-label="Có nội dung mới"></span></button>
       </div>
+      <div class="category-each-settings" data-category="each-settings" role="group" aria-label="Cài đặt viết từng sản phẩm" hidden>
+        <div class="category-batch-bar" data-category="ai-each-bar" hidden>
+          <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
+          <button type="button" class="category-secondary" data-category="ai-each-stop" hidden>Dừng</button>
+          <button type="button" class="category-secondary" data-category="ai-each-restyle" hidden></button>
+          <button type="button" data-category="ai-each-save-all" hidden>Lưu tất cả bản nháp</button>
+          <progress data-category="ai-each-progress" aria-label="Tiến độ viết bài" value="0" max="1" hidden></progress>
+        </div>
+      </div>
       <section class="category-catalog" id="category-catalog-panel" role="tabpanel" aria-labelledby="category-tab-catalog">
         <div class="category-section-heading"><h3 id="category-catalog-title">Sản phẩm</h3>
         <div class="category-toolbar" data-category="toolbar" hidden>
@@ -5013,7 +5032,7 @@
       <div class="category-ai-result" data-category="ai-result" hidden>
         <p class="hint" data-category="ai-result-images-label"></p>
         <div class="category-content-images" data-category="ai-result-images" aria-label="Ảnh sản phẩm dùng tạo bài danh mục"></div>
-        <div class="ai-inline-head"><label class="ai-inline-label" for="category-ai-text">Nội dung cho danh mục</label><span class="ai-inline-status" data-category="editor-status" role="status" aria-live="polite"></span></div>
+        <div class="ai-inline-head"><label class="ai-inline-label" for="category-ai-text">Nội dung cho danh mục</label><button type="button" class="deal-voice-link" data-open-category-voice>Sửa yêu cầu viết</button><span class="ai-inline-status" data-category="editor-status" role="status" aria-live="polite"></span></div>
         <div class="ai-inline-box">
           <div class="ai-inline-bar" data-category="editor-panel" hidden>
             <span class="ai-inline-tag" aria-hidden="true"><svg class="ai-inline-icon" width="14" height="14" viewBox="0 0 14 13" aria-hidden="true"><path d="M5.5 0C5.5 3.04 7.96 5.5 11 5.5C7.96 5.5 5.5 7.96 5.5 11C5.5 7.96 3.04 5.5 0 5.5C3.04 5.5 5.5 3.04 5.5 0Z" fill="currentColor"/><path d="M11.5 0C11.5 1.38 12.62 2.5 14 2.5C12.62 2.5 11.5 3.62 11.5 5C11.5 3.62 10.38 2.5 9 2.5C10.38 2.5 11.5 1.38 11.5 0Z" fill="currentColor"/></svg>Phong cách AI</span>
@@ -5037,8 +5056,10 @@
           Chuyển sang trang đăng bài
         </button>
       </div>
-      <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
-      <div class="category-ai-each-list" data-category="ai-each-list"></div>
+      <div class="category-ai-each-layout">
+        <nav class="category-ai-each-nav" data-category="ai-each-nav" aria-label="Sản phẩm đã chọn" hidden></nav>
+        <div class="category-ai-each-list" data-category="ai-each-list"></div>
+      </div>
         </div>
       </section>
     </div>
@@ -8384,6 +8405,7 @@
       form.append('style', style || 'short');
       form.append('category', category || '');
       if (productName) form.append('productName', productName);
+      if (captionContext?.priceText) form.append('priceText', captionContext.priceText);
       if (captionContext?.type === 'category') {
         form.append('contentType', 'category');
         form.append('categoryName', captionContext.categoryName || '');
@@ -16649,6 +16671,8 @@
       if (dealCfg) dealCfg.style.display = user.isXekoAdmin ? '' : 'none';
       const dealSettingsTab = document.getElementById('dealSettingsTab');
       if (dealSettingsTab) dealSettingsTab.style.display = user.isXekoAdmin ? '' : 'none';
+      document.querySelectorAll('[data-open-category-voice]').forEach(el => { el.hidden = !user.isXekoAdmin; });
+      document.querySelectorAll('[data-category-voice-row]').forEach(el => { el.disabled = !user.isXekoAdmin; el.title = user.isXekoAdmin ? '' : 'Chỉ admin sửa được'; });
       if (!user.isXekoAdmin && dealSettingsTab?.hasAttribute('aria-current')) {
         document.querySelector('[data-deal-tab="product"]')?.click();
       }

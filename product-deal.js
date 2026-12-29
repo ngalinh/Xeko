@@ -403,6 +403,8 @@ function dealChannelSub(o) {
   return o.type === 'group' ? o.sub + ' nhóm' : (o.sub || '');
 }
 
+const DEAL_QUICK_CHEV = '<svg class="deal-quick-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const dealQuickRow = (icon, label, value, empty) => icon + `<span class="deal-quick-text"><small>${label}</small><b${empty ? ' class="is-empty"' : ''}>${dealEsc(value)}</b></span>` + DEAL_QUICK_CHEV;
 function renderDealDest() {
   const select = $('post-profile');
   const profileKey = select.value;
@@ -417,10 +419,8 @@ function renderDealDest() {
   chip.classList.toggle('is-empty', !names.length);
   chip.title = names.join(', ');
   chip.setAttribute('aria-label', 'Cài đặt Đăng nhanh. ' + (profileKey ? 'Đăng bằng ' + profileName + ', nơi đăng: ' + (names.join(', ') || 'chưa chọn') : 'Chưa chọn tài khoản'));
-  const chev = '<svg class="deal-quick-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-  const row = (icon, label, value, empty) => icon + `<span class="deal-quick-text"><small>${label}</small><b${empty ? ' class="is-empty"' : ''}>${dealEsc(value)}</b></span>` + chev;
-  $('quick-account').innerHTML = row(dealAvatar(profileKey, profileName || '?'), 'Tài khoản', profileName || 'Chọn tài khoản', !profileKey);
-  $('quick-places').innerHTML = row(`<span class="deal-quick-icon">${dealIcon('send') || '↗'}</span>`, 'Nơi đăng', names.length ? names.join(', ') : 'Chọn nơi đăng', !names.length);
+  $('quick-account').innerHTML = dealQuickRow(dealAvatar(profileKey, profileName || '?'), 'Tài khoản', profileName || 'Chọn tài khoản', !profileKey);
+  $('quick-places').innerHTML = dealQuickRow(`<span class="deal-quick-icon">${dealIcon('send') || '↗'}</span>`, 'Nơi đăng', names.length ? names.join(', ') : 'Chọn nơi đăng', !names.length);
   $('quick-places').disabled = !profileKey;
   $('quick-go-label').textContent = names.length ? 'Đăng nhanh lên ' + names.length + ' nơi' : 'Đăng nhanh';
   $('quick-go').disabled = !names.length;
@@ -556,7 +556,9 @@ function toggleDealChannel(key) {
   renderDealDest();
 }
 
-const DEAL_QUICK_VIEWS = ['quick-main', 'account-pop', 'add-pop'];
+const DEAL_QUICK_VIEWS = ['quick-main', 'account-pop', 'add-pop', 'voice-pop'].filter(id => $(id));
+// Hàng ở màn chính đã mở màn con đang hiện, để quay lại đúng chỗ.
+const dealQuickOrigin = () => (!$('add-pop').hidden ? 'quick-places' : $('voice-pop')?.hidden === false ? 'quick-voice' : 'quick-account');
 function showDealQuick(view) {
   $('quick-pop').hidden = !view;
   for (const id of DEAL_QUICK_VIEWS) $(id).hidden = id !== view;
@@ -587,7 +589,7 @@ for (const id of ['account-chip', 'quick-toggle']) {
 $('quick-account').addEventListener('click', openDealAccountPop);
 $('quick-places').addEventListener('click', openDealAddPop);
 $('quick-pop').querySelectorAll('[data-quick-back]').forEach(b => b.addEventListener('click', () =>
-  openDealQuickMain($('add-pop').hidden ? 'quick-account' : 'quick-places')));
+  openDealQuickMain(dealQuickOrigin())));
 $('quick-go').addEventListener('click', () => quickPostBtn?.click());
 
 // Kiểu giá của Đăng nhanh: '' (không kèm) | 'exact' | 'masked', nhớ theo trình
@@ -759,7 +761,7 @@ document.addEventListener('click', e => {
 $('dest').addEventListener('keydown', e => {
   if (e.key !== 'Escape' || $('quick-pop').hidden) return;
   // Đang ở màn con thì lùi về màn chính, đang ở màn chính thì đóng bảng.
-  if ($('quick-main').hidden) { openDealQuickMain($('add-pop').hidden ? 'quick-account' : 'quick-places'); return; }
+  if ($('quick-main').hidden) { openDealQuickMain(dealQuickOrigin()); return; }
   closeDealPops();
   ($('quick-toggle') || $('account-chip')).focus();
 });
@@ -1173,13 +1175,15 @@ function formatFinalPrice(raw) {
   return number % 1000 ? groupVndDigits(number) + 'đ' : groupVndDigits(number / 1000) + 'K';
 }
 function dealPriceText() {
-  if (_dealPriceMode === 'final') {
-    const price = formatFinalPrice($('final-price').value);
+  return priceTextFor(_dealPriceMode, vndAmount(), $('final-price')?.value);
+}
+function priceTextFor(mode, amount, finalRaw) {
+  if (mode === 'final') {
+    const price = formatFinalPrice(finalRaw);
     return price && price + ' về tay';
   }
-  const amount = vndAmount();
-  if (!_dealPriceMode || amount === null) return '';
-  return _dealPriceMode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
+  if (!mode || amount === null) return '';
+  return mode === 'masked' ? groupVndDigits(amount, true) : groupVndDigits(Math.round(amount / 1000)) + 'K + kg';
 }
 let _dealPriceShown = '';
 let _dealPriceInText = ''; // chuỗi giá đang nằm trong ô Nội dung, để đổi/bỏ đúng chỗ
@@ -1188,28 +1192,33 @@ const DEAL_PRICE_LABEL = '💰 Giá: ';
 // insert) thêm một dòng ngay trên cụm hashtag cuối bài; bỏ chọn thì xoá dòng đó.
 // Trả về false nếu không bỏ được giá vì AI đã viết nó liền trong câu.
 function applyDealPrice(content, next, insert) {
-  const prev = _dealPriceInText;
+  const result = placePrice(content, _dealPriceInText, next, insert);
+  if (!result) return false;
+  _dealPriceInText = result.inText;
+  return result.text;
+}
+// Bản không giữ trạng thái, dùng chung với các thẻ "Viết từng sản phẩm" của
+// danh mục (category-deal.js). prev/inText: chuỗi giá đang nằm trong bài.
+function placePrice(content, prev, next, insert) {
   const at = prev ? new RegExp('(?<![\\d.,])' + prev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\dx])', 'g') : null;
   if (at && content.search(at) >= 0) {
-    if (next) { _dealPriceInText = next; return content.replace(at, () => next); }
+    if (next) return { text: content.replace(at, () => next), inText: next };
     const lines = content.split('\n');
     const kept = lines.filter(line => line.trim() !== DEAL_PRICE_LABEL + prev);
     if (kept.length === lines.length) return false;
-    _dealPriceInText = '';
-    return kept.join('\n');
+    return { text: kept.join('\n'), inText: '' };
   }
-  _dealPriceInText = '';
-  if (!next || !content.trim()) return content;
-  if (content.includes(next)) { _dealPriceInText = next; return content; }
-  if (!insert) return content;
-  _dealPriceInText = next;
+  if (!next || !content.trim()) return { text: content, inText: '' };
+  if (content.includes(next)) return { text: content, inText: next };
+  if (!insert) return { text: content, inText: '' };
   const lines = content.trimEnd().split('\n');
   let i = lines.length;
   while (i > 0 && (!lines[i - 1].trim() || /^#\S/.test(lines[i - 1].trim()))) i--;
   if (i === 0) i = lines.length; // cả bài chỉ có hashtag
   lines.splice(i, 0, DEAL_PRICE_LABEL + next);
-  return lines.join('\n');
+  return { text: lines.join('\n'), inText: next };
 }
+window.dealPriceTools = { text: priceTextFor, place: placePrice };
 function syncDealPriceToContent(insert) {
   if (_dealAiGenerating) return; // AI viết xong sẽ tự đồng bộ theo giá mới nhất
   const box = $('draft-description');
@@ -1764,6 +1773,78 @@ if (voiceInput) {
     updateVoiceUi();
   }));
   updateVoiceUi();
+}
+
+// Yêu cầu viết riêng cho bài danh mục — guides['type:category'], server dùng cho
+// Đăng nhanh link danh mục và "Viết bài danh mục" ở mọi phong cách.
+const CATEGORY_VOICE_KEY = 'type:category';
+const CATEGORY_VOICE_SAMPLE = 'Mở đầu: 1 dòng giới thiệu danh mục và website, kèm 1 emoji.\nThân bài: 3-4 dòng ngắn, xưng "shop", gọi khách là "cả nhà", giọng vui vẻ.\nKết bài: "Inbox shop để được tư vấn và đặt hàng nhé!"\nHashtag bắt buộc: #HangMy #OrderMy #SaleMy';
+const categoryVoice = $('category-voice');
+if (categoryVoice) {
+  let saved = '', loaded = false, busy = false;
+  const icon = '<span class="deal-quick-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg></span>';
+  const render = (message = '', tone = '') => {
+    const text = categoryVoice.value.trim(), dirty = loaded && text !== saved;
+    $('category-voice-count').textContent = categoryVoice.value.length + '/2000';
+    categoryVoice.disabled = $('category-voice-sample').disabled = busy || !loaded;
+    $('category-voice-save').disabled = busy || !dirty;
+    $('category-voice-reset').hidden = !saved;
+    $('category-voice-reset').disabled = busy;
+    $('category-voice-status').textContent = message || (dirty ? 'Chưa lưu' : '');
+    $('category-voice-status').dataset.tone = message ? tone : dirty ? 'warn' : '';
+    $('quick-voice').innerHTML = dealQuickRow(icon, 'Bài cho link danh mục',
+      !loaded ? 'Chưa tải được yêu cầu' : dirty ? 'Có thay đổi chưa lưu' : saved ? 'Theo yêu cầu riêng' : 'Theo giọng văn chung');
+  };
+  const load = async () => {
+    try {
+      saved = String((await loadAiGuides())[CATEGORY_VOICE_KEY] || '').trim();
+      loaded = true;
+      categoryVoice.value = saved;
+      render();
+    } catch (err) { render('Lỗi: ' + err.message, 'error'); }
+  };
+  const save = async text => {
+    busy = true; render('Đang lưu…');
+    let message, tone = 'ok';
+    try {
+      // Đọc lại trước khi ghi để không đè mất giọng văn khác vừa lưu.
+      const guides = { ...(await loadAiGuides()), [CATEGORY_VOICE_KEY]: text };
+      const res = await fetch(BASE_URL + '/api/ai/guide', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+        body: JSON.stringify({ guides }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Không lưu được');
+      saved = text; categoryVoice.value = text;
+      message = text ? 'Đã lưu ✓' : 'Đã xoá ✓';
+    } catch (err) { message = 'Lỗi: ' + err.message; tone = 'error'; }
+    busy = false; render(message, tone);
+    // Lưu xong thì quay lại màn chính để đăng tiếp; lỗi thì ở lại để thử lại.
+    if (tone === 'ok' && !$('voice-pop').hidden) openDealQuickMain('quick-voice');
+  };
+  const open = async () => {
+    showDealQuick('voice-pop');
+    if (!loaded) await load();
+    if (!$('voice-pop').hidden) categoryVoice.focus();
+  };
+  load();
+  categoryVoice.addEventListener('input', () => render());
+  $('category-voice-save').addEventListener('click', () => save(categoryVoice.value.trim()));
+  $('category-voice-reset').addEventListener('click', () => {
+    if (saved && !confirm('Xoá yêu cầu viết cho link danh mục?')) return;
+    save('');
+  });
+  $('category-voice-sample').addEventListener('click', () => {
+    if (categoryVoice.value.trim() && !confirm('Thay nội dung đang có bằng mẫu gợi ý?')) return;
+    categoryVoice.value = CATEGORY_VOICE_SAMPLE;
+    categoryVoice.focus(); render();
+  });
+  $('quick-voice').addEventListener('click', open);
+  root.querySelectorAll('[data-open-category-voice]').forEach(button => button.addEventListener('click', e => {
+    e.stopPropagation(); // nút nằm ngoài bảng: đừng để cú bấm này đóng luôn bảng vừa mở
+    open();
+  }));
+  render();
 }
 
 btn.addEventListener('click', () => { if (!_quickPostStarting) fetchDeal(); });

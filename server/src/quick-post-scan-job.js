@@ -36,6 +36,8 @@ function validProduct(p) {
   } catch { return false; }
 }
 
+const { CATEGORY_GUIDE_KEY } = require('./ai/gemini');
+
 function createQuickPostScanRunner(deps) {
   const { store, getFetch, getLocalUrl, localApiKey, tempDir, fs, path, settingsStore, suggestContent, localUrlToPath, persistImages, getExchangeRate } = deps;
 
@@ -162,7 +164,9 @@ function createQuickPostScanRunner(deps) {
     if (!process.env.GEMINI_API_KEY) throw new Error('Tính năng AI chưa được cấu hình (thiếu GEMINI_API_KEY)');
     const guideCategory = category ? category.categoryName : '';
     const guides = JSON.parse(settingsStore.get('ai_content_guides', 'null')) || {};
-    const guide = guides[`${style}|${guideCategory}`]
+    // Yêu cầu riêng cho link danh mục (nếu đã lưu) dùng cho mọi phong cách.
+    const categoryGuide = category ? String(guides[CATEGORY_GUIDE_KEY] || '').trim() : '';
+    const guide = categoryGuide || guides[`${style}|${guideCategory}`]
       || guides[`${style}|`]
       // "Tùy chỉnh" viết theo Giọng văn AI đã lưu, không mượn guide của "Ngắn gọn".
       || (style !== 'custom' && (guides[`short|${guideCategory}`] || guides[`short|`]))
@@ -174,7 +178,7 @@ function createQuickPostScanRunner(deps) {
     const examplesStore = JSON.parse(settingsStore.get('ai_guide_examples_v2', '{}'));
     const examples = examplesStore[guideCategory]?.length ? examplesStore[guideCategory] : (examplesStore[''] || []);
     const examplePaths = examples.map(e => localUrlToPath(e.imageUrl)).filter(p => p && fs.existsSync(p));
-    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website, prices: category.prices || [] }
+    const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website, prices: category.prices || [], ...(categoryGuide ? { ownGuide: true } : {}) }
       : (priceText ? { type: 'product', priceText } : null);
     const suggestions = await suggestContent(imagePaths.slice(0, 5), guide, examplePaths, style, guideCategory, category ? '' : title, captionContext);
     const message = typeof suggestions?.[0] === 'string' ? suggestions[0].trim() : '';
