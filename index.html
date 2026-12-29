@@ -3831,6 +3831,38 @@
       #pageDangBai .channel-item { padding-top: 9px; padding-bottom: 9px; }
       #postComposer .btn-attach, #postComposer .btn-extras, #postComposer .btn-send { height: 40px; }
     }
+
+    /* Máy tính: cột chat giãn theo màn hình, chữ và nút to hơn */
+    @media (min-width: 1025px) {
+      #pageDangBai { --post-col: clamp(860px, 86%, 1360px); }
+      /* Thanh cuộn rộng cố định 10px và trừ vào lề phải để tin nhắn thẳng mép khung soạn */
+      #pageDangBai .chat-area { gap: 12px; scrollbar-width: auto; scrollbar-gutter: stable; padding-right: calc(max(16px, (100% - var(--post-col)) / 2) - 10px); }
+      #pageDangBai .chat-area::-webkit-scrollbar { width: 10px; }
+      #pageDangBai .chat-area::-webkit-scrollbar-track { background: transparent; }
+      #pageDangBai .chat-area::-webkit-scrollbar-thumb { background: #b4c4db; border: 2px solid transparent; border-radius: 999px; background-clip: padding-box; }
+      #pageDangBai .photo-grid { max-width: 400px; }
+      #pageDangBai .channel-panel { width: 600px; max-width: 100%; }
+      #pageDangBai .msg-row { max-width: min(76%, 760px); gap: 10px; }
+      #pageDangBai .msg-avatar { width: 36px; height: 36px; }
+      #pageDangBai .msg { font-size: 15.5px; padding: 12px 16px; }
+      #pageDangBai .msg-time { font-size: 12px; }
+      #pageDangBai .msg-btn { padding: 10px 19px; font-size: 15px; }
+      #pageDangBai .dest-chip { font-size: 14px; padding: 4px 12px; }
+      #pageDangBai .sent-note, #pageDangBai .chan-note, #pageDangBai .ai-hint, #pageDangBai .composer-dest-label, #pageDangBai .composer-dest-edit { font-size: 14px; }
+      #pageDangBai .chat-link-btn { font-size: 14.5px; }
+      #pageDangBai .channel-item { padding: 9px 16px 9px 11px; font-size: 14.5px; }
+      #pageDangBai .composer-dest { padding: 11px 18px; }
+      #postComposer .link-bar { padding: 0 18px; }
+      #postComposer .link-bar input[type="text"] { padding: 13px 0 !important; font-size: 15px; }
+      #postComposer .input-area { padding: 6px 14px 14px; gap: 8px; }
+      #postComposer #msgInput { min-height: 76px; font-size: 16px; }
+      #postComposer .image-preview { padding: 14px 18px 4px; }
+      #postComposer .preview-item img { width: 76px; height: 76px; }
+      #postComposer .btn-attach { height: 42px; padding: 0 17px 0 13px; font-size: 14.5px; }
+      #postComposer .btn-extras { width: 42px; height: 42px; }
+      #postComposer .ai-badge-btn { height: 38px; padding: 0 15px; font-size: 14px; }
+      #postComposer .btn-send { height: 44px; padding: 0 22px; font-size: 15.5px; }
+    }
 </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
