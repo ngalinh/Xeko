@@ -450,8 +450,13 @@
   // hiện một phần, rộng toàn trang. Bấm viết bài thì tự chuyển sang Nội dung.
   const viewTabs = [...root.querySelectorAll('[data-category-tab]')];
   // Cài đặt viết bài chỉ thuộc tab "Nội dung"; tab "Sản phẩm" chỉ để chọn ảnh.
+  // Thanh cài đặt chỉ dành cho "Viết từng sản phẩm". Đang xem riêng bài danh mục thì
+  // ẩn (khung soạn đã có Phong cách AI của nó); có cả hai thì đặt ngay trên phần từng sản phẩm.
   function updateEachSettings() {
-    $('each-settings').hidden = !products.length || $('workbench')?.dataset.view !== 'content';
+    const bar = $('each-settings'), hasCategoryPost = !$('ai-result').hidden;
+    bar.hidden = !products.length || $('workbench')?.dataset.view !== 'content' || hasCategoryPost && !eachEntries.length;
+    const next = hasCategoryPost && eachEntries.length ? $('ai-each-list').parentElement : root.querySelector('#category-catalog-panel');
+    if (next && bar.nextElementSibling !== next) next.before(bar);
   }
   function showView(view) {
     if (!$('workbench')) return;

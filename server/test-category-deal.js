@@ -685,6 +685,24 @@ test('downloads only selected thumbnails, falls back to server proxy, reports CD
 });
 
 
+test('thanh cài đặt từng sản phẩm không trùng với Phong cách AI của bài danh mục', async () => {
+  const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
+  const wait = async () => { for (let i = 0; i < 8; i++) await tick(); };
+  get('url').value = 'https://www.macys.com/shop/sale';
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
+  w.aiSuggestFromUrls = async () => 'Bài mẫu';
+  const settings = get('each-settings');
+  get('ai-content').click();
+  assert.equal(settings.hidden, true, 'ẩn ngay khi bắt đầu viết bài danh mục');
+  await wait();
+  assert.equal(settings.hidden, true);
+  assert.equal(get('editor-panel').hidden, false);
+  get('ai-each').click(); await wait();
+  assert.equal(settings.hidden, false);
+  assert.equal(settings.nextElementSibling, get('ai-each-list').parentElement, 'nằm ngay trên phần từng sản phẩm');
+  dom.window.close();
+});
+
 test('inline editor handles pending requests, errors, retry and selection changes', async () => {
   const { dom, w, get } = setup([{ products: [product('1')] }]);
   get('url').value = 'https://www.macys.com/shop/sale';

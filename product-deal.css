@@ -1191,6 +1191,7 @@
 /* Viết từng sản phẩm: danh sách bên trái, bài đang chọn (ảnh + khung soạn) bên phải.
    Chia cột theo bề rộng khung vì sidebar có thể mở/đóng. */
 .deal-workspace .category-each-settings { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:12px 20px; border:1px solid var(--deal-line); border-bottom:0; background:var(--deal-bg); }
+.deal-workspace .category-panel-scroll > .category-each-settings { margin:20px 0 12px; padding:12px 0 0; border-width:1px 0 0; }
 .deal-workspace .category-each-fields { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
 .deal-workspace .category-each-label { font-size:12px; font-weight:500; color:var(--deal-muted); white-space:nowrap; }
 .deal-workspace .category-each-fields > .category-each-field, .deal-workspace .category-each-rate > summary { display:flex; align-items:center; gap:6px; height:36px; margin:0; padding:0 12px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); cursor:pointer; }
