@@ -1046,9 +1046,10 @@ $('ai-suggest').addEventListener('click', () => {
   const panel = $('ai-panel');
   panel.hidden = !panel.hidden;
   if (panel.hidden) return;
-  // Ô trống thì viết luôn; ô đã có chữ thì để người dùng tự chọn phong cách.
-  if (!$('draft-description').value.trim()) runDealAiGenerate();
-  else if (!_dealAiGenerating) setDealAiStatus('Chọn phong cách để AI viết lại');
+  // Luôn để người dùng tự chọn phong cách & giá trong bài trước, rồi bấm 1
+  // phong cách để AI viết -- trước đây ô trống thì viết luôn khi mở panel,
+  // nên chọn giá sau lại phải chỉnh/chèn thêm vào bài đã viết.
+  if (!_dealAiGenerating) setDealAiStatus('Chọn phong cách & giá trong bài rồi bấm phong cách để AI viết');
 });
 
 dealAiChips().forEach(chip => {

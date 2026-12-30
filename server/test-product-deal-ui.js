@@ -367,8 +367,11 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   assert.equal(get('price-vnd').textContent, '4.335.000 VNĐ');
 
   // Chưa chọn chế độ giá nào: AI suggest không có priceText.
+  // ai-suggest giờ chỉ mở panel chọn phong cách/giá, không tự viết luôn nữa
+  // (đổi theo yêu cầu: chọn giá trước, AI viết sau) -- bấm ai-retry để viết.
   root.querySelectorAll('.draft-image')[0].checked = true;
   get('ai-suggest').click();
+  get('ai-retry').click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(suggestBody.has('priceText'), false);
 
