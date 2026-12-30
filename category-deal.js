@@ -420,13 +420,17 @@
   // nhầm bên category chỉ ra danh sách rỗng, dễ nhận biết hơn chiều ngược lại).
   const autoGoBtn = root.querySelector('[data-auto-go]');
   const autoStatus = root.querySelector('[data-auto-status]');
-  // Trạng thái "đang kiểm tra" hiện thành thanh chạy mảnh ở mép dưới ô link,
-  // thay cho dòng chữ riêng bên dưới thanh link.
+  // Trạng thái "đang kiểm tra" hiện thành dòng vòng tròn xoay dưới ô link,
+  // cùng chỗ với "Đang lấy deal" (setUrlProgress ở product-deal.js).
   const autoChecking = root.querySelector('[data-auto-checking]');
   function setAutoChecking(on) {
     autoGoBtn.disabled = on;
     autoGoBtn.setAttribute('aria-busy', String(on));
-    if (autoChecking) autoChecking.hidden = !on;
+    if (autoChecking) {
+      autoChecking.hidden = !on;
+      autoChecking.querySelector('[data-auto-label]').textContent = on ? 'Đang kiểm tra link' : '';
+      autoChecking.querySelector('[data-auto-detail]').textContent = '';
+    }
     if (autoStatus) autoStatus.textContent = on ? 'Đang kiểm tra link…' : '';
   }
   autoGoBtn?.addEventListener('click', async () => {

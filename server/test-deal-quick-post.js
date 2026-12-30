@@ -75,6 +75,7 @@ async function fixture(options = {}) {
       if (options.postError) throw new Error(options.postError);
       return reply({ jobId: 'post-job' });
     }
+    if (url.endsWith('/api/job/post-job')) return reply(options.postResult || { status: 'pending' });
     throw new Error('Unexpected ' + url);
   };
   w.eval(read('product-deal.js'));
@@ -149,7 +150,27 @@ test('once the watched job reports success, the browser claims it and posts the 
   assert.equal(posts[0].body.get('profileDisplayName'), 'Chosen');
   assert.equal(posts[0].body.get('website'), job.url);
   assert.equal(posts[0].body.getAll('images').length, 1);
-  assert.match(get('quick-jobs').textContent, /✓Đã gửi lên Profile/);
+  assert.match(get('quick-jobs').textContent, /Đang đăng lên Profile/, 'server mới nhận yêu cầu thì chưa báo xong');
+  dom.window.close();
+});
+
+for (const [name, result, row, toastText, finished] of [
+  ['đăng xong', { success: true }, /^✓Đã đăng xong lên Profile/, '✓ Đã đăng xong lên Profile', true],
+  ['đăng lỗi', { success: false, error: 'Facebook chặn' }, /Không đăng được.*Facebook chặn/, 'Không đăng được', false],
+]) test('Đăng nhanh báo kết quả thật sau khi server ' + name, async () => {
+  const { dom, w, calls, get } = await fixture({ postResult: { status: 'done', result } });
+  const toasts = [];
+  w.showXekoToast = (...args) => toasts.push(args);
+  get('quick-post').click();
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  assert.match(get('quick-jobs').textContent, row);
+  assert.equal(toasts.length, 1);
+  assert.ok(toasts[0][0].startsWith(toastText));
+  const finishes = calls.filter(c => c.url.endsWith('/finish')).map(c => JSON.parse(c.body));
+  assert.equal(finishes.at(-1).ok, finished);
+  get('quick-post').click();
+  await tick();
+  assert.equal(/Đã đăng xong/.test(get('quick-jobs').textContent), false, 'lượt mới thì dọn dòng đã xong');
   dom.window.close();
 });
 

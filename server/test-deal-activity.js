@@ -128,3 +128,29 @@ test('lấy deal xong thì ghi tỷ giá + giá VNĐ đang hiện, đổi loại
   ].map(([u, b]) => [saved[0][0].replace(/\/api.*/, '') + u, b]));
   dom.window.close();
 });
+
+test('đang lấy deal: hiện dòng vòng tròn dưới ô link kèm tên sản phẩm, xong thì ẩn', async () => {
+  const dom = new JSDOM(read('index.html'), { url: 'https://example.com/', runScripts: 'outside-only' });
+  const w = dom.window;
+  const get = id => w.document.querySelector('[data-deal-app] [data-deal-id="' + id + '"]');
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  w.fetch = async url => {
+    if (url.includes('/api/deal-job/')) await pending;
+    return { ok: true, json: async () => url.includes('/api/deal-job/') ? { status: 'done', ok: true, result: { price: '$10', images: [], debug: {} } }
+      : url.endsWith('/api/get-deal') ? { jobId: 'j' } : [] };
+  };
+  w.eval(read('product-deal.js'));
+  await new Promise(r => setTimeout(r, 20));
+  const row = w.document.querySelector('.deal-under [data-auto-checking]');
+  assert.equal(row.hidden, true);
+  get('url').value = 'https://www.macys.com/shop/product/versace-3-piece-set?ID=1';
+  get('go').click();
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(row.hidden, false);
+  assert.match(row.textContent, /Đang lấy deal.*versace 3 piece set/);
+  finish();
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(row.hidden, true);
+  dom.window.close();
+});
