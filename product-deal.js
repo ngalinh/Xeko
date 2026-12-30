@@ -1339,9 +1339,42 @@ fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands
   const select = $('brand');
   if (!Array.isArray(brands) || !brands.length) return;
   setDealQuickBrands(brands, defaultBrand);
-  select.innerHTML = brands.map(b => `<option value="${b.brand}">${b.name}</option>`).join('');
+  const optionsHtml = brands.map(b => `<option value="${b.brand}">${b.name}</option>`).join('');
+  select.innerHTML = optionsHtml;
+  if ($('rate-menu-brand')) $('rate-menu-brand').innerHTML = optionsHtml;
+  syncRateMenu();
   if (_rateUrl) autofillExchangeRate(_rateUrl, true);
 }).catch(() => {});
+// Popover "Tỷ giá" ở thanh Giá trong bài (tab Nội dung) -- cho đổi Loại khách/Brand
+// mà không phải quay lại tab Sản phẩm. Chỉ là giao diện phụ, state thật vẫn nằm ở
+// customer-group/brand gốc, hai bên đồng bộ hai chiều qua syncRateMenu().
+function syncRateMenu() {
+  const menu = $('rate-menu');
+  if (!menu) return;
+  const group = $('customer-group').value;
+  $('rate-menu-group').querySelectorAll('[data-group]').forEach(b => {
+    const on = b.dataset.group === group;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  $('rate-menu-brand').value = $('brand').value;
+  const rate = dealRate();
+  const brandName = $('brand').selectedOptions[0]?.textContent || '';
+  $('rate-menu-label').textContent = rate ? rate.toLocaleString('vi-VN') + ' · ' + brandName : 'Chưa có';
+}
+$('rate-menu-group')?.querySelectorAll('[data-group]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.classList.contains('active')) return;
+    $('customer-group').value = b.dataset.group;
+    $('customer-group').dispatchEvent(new Event('change'));
+  });
+});
+$('rate-menu-brand')?.addEventListener('change', () => {
+  $('brand').value = $('rate-menu-brand').value;
+  $('brand').dispatchEvent(new Event('change'));
+});
+document.addEventListener('click', event => { const menu = $('rate-menu'); if (menu && !menu.contains(event.target)) menu.open = false; });
+$('rate-menu')?.addEventListener('keydown', event => { if (event.key === 'Escape') $('rate-menu').open = false; });
 async function autofillExchangeRate(url, force = false) {
   _rateUrl = url;
   const request = ++_rateRequest;
@@ -1376,9 +1409,10 @@ async function autofillExchangeRate(url, force = false) {
     input.value = _autoRate = `1 USD = ${Number(data.rate).toLocaleString('en-US')} VND`;
   }
   computeVndPrice();
+  syncRateMenu();
 }
-$('customer-group').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); });
-$('brand').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); });
+$('customer-group').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); syncRateMenu(); });
+$('brand').addEventListener('change', () => { if (_rateUrl) autofillExchangeRate(_rateUrl, true); syncRateMenu(); });
 
 // Lịch sử lấy deal — tên sản phẩm/link/website đã lấy gần đây, để biết ai đã lấy gì.
 const activityMode = !!root.querySelector('[data-activity-filter]');
