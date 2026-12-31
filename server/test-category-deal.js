@@ -10,6 +10,9 @@ const image = 'https://slimages.macysassets.com/is/image/MCY/products/1.jpg';
 const product = id => ({ id, url: 'https://www.macys.com/shop/product/dress?ID=' + id, thumbnail: image, title: 'Dress ' + id, price: '$20' });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
+// "Viết từng sản phẩm" chỉ mở khung soạn; bấm nút trong bài đang mở thì AI mới viết.
+const writeOpen = get => [...get('ai-each-list').children].find(row => !row.hidden).querySelector('.category-ai-each-rewrite').click();
+
 test('category URL accepts any https site (not Macy\u2019s-only) and rejects http/credentials/port/private hosts', () => {
   assert.equal(validateCategoryUrl('https://www.macys.com/shop/sale?id=80422'), 'https://www.macys.com/shop/sale?id=80422');
   // Not restricted to Macy's anymore — other retailers and product-shaped URLs
@@ -390,7 +393,7 @@ test('"Tạo nội dung cho từng sản phẩm" tự Lấy deal tuần tự, g�
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   const aiCalls = [];
   w.aiSuggestFromUrls = async (images, style, cat, productName) => { aiCalls.push({ images, style, cat, productName }); return 'Nội dung AI cho ' + productName; };
-  get('ai-each').click();
+  get('ai-each').click(); writeOpen(get);
   await tick(); await tick(); await tick();
   assert.equal(calls[1].url, '/b/member/api/get-deal');
   assert.equal(calls[1].body.url, product('1').url);
@@ -402,7 +405,8 @@ test('"Tạo nội dung cho từng sản phẩm" tự Lấy deal tuần tự, g�
   assert.equal(items.length, 2);
   assert.equal(items[0].querySelector('textarea').value, 'Nội dung AI cho Dress 1');
   assert.match(items[1].querySelector('.category-ai-each-loading').textContent, /Access Denied/);
-  assert.equal(items[1].querySelector('textarea').hidden, true);
+  assert.equal(items[1].querySelector('textarea').value, '');
+  assert.equal(items[1].querySelector('.category-ai-each-actions .is-primary').disabled, true);
   assert.match(get('ai-each-status').textContent, /Đã xử lý xong 2/);
   assert.equal(get('ai-each').disabled, false);
   assert.equal(get('ai-each').getAttribute('aria-label'), 'Viết từng sản phẩm');
@@ -492,7 +496,7 @@ test('"Lưu bản nháp" trên từng dòng sản phẩm gửi đúng ảnh deal
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   w.aiSuggestFromUrls = async () => 'Nội dung AI';
-  get('ai-each').click(); await tick(); await tick(); await tick();
+  get('ai-each').click(); writeOpen(get); await tick(); await tick(); await tick();
   let saved = null;
   w.fetch = async (url, opts) => {
     if (url === dealImage) return { blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
@@ -523,7 +527,7 @@ test('viết từng sản phẩm: lấy tên thật khi danh sách chỉ ghi "S�
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   const names = [];
   w.aiSuggestFromUrls = async (images, style, cat, name) => { names.push(name); return 'Bài ' + name; };
-  get('ai-each').click();
+  get('ai-each').click(); writeOpen(get);
   const rows = get('ai-each-list').children;
   assert.equal(rows.length, 2, 'hiện sẵn mọi sản phẩm đã chọn');
   assert.equal(rows[1].dataset.state, 'waiting');
@@ -532,7 +536,8 @@ test('viết từng sản phẩm: lấy tên thật khi danh sách chỉ ghi "S�
   assert.equal(names[0], 'Cable-Knit Sweater');
   assert.equal(rows[1].dataset.state, 'error');
   assert.match(get('ai-each-status').textContent, /1 lỗi/);
-  rows[1].querySelector('.category-ai-each-retry').click();
+  assert.equal(rows[1].querySelector('.category-ai-each-rewrite').textContent, 'Thử lại');
+  rows[1].querySelector('.category-ai-each-rewrite').click();
   for (let i = 0; i < 6; i++) await tick();
   assert.equal(rows[1].dataset.state, 'done');
   assert.equal(rows[1].querySelector('textarea').value, 'Bài Dress 2');
@@ -547,7 +552,7 @@ test('viết từng sản phẩm: lấy tên thật khi danh sách chỉ ghi "S�
   get('ai-each-save-all').click();
   for (let i = 0; i < 10; i++) await tick();
   assert.equal(saves, 2);
-  rows[0].querySelector('.is-primary').click();
+  rows[0].querySelector('.category-ai-each-actions .is-primary').click();
   for (let i = 0; i < 4; i++) await tick();
   assert.equal(saves, 2, 'nội dung chưa đổi thì dùng lại bản nháp đã lưu');
   assert.deepEqual(opened, [[1, true]]);
@@ -564,84 +569,88 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
   const settings = get('each-settings');
-  assert.equal(settings.hidden, true, 'tab Sản phẩm không hiện cài đặt viết bài');
-  dom.window.document.querySelector('[data-category-tab="content"]').click();
-  assert.equal(settings.hidden, false);
-  dom.window.document.querySelector('[data-category-tab="catalog"]').click();
-  assert.equal(settings.hidden, true);
   const pick = (scope, value) => scope.querySelector('[data-value="' + value + '"]');
-  const [styleSelect, priceSelect] = settings.querySelectorAll('select');
   const choose = (select, value) => { select.value = value; select.dispatchEvent(new w.Event('change')); };
-  choose(styleSelect, 'detailed'); choose(priceSelect, 'kg');
+  const text = row => row.querySelector('textarea').value;
+  const styleOf = row => row.querySelectorAll('select')[0], priceOf = row => row.querySelectorAll('select')[1];
+  const button = row => row.querySelector('.category-ai-each-rewrite'), share = row => row.querySelector('.category-each-share input');
   const ai = [];
   w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); assert.equal(!!ctx.noPrice, !ctx.priceText); return 'Bài ' + name + '\n#A'; };
+
+  // Mở khung soạn trước, giống bài danh mục: chọn xong bấm nút thì AI mới viết.
   get('ai-each').click(); await wait();
-  assert.equal(settings.hidden, false, 'bấm viết thì chuyển sang tab Nội dung kèm cài đặt');
+  const [one, two] = get('ai-each-list').children, tabs = get('ai-each-nav').children;
+  assert.equal(ai.length, 0, 'chưa bấm Viết bài thì chưa gọi AI');
+  assert.equal(settings.hidden, true, 'chưa viết thì chưa có thanh tiến độ');
+  assert.match(tabs[0].textContent, /Chưa viết/);
+  assert.match(one.querySelector('.category-each-share').textContent, /Áp dụng cho 2 bài/);
+  choose(styleOf(one), 'detailed'); choose(priceOf(one), 'kg'); await wait();
+  assert.equal(ai.length, 0);
+  assert.deepEqual([styleOf(two).value, priceOf(two).value], ['detailed', 'kg'], 'chọn ở một bài thì bài kia theo');
+  assert.equal(button(one).textContent, 'Viết 2 bài');
+  button(one).click(); await wait();
+  assert.equal(settings.hidden, false);
   assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
-  const [one, two] = get('ai-each-list').children;
-  const text = row => row.querySelector('textarea').value;
+  assert.equal(button(one).textContent, 'Viết bài');
   // Danh sách bên trái chọn bài, bên phải chỉ hiện 1 bài.
-  const tabs = get('ai-each-nav').children;
   assert.equal(tabs.length, 2);
   assert.deepEqual([one.hidden, two.hidden], [false, true]);
   one.querySelector('.category-ai-each-next').click();
   assert.deepEqual([one.hidden, two.hidden], [true, false]);
   assert.equal(tabs[1].getAttribute('aria-current'), 'true');
   assert.equal(two.querySelector('.category-ai-each-next').hidden, true);
+  assert.ok(two.querySelector('.category-each-rate'), 'ô Tỷ giá đi theo bài đang mở');
   tabs[0].click();
-  assert.equal(one.hidden, false);
   assert.match(tabs[0].textContent, /\$20 · 520K \+ kg/);
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
   assert.equal(text(two), 'Bài Dress 2\n#A');
-  // Mỗi lúc chỉ một chỗ chọn: trong bài ẩn đi cho tới khi bấm chỉnh riêng.
-  const fieldsOf = row => row.querySelector('.category-each-fields'), toggle = row => row.querySelector('.category-each-custom');
-  assert.equal(fieldsOf(one).hidden, true);
-  assert.match(settings.textContent, /Áp dụng cho 2 bài/);
-  toggle(two).click();
-  assert.equal(fieldsOf(two).hidden, false);
-  assert.match(settings.textContent, /Áp dụng cho 1 bài/);
-  const styleOf = row => row.querySelectorAll('select')[0], priceOf = row => row.querySelectorAll('select')[1];
-  assert.equal(priceOf(two).querySelector('[value="kg"]').disabled, true);
 
-  // Đổi giá không gọi lại AI.
+  // Đổi giá không gọi lại AI. Giá về tay chỉ dành cho bài đang mở nên tự bỏ tích dùng chung.
   choose(priceOf(two), 'final');
+  assert.equal(share(two).checked, false);
+  assert.equal(priceOf(one).value, 'kg');
+  assert.equal(priceOf(two).querySelector('[value="kg"]').disabled, true);
   const final = two.querySelector('.deal-final-price'); final.value = '1250'; final.dispatchEvent(new w.Event('input'));
   assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
-  rate = 30000; pick(settings, 'retail').click(); await wait();
+  rate = 30000; pick(one, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
-  assert.equal(settings.querySelector('.category-each-rate').hidden, false);
-  choose(priceSelect, '');
-  assert.equal(settings.querySelector('.category-each-rate').hidden, true);
+  assert.equal(one.querySelector('.category-each-rate').hidden, false);
+  choose(priceOf(one), '');
+  assert.equal(one.querySelector('.category-each-rate').hidden, true);
   assert.match(text(two), /1\.250K về tay/, 'bài chỉnh riêng không theo cài đặt chung');
   assert.equal(text(one), 'Bài Dress 1\n#A');
   assert.equal(ai.length, 2);
 
-  // Đổi phong cách không tự gọi AI: bài chỉnh riêng dùng nút trong bài, đổi chung dùng nút ở trên.
+  // Đổi phong cách không tự gọi AI; bài chỉnh riêng chỉ viết lại chính nó.
   choose(styleOf(two), 'short'); await wait();
   assert.equal(ai.length, 2);
-  const rewrite = two.querySelector('.category-ai-each-rewrite');
-  assert.equal(rewrite.textContent, 'Viết lại kiểu Ngắn gọn');
-  rewrite.click(); await wait();
-  assert.deepEqual(ai[2], ['Dress 2', 'short', '1.250K về tay']);
-  assert.equal(rewrite.textContent, 'Viết lại');
-  choose(styleSelect, 'custom');
-  assert.match(get('ai-each-restyle').textContent, /Viết lại 1 bài/);
-  toggle(two).click();
+  assert.equal(styleOf(one).value, 'detailed');
+  button(two).click(); await wait();
+  assert.deepEqual(ai.slice(2), [['Dress 2', 'short', '1.250K về tay']]);
+  share(two).click();
   assert.equal(text(two), 'Bài Dress 2\n#A', 'quay về cài đặt chung thì theo giá chung');
-  assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
-  get('ai-each-restyle').click(); await wait();
+  choose(styleOf(one), 'custom');
+  assert.equal(button(one).textContent, 'Viết 2 bài');
+  button(one).click(); await wait();
   assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', undefined]]);
-  assert.equal(get('ai-each-restyle').hidden, true);
 
-  // Chỉ 1 sản phẩm: bỏ thanh trên, chọn ngay trong bài, kèm bảng tỷ giá.
+  // Bấm lại "Viết từng sản phẩm" không làm mất bài đã viết; còn 1 sản phẩm thì bỏ ô dùng chung.
+  w.confirm = () => true;
   get('grid').querySelector('.category-check input').click();
   get('ai-each').click(); await wait();
-  const only = get('ai-each-list').children[0];
+  assert.equal(ai.length, 5);
   assert.equal(get('ai-each-list').children.length, 1);
-  assert.equal(settings.querySelector('.category-each-fields').hidden, true);
-  assert.equal(fieldsOf(only).hidden, false);
-  assert.equal(toggle(only).hidden, true);
-  assert.ok(only.querySelector('.category-each-rate'));
+  const only = get('ai-each-list').children[0];
+  assert.equal(text(only), 'Bài Dress 2\n#A');
+  assert.equal(only.querySelector('.category-each-share').hidden, true);
+  assert.equal(settings.hidden, true);
+
+  // Tự nhập nội dung cũng tính là có bài; xoá hết thì về Chưa viết.
+  const box = only.querySelector('textarea');
+  box.value = ''; box.dispatchEvent(new w.Event('input'));
+  assert.equal(only.dataset.state, 'ready');
+  box.value = 'Tự viết'; box.dispatchEvent(new w.Event('input'));
+  assert.equal(only.dataset.state, 'done');
   dom.window.close();
 });
 
@@ -651,12 +660,12 @@ test('dừng khi đang viết từng sản phẩm: các sản phẩm còn lại 
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   w.aiSuggestFromUrls = async () => 'Bài';
-  get('ai-each').click(); get('ai-each-stop').click();
+  get('ai-each').click(); writeOpen(get); get('ai-each-stop').click();
   for (let i = 0; i < 6; i++) await tick();
   const rows = get('ai-each-list').children;
   assert.deepEqual([rows[0].dataset.state, rows[1].dataset.state], ['done', 'stopped']);
   assert.equal(calls.length, 2, 'không lấy deal cho sản phẩm sau khi dừng');
-  assert.equal(rows[1].querySelector('.category-ai-each-retry').textContent, 'Viết bài này');
+  assert.equal(rows[1].querySelector('.category-ai-each-rewrite').textContent, 'Viết bài');
   assert.match(get('ai-each-status').textContent, /Đã dừng · viết xong 1\/2/);
   dom.window.close();
 });
@@ -731,21 +740,19 @@ test('bài danh mục và bài từng sản phẩm chung một danh sách, mỗi
   await wait();
   assert.equal(settings.hidden, true);
   assert.equal(get('editor-panel').hidden, false);
-  get('ai-each').click(); await wait();
+  get('ai-each').click(); writeOpen(get); await wait();
   assert.equal(settings.hidden, false);
   // Viết từng sản phẩm xong vẫn còn bài danh mục, nằm đầu danh sách và đang ẩn.
-  const nav = get('ai-each-nav'), tabs = nav.querySelectorAll('button'), fields = settings.querySelector('.category-each-fields');
+  const nav = get('ai-each-nav'), tabs = nav.querySelectorAll('button');
   assert.equal(nav.hidden, false);
   assert.equal(tabs.length, 3);
   assert.match(tabs[0].textContent, /Bài danh mục.*2 sản phẩm.*Đã viết/);
   assert.equal(get('ai-result').hidden, true);
   assert.equal(tabs[1].getAttribute('aria-current'), 'true');
-  assert.equal(fields.hidden, false);
   tabs[0].click();
   assert.equal(get('ai-result').hidden, false);
   assert.equal(get('ai-result-text').value, 'Bài mẫu');
   assert.equal(get('ai-each-list').hidden, true);
-  assert.equal(fields.hidden, true, 'xem bài danh mục thì chỉ còn một hàng chọn phong cách');
   assert.equal(nav.querySelectorAll('[aria-current]').length, 1);
   tabs[2].click();
   assert.equal(get('ai-result').hidden, true);
@@ -775,7 +782,6 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   const menu = bar.querySelector('.category-each-rate'), rate = menu.querySelector('.category-each-pop input');
   assert.equal(menu.hidden, true, 'giá USD không cần tỷ giá');
   rate.value = '25.000'; rate.dispatchEvent(new w.Event('input'));
-  assert.equal(get('each-settings').querySelector('.category-each-pop input').value, '25.000', 'hai chỗ dùng chung tỷ giá');
   pick('kg'); await wait();
   assert.equal(sent.length, 1, 'đổi giá không tự gọi AI');
   assert.equal(menu.hidden, false, 'giá VNĐ thì hiện tỷ giá');
@@ -812,7 +818,7 @@ test('quét link danh mục khác thì bỏ bài của link trước, chưa lưu
   w.aiSuggestFromUrls = async () => 'Bài túi';
   await scan('https://www.macys.com/shop/handbags');
   get('ai-content').click(); get('editor-retry').click(); await wait();
-  get('ai-each').click(); await wait();
+  get('ai-each').click(); writeOpen(get); await wait();
   assert.equal(calls.length, 3);
   await scan('https://usa.tommy.com/en/sale');
   assert.match(asked[0], /3 bài chưa lưu/);
