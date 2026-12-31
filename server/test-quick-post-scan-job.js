@@ -298,7 +298,7 @@ test('đăng kèm giá: tính VNĐ, đưa cho AI, tự bổ sung khi AI bỏ só
     return { job: store.jobs.get('job-1'), context: contexts[0], rateArgs };
   };
   let r = await scan({});
-  assert.equal(r.context, null);
+  assert.deepEqual(r.context, { type: 'product', noPrice: true });
   assert.equal(r.job.results.message, 'Caption');
 
   r = await scan({ priceMode: 'exact', caption: 'Chỉ 4.303.000đ thôi' });

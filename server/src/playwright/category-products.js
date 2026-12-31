@@ -79,16 +79,22 @@ function extractCategoryProducts() {
       return u.href;
     } catch { return ''; }
   };
+  // Đoạn mô tả của Macy's dính liền tên + giá. Hàng thường ghi "Current price $X",
+  // hàng Clearance ghi "Now $X" ("…BagClearanceNow $150.00; 40% off;…Previous price $250.00").
   function splitTitlePriceBlob(raw) {
     const text = String(raw || '');
-    const idx = text.search(/current price/i);
-    return idx === -1 ? { title: text, blob: '' } : { title: text.slice(0, idx), blob: text.slice(idx) };
+    const idx = text.search(/[Cc]urrent [Pp]rice|Now\s*\$\d|[Pp]revious [Pp]rice/);
+    if (idx === -1) return { title: text, blob: '' };
+    // Nhãn khuyến mãi dính ngay sau tên, không có khoảng trắng ("SetDeal", "BagClearance").
+    const title = text.slice(0, idx).trim().replace(/([^\sA-Z])(?:Clearance|Deal|Sale|Special)$/, '$1');
+    return { title, blob: text.slice(idx) };
   }
   function parsePriceBlob(blob) {
-    const sale = blob.match(/current price\D*(\$[\d,.]+)/i)?.[1];
+    const money = '(\\$\\d[\\d,.]*(?:\\s*[-–—]\\s*\\$\\d[\\d,.]*)?)';
+    const sale = blob.match(new RegExp('(?:current price\\D*?|now\\s*)' + money, 'i'))?.[1];
     if (!sale) return '';
     const off = blob.match(/(\d+)%\s*off/i)?.[1];
-    const prev = blob.match(/previous price\D*(\$[\d,.]+)/i)?.[1];
+    const prev = blob.match(new RegExp('previous price\\D*?' + money, 'i'))?.[1];
     let out = sale;
     if (off) out += ' (-' + off + '%)';
     if (prev && prev !== sale) out += ' · Giá gốc ' + prev;

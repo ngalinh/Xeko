@@ -1163,6 +1163,7 @@ async function runDealAiGenerate() {
     const productName = $('draft-title').value.trim();
     if (productName) form.append('productName', productName);
     if (priceText) form.append('priceText', priceText);
+    else form.append('noPrice', '1');
     const res = await fetch(BASE_URL + '/api/ai/suggest', { method: 'POST', credentials: 'include', body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');

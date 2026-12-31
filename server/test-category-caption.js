@@ -40,6 +40,8 @@ test('category prompt stays category-focused across styles; product prompt remai
     assert.match(prompt, /không phải lỗi/);
     await suggestContent([], '', [], 'short', '', 'Skechers Glide-Step', { type: 'product', priceText: '' });
     assert.doesNotMatch(prompt, /Quy tắc giá/);
+    await suggestContent([], '', [], 'short', '', 'Skechers Glide-Step', { type: 'product', noPrice: true });
+    assert.match(prompt, /KHÔNG kèm giá/);
   } finally {
     global.fetch = originalFetch;
     if (originalKey === undefined) delete process.env.GEMINI_API_KEY;

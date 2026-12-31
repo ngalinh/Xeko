@@ -8373,6 +8373,7 @@
       form.append('category', category || '');
       if (productName) form.append('productName', productName);
       if (captionContext?.priceText) form.append('priceText', captionContext.priceText);
+      if (captionContext?.noPrice) form.append('noPrice', '1');
       if (captionContext?.type === 'category') {
         form.append('contentType', 'category');
         form.append('categoryName', captionContext.categoryName || '');

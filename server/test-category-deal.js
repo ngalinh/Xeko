@@ -122,7 +122,7 @@ test('splits mashed title/price text from Macy\u2019s product-description blob',
   const dom = new JSDOM(`<ul><li data-product-id=\"1\"><a href=\"/shop/product/dress?ID=1\"><img src=\"${image}\"></a><div class=\"product-description\">${title}</div></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
   assert.equal(data.products.length, 1);
-  assert.equal(data.products[0].title, "Created For Macy's 5-Piece Eye Candy Makeup Icons SetDeal");
+  assert.equal(data.products[0].title, "Created For Macy's 5-Piece Eye Candy Makeup Icons Set");
   assert.equal(data.products[0].price, '$15.00 (-50%) \u00b7 Gi\u00e1 g\u1ed1c $30.00');
   dom.window.close();
 });
@@ -212,6 +212,20 @@ test('extractCategoryProducts: blob accessible "Current price/Previous price" th
   assert.equal(data.products.length, 1);
   assert.equal(data.products[0].price, '$169.15 (-15%) \u00b7 Gi\u00e1 g\u1ed1c $199.00');
   dom.window.close();
+});
+
+test('extractCategoryProducts: hàng Clearance của Macy\u2019s ghi "Now $X" thì lấy giá sale, không lấy giá gốc, tên không dính chữ giá', () => {
+  const read = (text, price) => {
+    const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/bag?ID=1"><img src="${image}"></a><div class="product-description">${text}</div><span class="price">${price}</span></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+    const [{ title, price: out }] = dom.window.eval('(' + extractCategoryProducts.toString() + ')()').products;
+    dom.window.close();
+    return [title, out];
+  };
+  assert.deepEqual(read('COACH Waverly Small Leather Shoulder BagClearanceNow $150.00; 40% off;Now $150.00 (40% off)Previous price $250.00;$250.00', '$250.00'),
+    ['COACH Waverly Small Leather Shoulder Bag', '$150.00 (-40%) \u00b7 Giá gốc $250.00']);
+  assert.deepEqual(read('BootsClearanceNow $30.00 - $45.00; 50% off;Previous price $60.00 - $90.00;', '$60.00'),
+    ['Boots', '$30.00 - $45.00 (-50%) \u00b7 Giá gốc $60.00 - $90.00']);
+  assert.deepEqual(read('Snow Boots On Sale', '$60.00'), ['Snow Boots On Sale', '$60.00']);
 });
 
 test('extractCategoryProducts: .badge-price-section (Macy\u2019s bản Vue mới, aria-hidden) thắng phần tử .price chung chung chứa giá gốc', () => {
@@ -560,7 +574,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   const choose = (select, value) => { select.value = value; select.dispatchEvent(new w.Event('change')); };
   choose(styleSelect, 'detailed'); choose(priceSelect, 'kg');
   const ai = [];
-  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); return 'Bài ' + name + '\n#A'; };
+  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); assert.equal(!!ctx.noPrice, !ctx.priceText); return 'Bài ' + name + '\n#A'; };
   get('ai-each').click(); await wait();
   assert.equal(settings.hidden, false, 'bấm viết thì chuyển sang tab Nội dung kèm cài đặt');
   assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
@@ -579,6 +593,13 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.match(tabs[0].textContent, /\$20 · 520K \+ kg/);
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
   assert.equal(text(two), 'Bài Dress 2\n#A');
+  // Mỗi lúc chỉ một chỗ chọn: trong bài ẩn đi cho tới khi bấm chỉnh riêng.
+  const fieldsOf = row => row.querySelector('.category-each-fields'), toggle = row => row.querySelector('.category-each-custom');
+  assert.equal(fieldsOf(one).hidden, true);
+  assert.match(settings.textContent, /Áp dụng cho 2 bài/);
+  toggle(two).click();
+  assert.equal(fieldsOf(two).hidden, false);
+  assert.match(settings.textContent, /Áp dụng cho 1 bài/);
   const styleOf = row => row.querySelectorAll('select')[0], priceOf = row => row.querySelectorAll('select')[1];
   assert.equal(priceOf(two).querySelector('[value="kg"]').disabled, true);
 
@@ -588,18 +609,37 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
   rate = 30000; pick(settings, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
-  choose(priceOf(one), '');
+  choose(priceSelect, '');
+  assert.match(text(two), /1\.250K về tay/, 'bài chỉnh riêng không theo cài đặt chung');
   assert.equal(text(one), 'Bài Dress 1\n#A');
   assert.equal(ai.length, 2);
 
-  // Đổi phong cách 1 thẻ thì chỉ viết lại thẻ đó; đổi chung thì hiện nút viết lại.
-  choose(styleOf(one), 'short'); await wait();
-  assert.deepEqual(ai[2], ['Dress 1', 'short', undefined]);
+  // Đổi phong cách không tự gọi AI: bài chỉnh riêng dùng nút trong bài, đổi chung dùng nút ở trên.
+  choose(styleOf(two), 'short'); await wait();
+  assert.equal(ai.length, 2);
+  const rewrite = two.querySelector('.category-ai-each-rewrite');
+  assert.equal(rewrite.textContent, 'Viết lại kiểu Ngắn gọn');
+  rewrite.click(); await wait();
+  assert.deepEqual(ai[2], ['Dress 2', 'short', '1.250K về tay']);
+  assert.equal(rewrite.textContent, 'Viết lại');
   choose(styleSelect, 'custom');
+  assert.match(get('ai-each-restyle').textContent, /Viết lại 1 bài/);
+  toggle(two).click();
+  assert.equal(text(two), 'Bài Dress 2\n#A', 'quay về cài đặt chung thì theo giá chung');
   assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
   get('ai-each-restyle').click(); await wait();
-  assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', '1.250K về tay']]);
+  assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', undefined]]);
   assert.equal(get('ai-each-restyle').hidden, true);
+
+  // Chỉ 1 sản phẩm: bỏ thanh trên, chọn ngay trong bài, kèm bảng tỷ giá.
+  get('grid').querySelector('.category-check input').click();
+  get('ai-each').click(); await wait();
+  const only = get('ai-each-list').children[0];
+  assert.equal(get('ai-each-list').children.length, 1);
+  assert.equal(settings.querySelector('.category-each-fields').hidden, true);
+  assert.equal(fieldsOf(only).hidden, false);
+  assert.equal(toggle(only).hidden, true);
+  assert.ok(only.querySelector('.category-each-rate'));
   dom.window.close();
 });
 

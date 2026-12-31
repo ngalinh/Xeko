@@ -185,7 +185,7 @@ function createQuickPostScanRunner(deps) {
     const examples = examplesStore[guideCategory]?.length ? examplesStore[guideCategory] : (examplesStore[''] || []);
     const examplePaths = examples.map(e => localUrlToPath(e.imageUrl)).filter(p => p && fs.existsSync(p));
     const captionContext = category ? { type: 'category', categoryName: category.categoryName, website: category.website, prices: category.prices || [], ...(categoryGuide ? { ownGuide: true } : {}) }
-      : (priceText ? { type: 'product', priceText } : null);
+      : { type: 'product', ...(priceText ? { priceText } : { noPrice: true }) };
     const suggestions = await suggestContent(imagePaths.slice(0, 5), guide, examplePaths, style, guideCategory, category ? '' : title, captionContext);
     const message = typeof suggestions?.[0] === 'string' ? suggestions[0].trim() : '';
     if (!message) throw new Error('AI trả caption trống.');
