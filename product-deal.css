@@ -1335,11 +1335,13 @@
 .deal-workspace .deal-price-line .price:nth-child(n) { display:block; height:auto; margin:0; padding:0; background:none; border-radius:0; font-size:16px; font-weight:600; line-height:1.35; font-variant-numeric:tabular-nums; color:var(--deal-text); white-space:nowrap; }
 .deal-workspace .deal-price-line .price-section .price.is-empty:nth-child(n), .deal-workspace .deal-price-line:has(.no-price) > .price:nth-child(n) { display:none; }
 .deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { margin-left:auto; font-size:26px; font-weight:800; letter-spacing:-.01em; color:var(--xk-primary, #2563EB); transition:opacity .15s; }
+.deal-workspace .deal-price-line .price-section:not(.no-price) .price[data-deal-id=price]:nth-child(n) { color:#dc2626; }
 .deal-workspace .deal-price-line .deal-original-price:nth-child(n) { font-size:14px; font-weight:500; color:var(--deal-muted); text-decoration:line-through; }
 .deal-workspace .deal-price-line .price[data-deal-id=discount]:nth-child(n) { padding:1px 7px; border-radius:6px; background:#fee2e2; color:#dc2626; font-size:12px; font-weight:700; line-height:1.5; }
 .deal-workspace .deal-price-line .price[data-deal-id=discount]::before { content:"-"; }
 .deal-workspace .deal-price-line .price.is-pending { opacity:.45; transition-delay:.15s; }
 [data-theme=dark] .deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { color:#60a5fa; }
+[data-theme=dark] .deal-workspace .deal-price-line .price-section:not(.no-price) .price[data-deal-id=price]:nth-child(n) { color:#f87171; }
 [data-theme=dark] .deal-workspace .deal-price-line .price[data-deal-id=discount]:nth-child(n) { background:rgba(248,113,113,.16); color:#f87171; }
 @container deal-one (min-width:860px) {
   .deal-workspace .deal-one:has(> [data-deal-id=draft-panel]:not([hidden])) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); margin:-24px; }
