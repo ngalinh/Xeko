@@ -325,14 +325,14 @@ test('index.html: 3 nút gợi ý giọng văn (Ngắn gọn/Chi tiết/Tùy ch�
   w.eval(read('product-deal.js'));
   const root = w.document.querySelector('[data-deal-app]');
   const get = id => root.querySelector('[data-deal-id="' + id + '"]');
-  const presetButton = name => root.querySelector('[data-voice-preset="' + name + '"]');
-  assert.deepEqual([...root.querySelectorAll('[data-voice-preset]')].map(b => b.textContent), ['Ngắn gọn', 'Chi tiết', 'Tùy chỉnh']);
+  const presetSelect = get('ai-voice-preset'), pickPreset = name => { presetSelect.value = name; presetSelect.dispatchEvent(new w.Event('change')); };
+  assert.deepEqual([...presetSelect.options].filter(o => o.value).map(o => o.textContent), ['Ngắn gọn', 'Chi tiết', 'Tùy chỉnh']);
   get('ai-voice').value = 'nội dung cũ';
-  presetButton('minimal').click();
+  pickPreset('minimal');
   assert.match(get('ai-voice').value, /Thật ngắn gọn/);
-  presetButton('detailed').click();
+  pickPreset('detailed');
   assert.match(get('ai-voice').value, /2-3 lợi ích chính/);
-  presetButton('custom').click();
+  pickPreset('custom');
   assert.equal(get('ai-voice').value, '');
   await new Promise(resolve => setTimeout(resolve, 20));
   w.close();
@@ -346,7 +346,7 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   const priceSelect = root.querySelector('[data-deal-id="price-mode"]');
   const pick = value => { priceSelect.value = value; priceSelect.dispatchEvent(new w.Event('change')); };
   const disabled = () => ['final', 'kg', 'masked'].map(m => priceSelect.querySelector('[value="' + m + '"]').disabled);
-  assert.equal(get('rate-menu').hidden, false, 'Brand, Loại khách luôn hiện');
+  assert.equal(get('rate-menu').hidden, false, 'ô Tỷ giá, loại khách, brand luôn hiện');
   let suggestBody = null;
   w.fetch = async (url, opts) => {
     if (url.includes('/api/deal-job/')) {
@@ -364,12 +364,7 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   assert.deepEqual(disabled(), [false, false, false]);
   root.querySelectorAll('.draft-image')[0].checked = true;
   // Chưa có tỷ giá vẫn chọn được giá VNĐ: nhập ở ô Tỷ giá, chưa nhập thì không viết.
-  // Bấm nút trên hàng nút liền cũng như chọn trong <select>.
-  const seg = priceSelect.nextElementSibling, on = () => seg.querySelector('.is-on').dataset.value;
-  assert.equal(priceSelect.hidden, true);
-  assert.equal(on(), '');
-  seg.querySelector('[data-value=kg]').click();
-  assert.deepEqual([priceSelect.value, on()], ['kg', 'kg']);
+  pick('kg');
   assert.equal(get('price-preview').textContent, 'Chưa có tỷ giá');
   get('ai-retry').disabled = false; get('ai-retry').click();
   assert.equal(suggestBody, null);
@@ -378,9 +373,8 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   get('rate-menu-rate').dispatchEvent(new w.Event('input'));
   // 170 * 25500 = 4,335,000 — nhập ở ô nào cũng dùng chung một tỷ giá.
   assert.equal(get('price-preview').textContent, '4.335K + kg');
-  assert.equal(get('rate-menu-group').querySelector('.is-on').dataset.group, 'ctv');
+  assert.match(get('rate-menu-label').textContent, /^Tỷ giá 25\.500 · CTV/);
   pick('');
-  assert.equal(on(), '', 'đổi bằng code thì hàng nút theo');
   assert.equal(get('price-vnd').textContent, '4.335.000 VNĐ');
 
   // Chưa chọn chế độ giá nào: AI suggest không có priceText.

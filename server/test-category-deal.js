@@ -615,7 +615,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   rate = 30000; pick(one, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
   choose(priceOf(one), '');
-  assert.ok(one.querySelector('.category-each-rate'), 'Brand và Loại khách luôn hiện, kể cả khi không kèm giá');
+  assert.equal(one.querySelector('.category-each-rate').hidden, false, 'ô Tỷ giá, loại khách, brand luôn hiện');
   assert.match(text(two), /1\.250K về tay/, 'bài chỉnh riêng không theo cài đặt chung');
   assert.equal(text(one), 'Bài Dress 1\n#A');
   assert.equal(ai.length, 2);
@@ -778,8 +778,8 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   const pick = value => { price.value = value; price.dispatchEvent(new w.Event('change')); };
   assert.equal(bar.hidden, false);
   assert.equal(sent[0].length, 2, 'mặc định vẫn gửi giá USD cho AI');
-  const menu = bar.querySelector('.category-each-rate'), rate = menu.querySelector('.is-rate input');
-  assert.equal(menu.hidden, false, 'Brand và Loại khách luôn hiện');
+  const menu = bar.querySelector('.category-each-rate'), rate = menu.querySelector('.category-each-pop input');
+  assert.equal(menu.hidden, false, 'ô Tỷ giá, loại khách, brand luôn hiện');
   rate.value = '25.000'; rate.dispatchEvent(new w.Event('input'));
   pick('kg'); await wait();
   assert.equal(sent.length, 1, 'đổi giá không tự gọi AI');
@@ -850,7 +850,7 @@ test('bài danh mục: chọn phong cách và giá trước, bấm Viết bài t
   assert.match(get('ai-result-images-label').textContent, /2\/2/);
   assert.equal(get('editor-retry').textContent.trim(), 'Viết bài');
   assert.equal(get('ai-result-post').disabled, true, 'chưa có bài thì chưa đăng được');
-  assert.deepEqual([...get('editor-fields').children].filter(e => !e.hidden).map(e => e.querySelector('.category-each-label').textContent), ['Phong cách AI', 'Giá trong bài', 'Brand']);
+  assert.deepEqual([...get('editor-fields').children].filter(e => !e.hidden).map(e => e.querySelector('.category-each-label').textContent), ['Phong cách AI', 'Giá trong bài', 'Loại khách']);
   setStyle('custom'); await tick();
   assert.equal(styles.length, 0, 'đổi phong cách không tự viết');
   get('editor-retry').click(); await tick();
