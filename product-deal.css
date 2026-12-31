@@ -1407,3 +1407,26 @@
     [data-theme=dark] :is(.category-each-field, .ai-bar-field) select option:checked { background:rgba(96,165,250,.16); color:#93c5fd; }
   }
 }
+
+/* Lấy deal một sản phẩm từ danh mục: thẻ báo đang lấy, nút quay lại danh sách. */
+.deal-workspace .category-catalog .category-product .category-go[aria-busy=true] svg { display:none; }
+.deal-workspace .category-catalog .category-product .category-go[aria-busy=true]::before { content:''; flex:none; width:12px; height:12px; box-sizing:border-box; border:2px solid #bfdbfe; border-top-color:#2563eb; border-radius:50%; animation:dealJobSpin .8s linear infinite; }
+.deal-workspace .category-product.is-fetching .category-media img { opacity:.55; }
+.deal-workspace .deal-back-list { display:inline-flex; align-items:center; gap:6px; height:36px; min-height:0; margin:0 0 10px; padding:0 14px 0 9px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); color:var(--deal-text); font-size:13.5px; font-weight:600; box-shadow:none; }
+.deal-workspace .deal-back-list[hidden] { display:none; }
+.deal-workspace .deal-back-list:disabled { opacity:.5; cursor:not-allowed; }
+.deal-workspace .deal-back-list:hover:not(:disabled) { background:var(--deal-soft); color:var(--xk-primary, #2563EB); }
+/* Khung xám giữ chỗ khi đang lấy deal; không có gì để hiện thì ẩn luôn thẻ trắng. */
+.deal-workspace #deal-product-panel > .card:has(> .deal-skeleton[hidden]):has(.deal-product-info[hidden]) { display:none; }
+.deal-workspace .deal-skeleton { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:48px; }
+.deal-workspace .deal-skeleton[hidden] { display:none; }
+.deal-workspace .deal-skeleton i { display:block; border-radius:8px; background:var(--deal-line); opacity:.6; animation:dealSkeleton 1.4s ease-in-out infinite; }
+.deal-workspace .deal-sk-title { width:75%; height:24px; }
+.deal-workspace .deal-sk-price { width:35%; height:18px; margin:12px 0 26px; }
+.deal-workspace .deal-sk-images { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.deal-workspace .deal-sk-images i { aspect-ratio:4 / 5; border-radius:12px; }
+.deal-workspace .deal-sk-bar { width:70%; height:36px; margin-bottom:14px; }
+.deal-workspace .deal-sk-text { height:320px; border-radius:12px; }
+@keyframes dealSkeleton { 50% { opacity:.3; } }
+@media (max-width:900px) { .deal-workspace .deal-skeleton { grid-template-columns:minmax(0,1fr); gap:20px; } .deal-workspace .deal-sk-text { height:160px; } }
+@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-skeleton i { animation:none; } }

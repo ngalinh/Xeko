@@ -893,6 +893,37 @@ test('bài danh mục: chọn phong cách và giá trước, bấm Viết bài t
   dom.window.close();
 });
 
+test('Lấy deal từ danh sách: ở lại danh sách tới khi có kết quả, lỗi thì báo tại chỗ, xong thì có nút quay lại', async () => {
+  const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
+  const panel = id => w.document.getElementById(id), root = panel('deal-category-panel').closest('[data-deal-app]');
+  const listUrl = 'https://www.macys.com/shop/sale';
+  w.document.querySelector('[data-deal-tab="category"]').click();
+  get('url').value = listUrl;
+  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  let result, finish;
+  w.fetch = async url => {
+    if (url.includes('/api/deal-job/')) { await new Promise(resolve => { finish = resolve; }); return { ok: true, json: async () => result }; }
+    return { ok: true, json: async () => url.endsWith('/api/get-deal') ? { jobId: 'j' } : [] };
+  };
+  const go = () => get('grid').querySelectorAll('.category-go')[1];
+  result = { status: 'done', ok: false, error: 'Access Denied' };
+  go().click(); await tick();
+  assert.equal(panel('deal-category-panel').hidden, false, 'không chuyển sang trang trắng');
+  assert.deepEqual([go().getAttribute('aria-busy'), go().textContent], ['true', 'Đang lấy']);
+  finish(); await tick(); await tick();
+  assert.equal(panel('deal-category-panel').hidden, false);
+  assert.match(get('error').textContent, /Dress 2.*Access Denied/);
+  assert.deepEqual([go().textContent, get('url').value], ['Lấy deal', listUrl]);
+  result = { status: 'done', ok: true, result: { price: '$20', images: [], debug: {} } };
+  go().click(); await tick(); finish(); await tick(); await tick();
+  assert.deepEqual([panel('deal-category-panel').hidden, panel('deal-product-panel').hidden, get('back-list').hidden], [true, false, false]);
+  assert.match(get('back-list').textContent, /Danh sách 2 sản phẩm/);
+  get('back-list').click();
+  assert.deepEqual([panel('deal-category-panel').hidden, get('url').value, root.dataset.dealLastResult], [false, listUrl, 'category']);
+  assert.equal(get('grid').children.length, 2);
+  dom.window.close();
+});
+
 test('nút Dừng nằm cạnh dòng "Đang kiểm tra link"; bấm Dừng thì dừng hẳn, không chuyển sang lấy một sản phẩm', async () => {
   const { dom, w, get } = setup([]);
   const urls = [];
