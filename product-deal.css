@@ -1177,6 +1177,7 @@
 .deal-workspace .category-each-fields { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
 .deal-workspace .category-each-fields[hidden] { display:none !important; }
 .deal-workspace .category-each-share { display:inline-flex; align-items:center; gap:6px; height:36px; margin:0; font-size:13px; font-weight:500; color:var(--deal-text); white-space:nowrap; cursor:pointer; }
+.deal-workspace .category-ai-each-editor .category-write-bar { gap:8px 5px; }
 .deal-workspace .category-each-share[hidden] { display:none; }
 .deal-workspace .category-each-share input { width:16px; height:16px; margin:0; accent-color:var(--xk-primary, #2563EB); }
 .deal-workspace .category-each-label { font-size:12px; font-weight:500; color:var(--deal-muted); white-space:nowrap; }
