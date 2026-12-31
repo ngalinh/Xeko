@@ -2607,7 +2607,7 @@ app.post('/api/ai/suggest', upload.array('images', 5), async (req, res) => {
       website: String(req.body.website || '').trim().slice(0, 200),
       prices: prices.map(p => String(p || '').trim().slice(0, 100)).filter(Boolean).slice(0, 5),
       ...(categoryGuide ? { ownGuide: true } : {}),
-    } : (priceText ? { type: 'product', priceText } : null);
+    } : (priceText ? { type: 'product', priceText } : req.body.noPrice === '1' ? { type: 'product', noPrice: true } : null);
     const suggestions = await suggestContent(imagePaths, guide, examplePaths, style, category, productName, captionContext);
     res.json({ suggestions });
   } catch (err) {

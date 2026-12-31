@@ -99,6 +99,11 @@ ${priceRule}
 - Không tự bịa thêm mức giá, phần trăm giảm giá hay khuyến mãi nào khác ngoài giá này.` });
   }
 
+  if (captionContext?.noPrice) {
+    parts.push({ text: `Quy tắc giá, ưu tiên hơn mọi phong cách ở trên:
+- Người dùng chọn KHÔNG kèm giá: không nhắc số tiền, giá gốc, phần trăm giảm hay mức ưu đãi nào, kể cả khi thấy trong tên sản phẩm hoặc trên ảnh.` });
+  }
+
   const body = {
     contents: [{ parts }],
     generationConfig: { temperature: 0.8, maxOutputTokens: 2048 },

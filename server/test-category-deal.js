@@ -122,7 +122,7 @@ test('splits mashed title/price text from Macy\u2019s product-description blob',
   const dom = new JSDOM(`<ul><li data-product-id=\"1\"><a href=\"/shop/product/dress?ID=1\"><img src=\"${image}\"></a><div class=\"product-description\">${title}</div></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
   const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
   assert.equal(data.products.length, 1);
-  assert.equal(data.products[0].title, "Created For Macy's 5-Piece Eye Candy Makeup Icons SetDeal");
+  assert.equal(data.products[0].title, "Created For Macy's 5-Piece Eye Candy Makeup Icons Set");
   assert.equal(data.products[0].price, '$15.00 (-50%) \u00b7 Gi\u00e1 g\u1ed1c $30.00');
   dom.window.close();
 });
@@ -212,6 +212,20 @@ test('extractCategoryProducts: blob accessible "Current price/Previous price" th
   assert.equal(data.products.length, 1);
   assert.equal(data.products[0].price, '$169.15 (-15%) \u00b7 Gi\u00e1 g\u1ed1c $199.00');
   dom.window.close();
+});
+
+test('extractCategoryProducts: hàng Clearance của Macy\u2019s ghi "Now $X" thì lấy giá sale, không lấy giá gốc, tên không dính chữ giá', () => {
+  const read = (text, price) => {
+    const dom = new JSDOM(`<ul><li data-product-id="1"><a href="/shop/product/bag?ID=1"><img src="${image}"></a><div class="product-description">${text}</div><span class="price">${price}</span></li></ul>`, { url: 'https://www.macys.com/shop/sale', runScripts: 'outside-only' });
+    const [{ title, price: out }] = dom.window.eval('(' + extractCategoryProducts.toString() + ')()').products;
+    dom.window.close();
+    return [title, out];
+  };
+  assert.deepEqual(read('COACH Waverly Small Leather Shoulder BagClearanceNow $150.00; 40% off;Now $150.00 (40% off)Previous price $250.00;$250.00', '$250.00'),
+    ['COACH Waverly Small Leather Shoulder Bag', '$150.00 (-40%) \u00b7 Giá gốc $250.00']);
+  assert.deepEqual(read('BootsClearanceNow $30.00 - $45.00; 50% off;Previous price $60.00 - $90.00;', '$60.00'),
+    ['Boots', '$30.00 - $45.00 (-50%) \u00b7 Giá gốc $60.00 - $90.00']);
+  assert.deepEqual(read('Snow Boots On Sale', '$60.00'), ['Snow Boots On Sale', '$60.00']);
 });
 
 test('extractCategoryProducts: .badge-price-section (Macy\u2019s bản Vue mới, aria-hidden) thắng phần tử .price chung chung chứa giá gốc', () => {
@@ -339,7 +353,7 @@ test('category selects, appends without duplicates, preserves tab state and open
   dom.window.close();
 });
 
-test('"Tạo nội dung cho danh mục" generates inline with selected thumbnails/titles and copies result', async () => {
+test('"Tạo nội dung cho danh mục" generates inline with selected thumbnails/titles', async () => {
   const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
   const category = w.document.querySelector('[data-deal-tab="category"]'); category.click();
   get('url').value = 'https://www.macys.com/shop/womens/shoes';
@@ -348,7 +362,7 @@ test('"Tạo nội dung cho danh mục" generates inline with selected thumbnail
   let args;
   w.openAiSheet = () => assert.fail('Must not open popup');
   w.aiSuggestFromUrls = async (...values) => { args = values; return 'Nội dung mẫu'; };
-  get('ai-content').click(); await tick();
+  get('ai-content').click(); get('editor-retry').click(); await tick();
   assert.equal(args[0].length, 2);
   assert.equal(args[0][0], product('1').thumbnail);
   assert.match(args[3], /Dress 1/);
@@ -360,13 +374,7 @@ test('"Tạo nội dung cho danh mục" generates inline with selected thumbnail
   get('editor-retry').click(); await tick();
   assert.equal(args[4].categoryName, 'Womens Shoes');
   assert.equal(get('editor-panel').hidden, false);
-  get('editor-apply').click();
   assert.equal(get('ai-result-text').value, 'Nội dung mẫu');
-  get('ai-result-text').value = 'Nội dung mẫu';
-  let copied = '';
-  w.navigator.clipboard = { writeText: async text => { copied = text; } };
-  get('ai-result-copy').click(); await tick();
-  assert.equal(copied, 'Nội dung mẫu');
   dom.window.close();
 });
 
@@ -411,9 +419,7 @@ test('"Lưu bản nháp" cho danh mục gửi đúng ảnh/tiêu đề đã dùn
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   w.aiSuggestFromUrls = async () => 'Nội dung sale mẫu';
-  get('ai-content').click(); await tick();
-  get('editor-apply').click();
-  get('ai-result-text').value = 'Nội dung sale mẫu';
+  get('ai-content').click(); get('editor-retry').click(); await tick();
   let saved = null;
   w.fetch = async (url, opts) => {
     if (url === image) return { blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
@@ -435,7 +441,7 @@ test('nút "Lưu bản nháp"/"Đăng bài" cho danh mục đồng bộ với tr
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   w.aiSuggestFromUrls = async () => 'Nội dung sale mẫu';
-  get('ai-content').click(); await tick();
+  get('ai-content').click(); get('editor-retry').click(); await tick();
   let saved = null;
   w.fetch = async (url, opts) => {
     if (url === image) return { blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
@@ -466,10 +472,8 @@ test('"Lưu bản nháp" cho danh mục lưu đủ ảnh của TẤT CẢ sản 
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
   let aiImageCount = null;
   w.aiSuggestFromUrls = async (urls) => { aiImageCount = urls.length; return 'Nội dung sale mẫu'; };
-  get('ai-content').click(); await tick();
+  get('ai-content').click(); get('editor-retry').click(); await tick();
   assert.equal(aiImageCount, 5, 'AI vẫn chỉ nhận 5 ảnh đại diện như cũ');
-  get('editor-apply').click();
-  get('ai-result-text').value = 'Nội dung sale mẫu';
   let saved = null;
   w.fetch = async (url, opts) => {
     if (url === image) return { blob: async () => new w.Blob(['x'], { type: 'image/jpeg' }) };
@@ -570,7 +574,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   const choose = (select, value) => { select.value = value; select.dispatchEvent(new w.Event('change')); };
   choose(styleSelect, 'detailed'); choose(priceSelect, 'kg');
   const ai = [];
-  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); return 'Bài ' + name + '\n#A'; };
+  w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { ai.push([name, style, ctx?.priceText]); assert.equal(!!ctx.noPrice, !ctx.priceText); return 'Bài ' + name + '\n#A'; };
   get('ai-each').click(); await wait();
   assert.equal(settings.hidden, false, 'bấm viết thì chuyển sang tab Nội dung kèm cài đặt');
   assert.deepEqual(ai, [['Dress 1', 'detailed', '520K + kg'], ['Dress 2', 'detailed', undefined]], 'khoảng giá thì không đoán');
@@ -589,6 +593,13 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.match(tabs[0].textContent, /\$20 · 520K \+ kg/);
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 520K + kg\n#A');
   assert.equal(text(two), 'Bài Dress 2\n#A');
+  // Mỗi lúc chỉ một chỗ chọn: trong bài ẩn đi cho tới khi bấm chỉnh riêng.
+  const fieldsOf = row => row.querySelector('.category-each-fields'), toggle = row => row.querySelector('.category-each-custom');
+  assert.equal(fieldsOf(one).hidden, true);
+  assert.match(settings.textContent, /Áp dụng cho 2 bài/);
+  toggle(two).click();
+  assert.equal(fieldsOf(two).hidden, false);
+  assert.match(settings.textContent, /Áp dụng cho 1 bài/);
   const styleOf = row => row.querySelectorAll('select')[0], priceOf = row => row.querySelectorAll('select')[1];
   assert.equal(priceOf(two).querySelector('[value="kg"]').disabled, true);
 
@@ -598,18 +609,37 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
   rate = 30000; pick(settings, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
-  choose(priceOf(one), '');
+  choose(priceSelect, '');
+  assert.match(text(two), /1\.250K về tay/, 'bài chỉnh riêng không theo cài đặt chung');
   assert.equal(text(one), 'Bài Dress 1\n#A');
   assert.equal(ai.length, 2);
 
-  // Đổi phong cách 1 thẻ thì chỉ viết lại thẻ đó; đổi chung thì hiện nút viết lại.
-  choose(styleOf(one), 'short'); await wait();
-  assert.deepEqual(ai[2], ['Dress 1', 'short', undefined]);
+  // Đổi phong cách không tự gọi AI: bài chỉnh riêng dùng nút trong bài, đổi chung dùng nút ở trên.
+  choose(styleOf(two), 'short'); await wait();
+  assert.equal(ai.length, 2);
+  const rewrite = two.querySelector('.category-ai-each-rewrite');
+  assert.equal(rewrite.textContent, 'Viết lại kiểu Ngắn gọn');
+  rewrite.click(); await wait();
+  assert.deepEqual(ai[2], ['Dress 2', 'short', '1.250K về tay']);
+  assert.equal(rewrite.textContent, 'Viết lại');
   choose(styleSelect, 'custom');
+  assert.match(get('ai-each-restyle').textContent, /Viết lại 1 bài/);
+  toggle(two).click();
+  assert.equal(text(two), 'Bài Dress 2\n#A', 'quay về cài đặt chung thì theo giá chung');
   assert.match(get('ai-each-restyle').textContent, /Viết lại 2 bài/);
   get('ai-each-restyle').click(); await wait();
-  assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', '1.250K về tay']]);
+  assert.deepEqual(ai.slice(3), [['Dress 1', 'custom', undefined], ['Dress 2', 'custom', undefined]]);
   assert.equal(get('ai-each-restyle').hidden, true);
+
+  // Chỉ 1 sản phẩm: bỏ thanh trên, chọn ngay trong bài, kèm bảng tỷ giá.
+  get('grid').querySelector('.category-check input').click();
+  get('ai-each').click(); await wait();
+  const only = get('ai-each-list').children[0];
+  assert.equal(get('ai-each-list').children.length, 1);
+  assert.equal(settings.querySelector('.category-each-fields').hidden, true);
+  assert.equal(fieldsOf(only).hidden, false);
+  assert.equal(toggle(only).hidden, true);
+  assert.ok(only.querySelector('.category-each-rate'));
   dom.window.close();
 });
 
@@ -693,7 +723,7 @@ test('thanh cài đặt từng sản phẩm không trùng với Phong cách AI c
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
   w.aiSuggestFromUrls = async () => 'Bài mẫu';
   const settings = get('each-settings');
-  get('ai-content').click();
+  get('ai-content').click(); get('editor-retry').click();
   assert.equal(settings.hidden, true, 'ẩn ngay khi bắt đầu viết bài danh mục');
   await wait();
   assert.equal(settings.hidden, true);
@@ -711,16 +741,20 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
   const sent = [];
   w.aiSuggestFromUrls = async (images, style, cat, name, ctx) => { sent.push(ctx.prices); return 'Bài danh mục\n\n#Macys'; };
-  get('ai-content').click(); await wait();
+  get('ai-content').click(); get('editor-retry').click(); await wait();
   const bar = get('editor-panel'), box = get('ai-result-text');
   const price = bar.querySelectorAll('select')[1];
   const pick = value => { price.value = value; price.dispatchEvent(new w.Event('change')); };
   assert.equal(bar.hidden, false);
   assert.equal(sent[0].length, 2, 'mặc định vẫn gửi giá USD cho AI');
-  const rate = bar.querySelector('.category-each-pop input');
+  const rate = [...bar.querySelectorAll('.category-each-field')].find(f => f.textContent === 'Tỷ giá').querySelector('input');
   rate.value = '25.000'; rate.dispatchEvent(new w.Event('input'));
   assert.equal(get('each-settings').querySelector('.category-each-pop input').value, '25.000', 'hai chỗ dùng chung tỷ giá');
   pick('kg'); await wait();
+  assert.equal(sent.length, 1, 'đổi giá không tự gọi AI');
+  assert.equal(box.value, 'Bài danh mục\n\n#Macys');
+  assert.match(get('editor-status').textContent, /bấm Viết bài/);
+  get('editor-retry').click(); await wait();
   assert.deepEqual([...sent[1]], [], 'giá VNĐ thì không để AI tự nhắc giá USD');
   assert.equal(box.value, 'Bài danh mục\n💰 Giá: 504K - 2.450K + kg\n\n#Macys');
   rate.value = '26.000'; rate.dispatchEvent(new w.Event('input'));
@@ -736,41 +770,75 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   assert.equal(box.value, 'Bài danh mục\n\n#Macys');
   assert.equal(sent.length, 2, 'đổi giữa các kiểu giá VNĐ không gọi lại AI');
   box.value = 'Tự sửa'; w.confirm = () => false;
-  pick('usd'); await wait();
-  assert.equal(box.value, 'Tự sửa');
-  assert.equal(price.value, '', 'huỷ ghi đè thì giữ lựa chọn cũ');
+  pick('usd'); get('editor-retry').click(); await wait();
+  assert.equal(box.value, 'Tự sửa', 'huỷ ghi đè thì giữ bài');
   dom.window.close();
 });
 
-test('inline editor handles pending requests, errors, retry and selection changes', async () => {
-  const { dom, w, get } = setup([{ products: [product('1')] }]);
-  get('url').value = 'https://www.macys.com/shop/sale';
-  get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+test('quét link danh mục khác thì bỏ bài của link trước, chưa lưu thì hỏi', async () => {
+  const deal = { images: ['https://slimages.macysassets.com/is/image/MCY/products/full.jpg'] };
+  const { dom, w, calls, get } = setup([{ products: [product('1'), product('2')] }, deal, deal, { products: [product('3'), product('4')] }]);
+  const wait = async () => { for (let i = 0; i < 10; i++) await tick(); };
+  const scan = async url => { get('url').value = url; w.document.querySelector('[data-auto-go]').click(); await wait(); };
+  const asked = []; let answer = false;
+  w.confirm = text => { asked.push(text); return answer; };
+  w.aiSuggestFromUrls = async () => 'Bài túi';
+  await scan('https://www.macys.com/shop/handbags');
+  get('ai-content').click(); get('editor-retry').click(); await wait();
+  get('ai-each').click(); await wait();
+  assert.equal(calls.length, 3);
+  await scan('https://usa.tommy.com/en/sale');
+  assert.match(asked[0], /3 bài chưa lưu/);
+  assert.equal(calls.length, 3, 'không đồng ý thì không quét');
+  assert.equal(get('ai-result-text').value, 'Bài túi');
+  answer = true;
+  await scan('https://usa.tommy.com/en/sale');
+  assert.equal(asked.length, 2, 'chỉ hỏi một lần');
+  assert.equal(get('grid').children.length, 2);
+  assert.equal(get('ai-result').hidden, true);
+  assert.equal(get('ai-result-text').value, '');
+  assert.equal(get('ai-each-list').children.length, 0);
+  assert.equal(get('ai-each-bar').hidden, true);
+  dom.window.close();
+});
+
+test('bài danh mục: chọn phong cách và giá trước, bấm Viết bài thì AI mới viết', async () => {
+  const { dom, w, get } = setup([{ products: [product('1'), product('2')] }, { products: [product('3')] }]);
+  const load = async url => {
+    get('url').value = url;
+    get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
+  };
+  await load('https://www.macys.com/shop/sale');
+  const styles = [], box = get('ai-result-text');
   let finish;
-  w.aiSuggestFromUrls = () => new Promise(resolve => { finish = resolve; });
-  get('ai-result-text').value = 'Bản đang chỉnh';
-  get('ai-content').click();
-  assert.equal(get('editor-apply').disabled, true);
-  assert.equal(get('editor-retry').disabled, true);
-  assert.equal(get('editor-style').disabled, true);
-  get('all').click();
-  assert.equal(get('ai-content').disabled, true);
-  finish('Bài sale danh mục'); await tick();
-  assert.equal(get('ai-result-text').value, 'Bản đang chỉnh');
-  assert.equal(w.document.getElementById('aiSheetBackdrop').classList.contains('show'), false);
-  assert.equal(w.document.body.style.overflow, '');
-  w.aiSuggestFromUrls = async () => { throw new Error('AI lỗi'); };
+  w.confirm = () => true;
+  w.aiSuggestFromUrls = (images, style) => { styles.push(style); return new Promise((resolve, reject) => { finish = { resolve, reject }; }); };
+  const setStyle = value => { get('editor-style').value = value; get('editor-style').dispatchEvent(new w.Event('change')); };
+  get('ai-content').click(); await tick();
+  assert.equal(styles.length, 0);
+  assert.match(get('ai-result-images-label').textContent, /2\/2/);
+  assert.equal(get('editor-retry').textContent.trim(), 'Viết bài');
+  assert.equal(get('ai-result-post').disabled, true, 'chưa có bài thì chưa đăng được');
+  assert.deepEqual([...get('editor-fields').querySelectorAll('.category-each-label')].map(e => e.textContent), ['Phong cách AI', 'Giá trong bài', 'Brand', 'Loại khách', 'Tỷ giá']);
+  setStyle('custom'); await tick();
+  assert.equal(styles.length, 0, 'đổi phong cách không tự viết');
   get('editor-retry').click(); await tick();
-  assert.match(get('editor-result').textContent, /AI lỗi/);
-  assert.equal(get('editor-apply').disabled, true);
-  let style;
-  w.aiSuggestFromUrls = async (images, value) => { style = value; return 'Bài mới'; };
-  get('editor-style').value = 'custom'; get('editor-style').dispatchEvent(new w.Event('change')); await tick();
-  assert.equal(style, 'custom');
-  get('editor-apply').click();
-  assert.equal(get('ai-result-text').value, 'Bài mới');
-  assert.equal(get('editor-panel').hidden, true);
+  assert.deepEqual(styles, ['custom']);
+  for (const key of ['editor-retry', 'editor-style', 'ai-content', 'ai-result-post']) assert.equal(get(key).disabled, true, key);
+  finish.resolve('Bài một'); await tick();
+  assert.equal(box.value, 'Bài một');
+  assert.equal(get('ai-result-post').disabled, false);
+  setStyle('short');
+  assert.equal(box.value, 'Bài một');
+  assert.match(get('editor-status').textContent, /bấm Viết bài/);
+  get('editor-retry').click(); finish.reject(new Error('AI lỗi')); await tick();
+  assert.match(get('editor-status').textContent, /AI lỗi/);
+  assert.equal(box.value, 'Bài một', 'lỗi thì giữ bài cũ');
+  await load('https://www.macys.com/shop/shoes');
+  get('ai-content').click(); await tick();
+  assert.equal(box.value, '', 'danh mục khác thì không giữ bài cũ');
   assert.match(get('ai-result-images-label').textContent, /1\/1/);
+  assert.equal(styles.length, 2);
   dom.window.close();
 });
 
