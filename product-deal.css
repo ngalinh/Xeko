@@ -1335,11 +1335,13 @@
 .deal-workspace .deal-price-line .price:nth-child(n) { display:block; height:auto; margin:0; padding:0; background:none; border-radius:0; font-size:16px; font-weight:600; line-height:1.35; font-variant-numeric:tabular-nums; color:var(--deal-text); white-space:nowrap; }
 .deal-workspace .deal-price-line .price-section .price.is-empty:nth-child(n), .deal-workspace .deal-price-line:has(.no-price) > .price:nth-child(n) { display:none; }
 .deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { margin-left:auto; font-size:26px; font-weight:800; letter-spacing:-.01em; color:var(--xk-primary, #2563EB); transition:opacity .15s; }
+.deal-workspace .deal-price-line .price-section:not(.no-price) .price[data-deal-id=price]:nth-child(n) { color:#dc2626; }
 .deal-workspace .deal-price-line .deal-original-price:nth-child(n) { font-size:14px; font-weight:500; color:var(--deal-muted); text-decoration:line-through; }
 .deal-workspace .deal-price-line .price[data-deal-id=discount]:nth-child(n) { padding:1px 7px; border-radius:6px; background:#fee2e2; color:#dc2626; font-size:12px; font-weight:700; line-height:1.5; }
 .deal-workspace .deal-price-line .price[data-deal-id=discount]::before { content:"-"; }
 .deal-workspace .deal-price-line .price.is-pending { opacity:.45; transition-delay:.15s; }
 [data-theme=dark] .deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { color:#60a5fa; }
+[data-theme=dark] .deal-workspace .deal-price-line .price-section:not(.no-price) .price[data-deal-id=price]:nth-child(n) { color:#f87171; }
 [data-theme=dark] .deal-workspace .deal-price-line .price[data-deal-id=discount]:nth-child(n) { background:rgba(248,113,113,.16); color:#f87171; }
 @container deal-one (min-width:860px) {
   .deal-workspace .deal-one:has(> [data-deal-id=draft-panel]:not([hidden])) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); margin:-24px; }
@@ -1355,6 +1357,7 @@
   .deal-workspace .deal-one .category-each-fields > .category-each-field select { width:calc(100% + 4px); height:24px; margin-left:-4px; }
   .deal-workspace .deal-one .category-each-fields .category-each-rate > summary { height:50px; line-height:48px; }
   .deal-workspace .deal-one .category-write-bar .ai-inline-retry { flex:none; height:50px; }
+  .deal-workspace .deal-one .category-write-bar .deal-price-preview { line-height:50px; }
   .deal-workspace .deal-one .category-write-bar input.deal-final-price { flex:1 0 120px; height:50px; }
 }
 @media (max-width:600px) {
@@ -1367,4 +1370,32 @@
   .deal-workspace .deal-one .product-images { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
   .deal-workspace .deal-one .category-write-bar .ai-inline-retry { flex:1 0 100%; justify-content:center; height:44px; font-size:15px; }
   .deal-workspace .deal-one .deal-draft-actions button { flex:1; justify-content:center; height:44px; padding:0 8px; }
+}
+
+/* Danh sách sổ xuống của các ô chọn (Phong cách AI, Giá trong bài, Brand, Mẫu giọng văn).
+   Chrome/Edge 135+ trên máy tính; trình duyệt khác và điện thoại vẫn dùng menu của hệ thống. */
+.deal-workspace .category-each-label, .ai-bar-field > span { user-select:none; }
+@supports (appearance:base-select) {
+  @media (hover:hover) and (pointer:fine) {
+    :is(.category-each-field, .ai-bar-field) select, :is(.category-each-field, .ai-bar-field) select::picker(select) { appearance:base-select; }
+    .deal-workspace .category-each-field select, .ai-bar-field select { display:inline-flex; align-items:center; justify-content:space-between; gap:8px; min-height:0; white-space:nowrap; background-color:transparent; }
+    .deal-workspace .deal-one .category-each-fields > .category-each-field select { padding:0; margin-left:0; }
+    .deal-workspace .category-each-pop .category-each-field select { background-color:var(--deal-bg); }
+    :is(.category-each-field, .ai-bar-field) select::picker-icon { flex:none; width:14px; height:14px; content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 5.25 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E"); transition:rotate .15s; }
+    :is(.category-each-field, .ai-bar-field) select:open::picker-icon { rotate:180deg; }
+    /* Neo vào cả ô (gồm nhãn) để danh sách thẳng mép với ô chọn. */
+    .category-each-fields > .category-each-field, .ai-bar-field { anchor-name:--deal-pick; anchor-scope:--deal-pick; }
+    :is(.category-each-fields > .category-each-field, .ai-bar-field) select::picker(select) { position-anchor:--deal-pick; }
+    :is(.category-each-field, .ai-bar-field) select::picker(select) { box-sizing:border-box; min-width:max(180px, anchor-size(width)); max-height:300px; margin:6px 0; position-try-order:normal; padding:5px; border:1px solid var(--deal-line, #dbe3ee); border-radius:12px; background:var(--deal-bg, #fff); color:var(--deal-text, #0f172a); box-shadow:0 16px 40px -12px rgba(15,23,42,.3), 0 2px 8px rgba(15,23,42,.06); }
+    :is(.category-each-field, .ai-bar-field) select option { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:36px; box-sizing:border-box; padding:0 10px; border-radius:8px; outline:0 !important; box-shadow:none; background:transparent; color:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+    :is(.category-each-field, .ai-bar-field) select option[hidden] { display:none; }
+    :is(.category-each-field, .ai-bar-field) select option + option { margin-top:2px; }
+    :is(.category-each-field, .ai-bar-field) select option:is(:hover, :focus-visible) { background:var(--deal-soft, #f1f5fb); }
+    :is(.category-each-field, .ai-bar-field) select option:checked { background:rgba(37,99,235,.1); color:var(--xk-primary, #2563EB); font-weight:600; }
+    :is(.category-each-field, .ai-bar-field) select option::checkmark { order:1; margin:0; content:"✓"; font-size:14px; font-weight:700; }
+    :is(.category-each-field, .ai-bar-field) select option:not(:checked)::checkmark { display:none; }
+    [data-theme=dark] .ai-bar-field select::picker(select) { border-color:#3a3a5a; background:#16172b; color:#e0e0f0; }
+    [data-theme=dark] .ai-bar-field select option:is(:hover, :focus-visible):not(:checked) { background:#23243d; }
+    [data-theme=dark] :is(.category-each-field, .ai-bar-field) select option:checked { background:rgba(96,165,250,.16); color:#93c5fd; }
+  }
 }
