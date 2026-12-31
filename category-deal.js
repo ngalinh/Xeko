@@ -1082,10 +1082,10 @@
       return button;
     };
     entry.position = el('span', 'category-ai-each-position');
-    entry.prev = step('Bài trước', 'category-ai-each-prev', '‹', -1);
-    entry.next = step('Bài sau', 'category-ai-each-next', '›', 1);
-    const steps = entry.steps = el('div', 'category-ai-each-steps'); steps.append(entry.position, entry.prev, entry.next);
-    head.append(heading, entry.badge, steps);
+    entry.prev = step('Bài trước', 'category-ai-each-prev', '‹ Bài trước', -1);
+    entry.next = step('Bài sau', 'category-ai-each-next', 'Bài sau ›', 1);
+    const steps = entry.steps = el('div', 'category-ai-each-steps'); steps.append(entry.prev, entry.position, entry.next);
+    head.append(heading, entry.badge);
     const price = el('div', 'category-price');
     const parsed = parseCategoryPrice(p.price);
     if (parsed.sale) {
@@ -1152,7 +1152,7 @@
       const state = textarea.value.trim() ? 'done' : 'ready';
       if (entry.state === state) updateEachBar(); else setEachState(entry, state);
     });
-    editor.append(writeBar, head, price, gallery, loading, textarea);
+    editor.append(writeBar, steps, head, price, gallery, loading, textarea);
 
     const actions = entry.actions = el('div', 'category-ai-each-actions');
     const saveBtn = entry.saveBtn = el('button', '', 'Lưu bản nháp');
