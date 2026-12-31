@@ -4981,9 +4981,16 @@
         </div>
       </section>
       <section class="category-content" data-category="content" aria-label="Nội dung bài viết" hidden>
+        <div class="category-content-top">
         <div class="category-mode" role="group" aria-label="Kiểu bài viết">
           <button type="button" class="category-mode-btn" data-category="ai-content" aria-pressed="true" title="Một bài chung giới thiệu các sản phẩm đã chọn">Bài danh mục</button>
           <button type="button" class="category-mode-btn" data-category="ai-each" aria-pressed="false" title="Mỗi sản phẩm đã chọn một bài riêng">Từng sản phẩm <span class="category-mode-count" data-category="ai-each-count"></span></button>
+        </div>
+        <div class="category-pager" data-category="pager" role="group" aria-label="Chuyển bài" hidden>
+          <button type="button" data-category="pager-prev" title="Bài trước" aria-label="Bài trước"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg></button>
+          <span aria-live="polite"><b data-category="pager-index"></b> / <span data-category="pager-total"></span></span>
+          <button type="button" data-category="pager-next" title="Bài sau" aria-label="Bài sau"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
         </div>
         <div class="category-each-settings" data-category="each-settings" role="group" aria-label="Tiến độ viết từng sản phẩm" hidden>
           <div class="category-batch-bar" data-category="ai-each-bar" hidden>

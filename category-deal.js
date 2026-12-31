@@ -984,6 +984,7 @@
       markGroup();
     }
     updateEditorPriceBar();
+    updatePager();
     const unsaved = eachEntries.filter(isUnsaved).length;
     $('ai-each-save-all').hidden = batchRunning || eachEntries.length < 2 || !unsaved;
     $('ai-each-save-all').textContent = 'Lưu ' + unsaved + ' bản nháp';
@@ -1006,6 +1007,21 @@
       card.classList.toggle('is-open', !!entry && entry === openEntry);
       link.title = mode === 'each' ? 'Mở bài của sản phẩm này' : 'Mở ảnh gốc';
     }
+  }
+  // Qua lại giữa các bài mà không cần tìm thẻ bên trái.
+  function updatePager() {
+    const index = eachEntries.indexOf(openEntry);
+    $('pager').hidden = mode !== 'each' || eachEntries.length < 2;
+    $('pager-index').textContent = 'Bài ' + (index + 1);
+    $('pager-total').textContent = eachEntries.length;
+    $('pager-prev').disabled = index <= 0;
+    $('pager-next').disabled = index === eachEntries.length - 1;
+  }
+  for (const [key, offset] of [['pager-prev', -1], ['pager-next', 1]]) {
+    $(key).addEventListener('click', () => {
+      const target = eachEntries[eachEntries.indexOf(openEntry) + offset];
+      if (target) showEachEntry(target);
+    });
   }
   // Mỗi lúc chỉ hiện một bài sản phẩm.
   function showEachEntry(entry) {
@@ -1071,20 +1087,6 @@
     const heading = entry.heading = el('a', 'category-ai-each-title');
     heading.href = p.url; heading.target = '_blank'; heading.rel = 'noopener noreferrer';
     entry.badge = el('span', 'category-ai-each-badge');
-    // Qua lại giữa các bài mà không cần tìm thẻ bên trái.
-    const step = (label, className, text, offset) => {
-      const button = el('button', 'category-secondary ' + className, text);
-      button.setAttribute('aria-label', label); button.title = label;
-      button.addEventListener('click', () => {
-        const target = eachEntries[eachEntries.indexOf(entry) + offset];
-        if (target) { showEachEntry(target); const same = target.row.querySelector('.' + className); (same.disabled ? target.heading : same).focus({ preventScroll: true }); }
-      });
-      return button;
-    };
-    entry.position = el('span', 'category-ai-each-position');
-    entry.prev = step('Bài trước', 'category-ai-each-prev', '‹ Bài trước', -1);
-    entry.next = step('Bài sau', 'category-ai-each-next', 'Bài sau ›', 1);
-    const steps = entry.steps = el('div', 'category-ai-each-steps'); steps.append(entry.prev, entry.position, entry.next);
     head.append(heading, entry.badge);
     const price = el('div', 'category-price');
     const parsed = parseCategoryPrice(p.price);
@@ -1152,7 +1154,7 @@
       const state = textarea.value.trim() ? 'done' : 'ready';
       if (entry.state === state) updateEachBar(); else setEachState(entry, state);
     });
-    editor.append(writeBar, steps, head, price, gallery, loading, textarea);
+    editor.append(writeBar, head, price, gallery, loading, textarea);
 
     const actions = entry.actions = el('div', 'category-ai-each-actions');
     const saveBtn = entry.saveBtn = el('button', '', 'Lưu bản nháp');
@@ -1272,12 +1274,6 @@
       return entry;
     });
     if (before.length === eachEntries.length && before.every((entry, i) => entry === eachEntries[i])) return;
-    for (const [i, entry] of eachEntries.entries()) {
-      entry.position.textContent = 'Bài ' + (i + 1) + '/' + eachEntries.length;
-      entry.prev.disabled = !i;
-      entry.next.disabled = i === eachEntries.length - 1;
-      entry.steps.hidden = eachEntries.length < 2;
-    }
     $('ai-each-status').textContent = '';
     $('ai-each-list').replaceChildren(...eachEntries.map(entry => entry.row));
     showEachEntry(eachEntries.includes(openEntry) ? openEntry : eachEntries.find(isPending) || eachEntries[0] || null);

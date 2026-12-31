@@ -1281,6 +1281,15 @@
 .deal-workspace .category-card-state[hidden] { display:none; }
 .deal-workspace .category-catalog .category-product.is-open:nth-child(n) { box-shadow:0 0 0 3px rgba(37,99,235,.5); }
 
+.deal-workspace .category-content-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 12px; margin:0 0 16px; }
+.deal-workspace .category-content-top > .category-mode { margin:0; }
+.deal-workspace .category-pager { display:flex; align-items:center; gap:4px; height:44px; box-sizing:border-box; padding:0 4px; border:1px solid var(--deal-line); border-radius:12px; background:var(--deal-bg); color:var(--deal-muted); font-size:14px; white-space:nowrap; }
+.deal-workspace .category-pager[hidden] { display:none; }
+.deal-workspace .category-pager b { font-weight:600; color:var(--deal-text); }
+.deal-workspace .category-pager button { display:grid; place-items:center; width:34px; height:34px; min-height:0; margin:0; padding:0; border:0; border-radius:9px; background:transparent; color:var(--deal-text); box-shadow:none; }
+.deal-workspace .category-pager button:hover:not(:disabled) { background:var(--deal-soft); color:var(--xk-primary, #2563EB); }
+.deal-workspace .category-pager button:focus-visible { outline:2px solid var(--xk-primary, #2563EB); outline-offset:-1px; }
+.deal-workspace .category-pager button:disabled { opacity:.3; cursor:not-allowed; }
 .deal-workspace .category-mode { display:inline-flex; gap:4px; max-width:100%; box-sizing:border-box; margin:0 0 16px; padding:4px; border-radius:12px; background:var(--deal-soft); }
 .deal-workspace .category-mode-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; margin:0; padding:0 16px; border:0; border-radius:9px; background:transparent; color:var(--deal-muted); font-size:14px; font-weight:600; white-space:nowrap; box-shadow:none; cursor:pointer; }
 .deal-workspace .category-mode-btn:hover { background:transparent; color:var(--deal-text); }
@@ -1312,14 +1321,6 @@
 .deal-workspace .category-ai-each-vnd { margin-left:auto; color:var(--xk-primary, #2563EB); font-size:22px; font-weight:800; line-height:1.3; white-space:nowrap; }
 .deal-workspace .category-ai-each-vnd:empty { display:none; }
 [data-theme=dark] .deal-workspace .category-ai-each-vnd { color:#60a5fa; }
-.deal-workspace .category-ai-each-steps { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:16px; padding:6px; border-radius:12px; background:var(--xk-primary-soft-2, #eff6ff); }
-.deal-workspace .category-ai-each-steps[hidden] { display:none; }
-.deal-workspace .category-ai-each-position { font-size:15px; font-weight:700; color:var(--deal-text); white-space:nowrap; }
-.deal-workspace .category-ai-each-steps button { height:38px; min-height:0; margin:0; padding:0 16px; border:1px solid var(--xk-brand-border, #bfdbfe); border-radius:9px; background:var(--deal-bg); color:var(--xk-primary, #2563EB); font-size:14px; font-weight:600; white-space:nowrap; }
-.deal-workspace .category-ai-each-steps button:hover:not(:disabled) { background:var(--xk-primary, #2563EB); border-color:var(--xk-primary, #2563EB); color:#fff; }
-.deal-workspace .category-ai-each-steps button:disabled { opacity:.45; }
-[data-theme=dark] .deal-workspace .category-ai-each-steps { background:#1e3a5f; }
-[data-theme=dark] .deal-workspace .category-ai-each-steps button { border-color:#35557d; color:#93c5fd; }
 .deal-workspace .category-ai-each-gallery { display:flex; flex-wrap:wrap; gap:8px; max-width:none; margin-top:10px; }
 .deal-workspace .category-ai-each-shot { display:block; width:52px; height:64px; box-sizing:border-box; border-radius:8px; }
 .deal-workspace .category-ai-each-shot[hidden] { display:none; }
@@ -1352,9 +1353,10 @@
   .deal-workspace :is(.category-catalog, .category-content) { padding:16px; }
   .deal-workspace .category-catalog .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .deal-workspace .category-catalog .category-panel-scroll { max-height:min(60dvh, 480px); }
-  .deal-workspace .category-mode { display:flex; }
+  .deal-workspace .category-content-top > .category-mode { display:flex; flex:1 0 100%; }
+  .deal-workspace .category-pager { flex:1 0 100%; justify-content:space-between; }
+  .deal-workspace .category-pager button { width:44px; }
   .deal-workspace .category-mode-btn { flex:1; height:40px; padding:0 8px; }
-  .deal-workspace .category-ai-each-steps button { height:42px; padding:0 12px; }
   .deal-workspace .category-ai-each-actions button { flex:1 1 0; height:44px; padding:0 8px; }
   .deal-workspace .category-content .ai-inline-box > textarea { min-height:220px; }
 }

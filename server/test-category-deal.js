@@ -590,12 +590,13 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(button(one).textContent, 'Viết bài');
   // Thẻ bên trái báo bài đã viết và mở bài, bên phải chỉ hiện 1 bài.
   assert.equal(cards[0].querySelector('.category-card-state').textContent, 'Đã viết');
-  assert.match(one.querySelector('.category-ai-each-position').textContent, /Bài 1\/2/);
+  assert.match(get('pager').textContent, /Bài 1 \/ 2/);
+  assert.equal(get('pager-prev').disabled, true);
   assert.deepEqual([one.hidden, two.hidden], [false, true]);
-  one.querySelector('.category-ai-each-next').click();
+  get('pager-next').click();
   assert.deepEqual([one.hidden, two.hidden], [true, false]);
   assert.deepEqual([...cards].map(c => c.classList.contains('is-open')), [false, true]);
-  assert.equal(two.querySelector('.category-ai-each-next').disabled, true);
+  assert.equal(get('pager-next').disabled, true);
   assert.ok(two.querySelector('.category-each-rate'), 'ô Tỷ giá đi theo bài đang mở');
   cards[0].querySelector('.category-thumb').click();
   assert.deepEqual([one.hidden, two.hidden], [false, true]);
@@ -644,6 +645,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   const only = get('ai-each-list').children[0];
   assert.equal(text(only), 'Bài Dress 2\n#A');
   assert.equal(only.querySelector('.category-each-share').hidden, true);
+  assert.equal(get('pager').hidden, true, 'một bài thì không cần nút chuyển bài');
   assert.equal(settings.hidden, true);
 
   // Tự nhập nội dung cũng tính là có bài; xoá hết thì về Chưa viết.
@@ -749,7 +751,9 @@ test('trang danh mục: danh sách và khung viết trên một trang, đổi ki
   assert.equal(w.document.querySelector('.category-tab'), null);
   assert.deepEqual(pressed(), ['false', 'true']);
   assert.equal(get('ai-result').hidden, true);
+  assert.equal(get('pager').hidden, false);
   get('ai-content').click();
+  assert.equal(get('pager').hidden, true);
   assert.deepEqual(pressed(), ['true', 'false']);
   assert.equal(get('ai-result').hidden, false);
   assert.equal(get('ai-result-text').value, 'Bài mẫu');
