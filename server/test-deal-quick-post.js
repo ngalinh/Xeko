@@ -366,7 +366,7 @@ test('kiểu nội dung Đăng nhanh: mặc định ngắn gọn, chọn xong đ
   assert.equal(get('quick-style-label').textContent, 'Chi tiết');
   assert.equal((await start()).style, 'detailed');
   assert.equal(w.localStorage.getItem('xeko-deal-quick-style'), 'detailed');
-  assert.equal(get('ai-styles').querySelector('.active').dataset.style, 'detailed');
+  assert.equal(get('ai-style').value, 'detailed');
   assert.equal(w.dealDefaultStyle(), 'detailed');
   dom.window.close();
 });
