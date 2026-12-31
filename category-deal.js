@@ -40,7 +40,12 @@
   async function pollDealJob(jobId, signal) {
     for (let i = 0; i < 200; i++) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      if (i > 0) await new Promise(resolve => setTimeout(resolve, 3000));
+      // Bấm Dừng giữa lúc chờ thì thoát ngay, không đợi hết 3 giây.
+      if (i > 0) await new Promise(resolve => {
+        const done = () => { clearTimeout(timer); signal?.removeEventListener('abort', done); resolve(); };
+        const timer = setTimeout(done, 3000);
+        signal?.addEventListener('abort', done);
+      });
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const res = await fetch(base + '/api/deal-job/' + encodeURIComponent(jobId), { signal });
       let job;
@@ -356,6 +361,8 @@
     const url = append ? nextUrl : $('url').value.trim();
     if (!url) { if (!append) $('error').textContent = 'Chưa nhập link'; return; }
     if (!append && !confirmed && !canLeavePosts(url)) return;
+    // Nút Dừng nằm cạnh chỗ đang báo tiến độ: dòng dưới ô link, hoặc nút "Tải trang tiếp".
+    if (append) $('more').after($('cancel-load')); else autoChecking?.append($('cancel-load'));
     busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = ''; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {
@@ -392,7 +399,7 @@
       nextUrl = data.nextUrl && !visited.has(data.nextUrl) ? data.nextUrl : null;
       render();
     } catch (e) {
-      if (e.name === 'AbortError') { $('error').textContent = ''; return; }
+      if (e.name === 'AbortError') { $('error').textContent = ''; return false; }
       $('status').textContent = ''; $('error').textContent = e.message;
       // Không tìm thấy sản phẩm nào trên site mới — in luôn lý do từng link bị
       // loại (quá nhỏ, khác origin, hay không đọc được URL ảnh lazy-load) để
@@ -465,7 +472,9 @@
     }
     if (autoUrl && !canLeavePosts(autoUrl)) return;
     setAutoChecking(true);
-    try { await load(false, true); } finally { setAutoChecking(false); }
+    let finished;
+    try { finished = await load(false, true); } finally { setAutoChecking(false); }
+    if (finished === false) return; // đã bấm Dừng thì không chuyển sang lấy một sản phẩm
     if (products.length >= 2) {
       document.querySelector('[data-deal-tab="category"]')?.click();
     } else {

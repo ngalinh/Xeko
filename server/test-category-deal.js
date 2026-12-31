@@ -893,6 +893,25 @@ test('bài danh mục: chọn phong cách và giá trước, bấm Viết bài t
   dom.window.close();
 });
 
+test('nút Dừng nằm cạnh dòng "Đang kiểm tra link"; bấm Dừng thì dừng hẳn, không chuyển sang lấy một sản phẩm', async () => {
+  const { dom, w, get } = setup([]);
+  const urls = [];
+  w.fetch = (url, opts) => {
+    urls.push(url);
+    if (!url.includes('/api/get-category')) return Promise.resolve({ ok: true, json: async () => [] });
+    return new Promise((resolve, reject) => opts.signal.addEventListener('abort', () => reject(new w.DOMException('Aborted', 'AbortError'))));
+  };
+  const row = w.document.querySelector('[data-auto-checking]'), stop = get('cancel-load');
+  assert.equal(stop.hidden, true);
+  get('url').value = 'https://usa.tommy.com/en/sale';
+  w.document.querySelector('[data-auto-go]').click(); await tick();
+  assert.deepEqual([row.hidden, stop.hidden, stop.parentElement === row], [false, false, true]);
+  stop.click(); for (let i = 0; i < 5; i++) await tick();
+  assert.deepEqual([row.hidden, stop.hidden], [true, true]);
+  assert.equal(urls.some(url => url.includes('/api/get-deal')), false);
+  dom.window.close();
+});
+
 test('auto tab: Macy’s product URL skips category scan even if the page has a recommendation carousel that looks like a category (>=2 items)', async () => {
   const productUrl = product('1').url;
   const { dom, w, calls } = setup([{ price: '$20', images: [image], debug: { pageTitle: 'Dress' } }]);

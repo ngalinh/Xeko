@@ -525,7 +525,12 @@
 .deal-workspace .deal-quick-job--error .deal-quick-job-detail { white-space:normal; }
 .deal-workspace .deal-quick-job button { flex:none; height:26px; margin:0; padding:0 6px; border:0; border-radius:6px; background:transparent; color:#2563eb; font:inherit; font-size:13px; font-weight:600; box-shadow:none; cursor:pointer; }
 .deal-workspace .deal-quick-job button.deal-quick-job-close { width:26px; margin-left:-6px; padding:0; color:var(--deal-muted); font-size:16px; font-weight:400; }
-.deal-workspace .deal-quick-job button:hover { background:var(--deal-soft); }
+.deal-workspace .deal-quick-job button.deal-quick-job-stop { margin-left:4px; padding:0 10px; border:1px solid var(--deal-line); border-radius:7px; background:var(--deal-bg); color:var(--deal-text); font-size:12.5px; }
+.deal-workspace .deal-quick-job button.deal-quick-job-stop[hidden] { display:none; }
+.deal-workspace .category-catalog .deal-quick-job-stop { display:block; height:34px; min-height:0; margin:8px auto 4px; padding:0 16px; border:1px solid var(--deal-line); border-radius:9px; background:var(--deal-bg); color:var(--deal-text); font-size:13px; font-weight:600; }
+.deal-workspace .category-catalog .deal-quick-job-stop[hidden] { display:none; }
+.deal-workspace .category-catalog .deal-quick-job-stop:hover { background:var(--deal-soft); }
+.deal-workspace .deal-quick-job button:hover, .deal-workspace .deal-quick-job button.deal-quick-job-stop:hover { background:var(--deal-soft); }
 [data-theme=dark] .deal-workspace .deal-quick-job button.deal-quick-job-more { color:#93c5fd; }
 [data-theme=dark] .deal-workspace .deal-quick-job--error b { color:#fca5a5; }
 @keyframes dealJobSpin { to { transform:rotate(360deg); } }
