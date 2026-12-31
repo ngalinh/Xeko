@@ -989,8 +989,17 @@ function printDiagTree(children, indent) {
 // bài, lưu nháp) giống trang danh mục, thay vì xếp dọc dài cả trang.
 // get-deal-test.html không có các phần tử này nên mọi chỗ đều phải kiểm tra null.
 const dealViewTabs = [...root.querySelectorAll('[data-deal-view]')];
+// Phong cách AI / Giá trong bài / Tỷ giá chỉ có một bộ, nằm ở tab nào đang mở,
+// nên hai tab luôn hiện cùng một lựa chọn.
+const dealFields = $('ai-panel')?.querySelector('.category-each-fields');
+function placeDealFields(view) {
+  if (!$('product-fields') || !dealFields) return;
+  if ($('rate-menu')) $('rate-menu').open = false;
+  (view === 'product' ? $('product-fields') : $('ai-panel')).prepend(dealFields, $('price-preview'));
+}
 function showDealView(view) {
   if (!dealViewTabs.length) return;
+  placeDealFields(view);
   root.querySelectorAll('[data-deal-view-panel]').forEach(panel => { panel.hidden = panel.dataset.dealViewPanel !== view; });
   for (const tab of dealViewTabs) {
     const on = tab.dataset.dealView === view;
@@ -1016,7 +1025,9 @@ dealViewTabs.forEach((tab, i) => {
 });
 $('view-write')?.addEventListener('click', () => {
   showDealView('content');
+  runDealAiGenerate();
 });
+placeDealFields('product');
 
 // Ảnh chỉ hiển thị đầy đủ ở tab "Sản phẩm" để đỡ dài trang (xem comment ở
 // showDealView) -- dải thumbnail nhỏ này lặp lại đúng ảnh đã chọn ngay trên ô
@@ -1379,9 +1390,8 @@ fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands
   syncRateMenu();
   if (_rateUrl) autofillExchangeRate(_rateUrl, true);
 }).catch(() => {});
-// Popover "Tỷ giá" ở thanh AI (tab Nội dung) -- cho đổi Loại khách/Brand/tỷ giá
-// mà không phải quay lại tab Sản phẩm. Chỉ là giao diện phụ, state thật vẫn nằm ở
-// customer-group/brand gốc, hai bên đồng bộ hai chiều qua syncRateMenu().
+// Ô "Tỷ giá" trong hàng ô chọn -- cho đổi Loại khách/Brand/tỷ giá. Giá trị thật
+// nằm ở customer-group/brand/exchange-rate, đồng bộ qua syncRateMenu().
 function syncRateMenu() {
   const menu = $('rate-menu');
   if (!menu) return;
@@ -1395,7 +1405,8 @@ function syncRateMenu() {
   const rate = dealRate();
   const brandName = $('brand').selectedOptions[0]?.textContent || '';
   const rateText = rate ? rate.toLocaleString('vi-VN') : '';
-  $('rate-menu-label').textContent = rateSummary(rateText || 'chưa có', group, brandName);
+  const rateBusy = $('exchange-rate').classList.contains('is-pending') || $('exchange-rate').placeholder.startsWith('Đang tra');
+  $('rate-menu-label').textContent = rateSummary(rateText || (rateBusy ? 'đang tra…' : 'chưa có'), group, brandName);
   if (document.activeElement !== $('rate-menu-rate')) $('rate-menu-rate').value = rateText;
 }
 $('rate-menu-group')?.querySelectorAll('[data-group]').forEach(b => {

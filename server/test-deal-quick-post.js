@@ -446,3 +446,21 @@ test('Đăng nhanh: chọn Brand + Loại khách khi kèm giá, hiện tỷ giá
   assert.deepEqual([w.localStorage.getItem('xeko-deal-quick-group'), w.localStorage.getItem('xeko-deal-quick-brand')], ['retail', 'checkout']);
   dom.window.close();
 });
+
+test('tab Sản phẩm và Nội dung dùng chung một hàng ô chọn; Viết bài ở tab Sản phẩm gọi AI đúng một lần', async () => {
+  const { dom, w, get, calls } = await fixture();
+  const holder = () => get('ai-style').closest('[data-deal-view-panel]').dataset.dealViewPanel;
+  assert.equal(w.document.querySelectorAll('[data-deal-id=ai-style]').length, 1);
+  assert.equal(holder(), 'product');
+  get('ai-style').value = 'detailed'; get('ai-style').dispatchEvent(new w.Event('change'));
+  const aiCalls = () => calls.filter(c => c.url.endsWith('/api/ai/suggest'));
+  assert.equal(aiCalls().length, 0, 'đổi phong cách không tự gọi AI');
+  get('view-write').disabled = false;
+  get('view-write').click();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(holder(), 'content');
+  assert.deepEqual(aiCalls().map(c => c.body.get('style')), ['detailed']);
+  w.document.querySelector('[data-deal-view=product]').click();
+  assert.deepEqual([holder(), get('ai-style').value], ['product', 'detailed']);
+  dom.window.close();
+});
