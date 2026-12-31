@@ -467,13 +467,10 @@
   // hiện một phần, rộng toàn trang. Bấm viết bài thì tự chuyển sang Nội dung.
   const viewTabs = [...root.querySelectorAll('[data-category-tab]')];
   // Cài đặt viết bài chỉ thuộc tab "Nội dung"; tab "Sản phẩm" chỉ để chọn ảnh.
-  // Thanh cài đặt chỉ dành cho "Viết từng sản phẩm". Đang xem riêng bài danh mục thì
-  // ẩn (khung soạn đã có Phong cách AI của nó); có cả hai thì đặt ngay trên phần từng sản phẩm.
+  // Thanh cài đặt chỉ dành cho "Viết từng sản phẩm". Đang xem bài danh mục thì chỉ giữ
+  // tiến độ và nút lưu (khung soạn đã có Phong cách AI của nó).
   function updateEachSettings() {
-    const bar = $('each-settings'), hasCategoryPost = !$('ai-result').hidden;
-    bar.hidden = !products.length || $('workbench')?.dataset.view !== 'content' || hasCategoryPost && !eachEntries.length;
-    const next = hasCategoryPost && eachEntries.length ? $('ai-each-list').parentElement : root.querySelector('#category-catalog-panel');
-    if (next && bar.nextElementSibling !== next) next.before(bar);
+    $('each-settings').hidden = !products.length || $('workbench')?.dataset.view !== 'content' || !!editorContext && !eachEntries.length;
   }
   function showView(view) {
     if (!$('workbench')) return;
@@ -526,16 +523,50 @@
     setEditorStatus(stale ? 'Đã đổi lựa chọn · bấm Viết bài để áp dụng' : 'AI vừa viết · ' + ($('editor-style').selectedOptions[0]?.textContent || ''));
   }
   function updateEditorActions() {
+    updateCategoryNav();
     $('ai-result-save').disabled = $('ai-result-post').disabled = editorBusy || !$('ai-result-text').value.trim();
     $('editor-retry').classList.toggle('is-primary', !$('ai-result-text').value.trim());
   }
   $('ai-result-text').addEventListener('input', updateEditorActions);
+  // Một danh sách cho mọi bài: bài danh mục đứng đầu, dưới là từng sản phẩm. Mỗi lúc chỉ
+  // hiện một bài (openEntry = null là bài danh mục). Chỉ có một bài thì bỏ danh sách.
+  let openEntry = null;
+  const categoryNav = document.createElement('button');
+  categoryNav.type = 'button'; categoryNav.className = 'category-ai-each-tab category-ai-main-tab';
+  const categoryThumbs = document.createElement('span'), categoryNavText = document.createElement('span');
+  const categoryNavName = document.createElement('b'), categoryNavCount = document.createElement('small'), categoryBadge = document.createElement('span');
+  categoryThumbs.className = 'category-ai-main-thumbs'; categoryNavText.className = 'category-ai-each-tab-text'; categoryBadge.className = 'category-ai-each-badge';
+  categoryNavName.textContent = 'Bài danh mục';
+  categoryNavText.append(categoryNavName, categoryNavCount);
+  categoryNav.append(categoryThumbs, categoryNavText, categoryBadge);
+  categoryNav.addEventListener('click', () => showEachEntry(null));
+  function updateCategoryNav() {
+    const text = $('ai-result-text').value;
+    const state = editorBusy ? 'loading' : !text.trim() ? 'waiting' : text === editorSaved ? 'saved' : 'done';
+    categoryBadge.dataset.badge = state;
+    categoryBadge.textContent = state === 'waiting' ? 'Chưa viết' : EACH_STATES[state];
+  }
+  function renderPostNav() {
+    const items = eachEntries.map(entry => entry.nav);
+    if (editorContext && items.length) {
+      const group = document.createElement('span');
+      group.className = 'category-ai-nav-group'; group.textContent = 'Bài từng sản phẩm (' + eachEntries.length + ')';
+      items.unshift(categoryNav, group);
+    }
+    $('ai-each-nav').replaceChildren(...items);
+    $('ai-each-nav').hidden = items.length < 2;
+  }
   // Ảnh, tiêu đề đi kèm bài khi lưu nháp/đăng: theo đúng các sản phẩm đã dùng để viết.
   function showEditorProducts() {
     lastCategoryAiImages = editorContext.allImages;
     lastCategoryAiTitle = editorContext.title;
     renderImages($('ai-result-images'), editorContext.items.map(p => ({ src: p.thumbnail, title: p.title })));
     $('ai-result-images-label').textContent = editorContext.label;
+    categoryNavCount.textContent = 'Giới thiệu ' + editorContext.priceItems.length + ' sản phẩm';
+    categoryThumbs.replaceChildren(...editorContext.items.slice(0, 4).map(p => {
+      const img = document.createElement('img'); img.src = p.thumbnail; img.alt = ''; img.loading = 'lazy';
+      return img;
+    }));
   }
   // Quét link danh mục khác: bài danh mục và các bài sản phẩm của link trước không còn
   // khớp danh sách mới nên bỏ hết.
@@ -544,15 +575,15 @@
     return eachEntries.filter(isUnsaved).length + (text.trim() && text !== editorSaved ? 1 : 0);
   }
   function clearPosts() {
-    eachEntries = [];
-    $('ai-each-list').replaceChildren(); $('ai-each-nav').replaceChildren();
-    $('ai-each-nav').hidden = true;
+    eachEntries = []; openEntry = null;
+    $('ai-each-list').replaceChildren();
     $('ai-each-status').textContent = '';
     $('ai-result').hidden = true;
     $('tab-dot').hidden = true;
     $('ai-result-text').value = lastAiText = editorSaved = editorPriceInText = '';
     setEditorStatus('');
     editorContext = editorWritten = null;
+    renderPostNav();
     $('ai-result-save-status').textContent = '';
     $('ai-result-draft-library').hidden = $('ai-result-use-for-post').hidden = true;
   }
@@ -639,7 +670,6 @@
       title: 'Nội dung danh mục (' + items.length + ' sản phẩm)',
       label: 'Ảnh gửi AI: ' + images.length + '/' + items.length + ' sản phẩm đã chọn',
     };
-    $('ai-result').hidden = false;
     $('editor-panel').hidden = false;
     if (editorWritten) noteEditorChange();
     else {
@@ -649,7 +679,9 @@
     }
     updateEditorActions();
     updateEditorPriceBar();
+    renderPostNav();
     showView('content');
+    showEachEntry(null);
   });
   // Lưu bản nháp + hiện 2 lối tắt sau đó, giống trang "Lấy deal" từng sản
   // phẩm — cần nạp item vừa lưu vào cache _contentItems thì openContentModal
@@ -665,6 +697,7 @@
       $('ai-result-save-status'));
     if (!data) return null;
     editorSaved = body;
+    updateCategoryNav();
     cacheDraft(data);
     $('ai-result-draft-library').href = base + '/?page=drafts&draft=' + encodeURIComponent(data.id);
     $('ai-result-draft-library').hidden = false;
@@ -982,7 +1015,7 @@
     $('ai-each-stop').disabled = batchCancelled;
     $('ai-each-stop').textContent = batchCancelled ? 'Đang dừng…' : 'Dừng';
     const single = eachEntries.length === 1, shared = eachEntries.filter(e => !e.custom).length;
-    settingsBar.fields.hidden = single;
+    settingsBar.fields.hidden = single || !!editorContext && !openEntry;
     settingsBar.scope.textContent = eachEntries.length ? 'Áp dụng cho ' + shared + ' bài' : 'Cho các bài sản phẩm';
     // Tỷ giá dùng chung một bảng: nằm ở thanh trên, hoặc trong bài khi chỉ có 1 sản phẩm.
     const rateHome = single ? eachEntries[0].fields : settingsBar.fields;
@@ -997,7 +1030,7 @@
     }
     updateEditorPriceBar();
     const restyle = eachEntries.filter(needsRestyle).length;
-    $('ai-each-restyle').hidden = batchRunning || !restyle;
+    $('ai-each-restyle').hidden = batchRunning || !restyle || settingsBar.fields.hidden;
     $('ai-each-restyle').disabled = eachBusy;
     $('ai-each-restyle').textContent = 'Viết lại ' + restyle + ' bài theo kiểu ' + STYLE_OPTIONS.find(o => o[0] === eachStyle)[1];
     const unsaved = eachEntries.filter(isUnsaved).length;
@@ -1015,14 +1048,19 @@
       entry.postBtn.disabled = entry.saving || !entry.textarea.value.trim();
     }
   }
-  // Danh sách bên trái chọn sản phẩm, bên phải chỉ hiện bài đang chọn.
+  // Danh sách bên trái chọn bài, bên phải chỉ hiện bài đang chọn (null = bài danh mục).
   function showEachEntry(entry) {
+    openEntry = entry;
+    $('ai-result').hidden = !!entry;
+    $('ai-each-list').hidden = !entry;
+    if (entry) categoryNav.removeAttribute('aria-current'); else categoryNav.setAttribute('aria-current', 'true');
+    updateEachSettings(); updateEachBar();
     for (const other of eachEntries) {
       other.row.hidden = other !== entry;
       if (other === entry) other.nav.setAttribute('aria-current', 'true'); else other.nav.removeAttribute('aria-current');
     }
     // Chỉ cuộn trong danh sách, không kéo cả trang.
-    const list = $('ai-each-nav'), item = entry.nav;
+    const list = $('ai-each-nav'), item = entry ? entry.nav : categoryNav;
     if (item.offsetLeft < list.scrollLeft || item.offsetLeft + item.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = item.offsetLeft - 12;
     if (item.offsetTop < list.scrollTop || item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop - 12;
   }
@@ -1267,8 +1305,7 @@
     const entries = eachEntries = items.map(createEachEntry);
     if (entries.length === 1) entries[0].custom = true;
     $('ai-each-list').replaceChildren(...entries.map(entry => entry.row));
-    $('ai-each-nav').replaceChildren(...entries.map(entry => entry.nav));
-    $('ai-each-nav').hidden = entries.length < 2;
+    renderPostNav();
     entries.at(-1).next.hidden = true;
     showEachEntry(entries[0]);
     await writeEachQueue(entries);

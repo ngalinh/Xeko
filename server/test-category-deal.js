@@ -716,8 +716,9 @@ test('downloads only selected thumbnails, falls back to server proxy, reports CD
 });
 
 
-test('thanh cài đặt từng sản phẩm không trùng với Phong cách AI của bài danh mục', async () => {
-  const { dom, w, get } = setup([{ products: [product('1'), product('2')] }]);
+test('bài danh mục và bài từng sản phẩm chung một danh sách, mỗi lúc chỉ hiện một bài', async () => {
+  const deal = { images: ['https://slimages.macysassets.com/is/image/MCY/products/full.jpg'] };
+  const { dom, w, get } = setup([{ products: [product('1'), product('2')] }, deal, deal]);
   const wait = async () => { for (let i = 0; i < 8; i++) await tick(); };
   get('url').value = 'https://www.macys.com/shop/sale';
   get('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait();
@@ -730,7 +731,29 @@ test('thanh cài đặt từng sản phẩm không trùng với Phong cách AI c
   assert.equal(get('editor-panel').hidden, false);
   get('ai-each').click(); await wait();
   assert.equal(settings.hidden, false);
-  assert.equal(settings.nextElementSibling, get('ai-each-list').parentElement, 'nằm ngay trên phần từng sản phẩm');
+  // Viết từng sản phẩm xong vẫn còn bài danh mục, nằm đầu danh sách và đang ẩn.
+  const nav = get('ai-each-nav'), tabs = nav.querySelectorAll('button'), fields = settings.querySelector('.category-each-fields');
+  assert.equal(nav.hidden, false);
+  assert.equal(tabs.length, 3);
+  assert.match(tabs[0].textContent, /Bài danh mục.*2 sản phẩm.*Đã viết/);
+  assert.equal(get('ai-result').hidden, true);
+  assert.equal(tabs[1].getAttribute('aria-current'), 'true');
+  assert.equal(fields.hidden, false);
+  tabs[0].click();
+  assert.equal(get('ai-result').hidden, false);
+  assert.equal(get('ai-result-text').value, 'Bài mẫu');
+  assert.equal(get('ai-each-list').hidden, true);
+  assert.equal(fields.hidden, true, 'xem bài danh mục thì chỉ còn một hàng chọn phong cách');
+  assert.equal(nav.querySelectorAll('[aria-current]').length, 1);
+  tabs[2].click();
+  assert.equal(get('ai-result').hidden, true);
+  assert.equal(get('ai-each-list').hidden, false);
+  assert.equal(get('ai-each-list').children[1].hidden, false);
+  // Viết lại từ tab Sản phẩm thì mở đúng bài danh mục.
+  for (let i = 0; i < 40 && get('ai-content').disabled; i++) await tick();
+  get('ai-content').click();
+  assert.equal(get('ai-result').hidden, false);
+  assert.equal(tabs[0].getAttribute('aria-current'), 'true');
   dom.window.close();
 });
 
