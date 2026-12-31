@@ -130,6 +130,15 @@ test('splits mashed title/price text from Macy\u2019s product-description blob',
   dom.window.close();
 });
 
+test('bỏ chữ "undefined"/"null" do website ghép tên lỗi (thực tế gặp trên stanley1913.com)', () => {
+  const names = ['Stanley 1913 The Quencher® Straw Tumbler undefined Soft Pink Night Sky', 'undefined undefined Mug null', 'Undefined Beauty Oil', 'undefined'];
+  const dom = new JSDOM('<ul>' + names.map((name, i) => `<li><a href="/products/p-${i}"><img src="${image}?n=${i}" width="200" height="200" alt="${name}"></a><div class="price">$30</div></li>`).join('') + '</ul>', { url: 'https://www.stanley1913.com/collections/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.deepEqual([...data.products].map(p => p.title).slice(0, 3), ['Stanley 1913 The Quencher® Straw Tumbler Soft Pink Night Sky', 'Mug', 'Undefined Beauty Oil']);
+  assert.doesNotMatch(data.products[3].title, /undefined/);
+  dom.window.close();
+});
+
 test('prefers the active slideshow image over the hidden first slide (Macy\u2019s carousel tiles)', () => {
   const dom = new JSDOM(`<ul><li data-product-id=\"1\">
     <a href=\"/shop/product/dress?ID=1\">

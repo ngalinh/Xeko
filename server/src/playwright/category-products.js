@@ -2,6 +2,9 @@
 function extractCategoryProducts() {
   const products = new Map();
   const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+  // Lỗi của chính website: tên ghép từ dữ liệu trống nên dính chữ "undefined"/"null"
+  // (thực tế gặp trên stanley1913.com: "…Straw Tumbler undefined Soft Pink").
+  const cleanTitle = value => clean(clean(value).replace(/(^|\s)(?:undefined|null)(?=\s|$)/g, '$1'));
   // Không còn khoá cứng domain/đường dẫn của Macy's — chỉ yêu cầu link cùng
   // site (tránh gom nhầm link quảng cáo/affiliate ngoài trang) và ảnh https.
   const pageHost = (() => { try { return new URL(document.baseURI).hostname; } catch { return ''; } })();
@@ -148,7 +151,7 @@ function extractCategoryProducts() {
     const parsedPrice = parsePriceBlob(blob);
     const cleanedPrice = parsedPrice ? '' : clean(price);
     const finalPrice = badgePrice || parsedPrice || cleanedPrice || old?.price || '';
-    const entry = { ...link, title: clean(titlePart) || old?.title || 'Sản phẩm', thumbnail, thumbnailFallback: fallback || old?.thumbnailFallback || '', price: finalPrice };
+    const entry = { ...link, title: cleanTitle(titlePart) || old?.title || 'Sản phẩm', thumbnail, thumbnailFallback: fallback || old?.thumbnailFallback || '', price: finalPrice };
     // Không đọc được giá — kèm theo RAW html của khối card để biết giá thật
     // (nếu có) đang nằm ở đâu/dùng class gì, thay vì đoán lại selector mù.
     // Giữ nguyên field cũ của bản ghi trước nếu bản ghi mới này không có card
