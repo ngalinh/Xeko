@@ -1046,7 +1046,7 @@ $('images').addEventListener('change', (e) => {
 });
 
 // ===== AI viết thẳng vào ô Nội dung =====
-// Thanh công cụ AI (phong cách + Viết lại) nằm trên đầu ô, không còn khung kết
+// Thanh công cụ AI (phong cách + Viết bài) nằm trên đầu ô, không còn khung kết
 // quả riêng / nút "Dùng nội dung này". Tự chứa, không đụng sheet AI Editor
 // dùng chung ở tab Đăng bài.
 let _dealAiStyle = _dealQuickStyle;
@@ -1312,7 +1312,7 @@ function syncDealPriceToContent(insert) {
   const before = box.value;
   const next = dealPriceText();
   const after = applyDealPrice(before, next, insert);
-  if (after === false) { setDealAiStatus('Giá nằm liền trong câu · sửa tay hoặc bấm Viết lại để bỏ'); return; }
+  if (after === false) { setDealAiStatus('Giá nằm liền trong câu · sửa tay hoặc bấm Viết bài để bỏ'); return; }
   if (after === before) return;
   box.value = after;
   // Chỉ thêm giá thì chưa tính là người dùng sửa tay, không hỏi lại khi AI viết đè.
@@ -1961,10 +1961,6 @@ if (categoryVoice) {
     categoryVoice.focus(); render();
   });
   $('quick-voice').addEventListener('click', open);
-  root.querySelectorAll('[data-open-category-voice]').forEach(button => button.addEventListener('click', e => {
-    e.stopPropagation(); // nút nằm ngoài bảng: đừng để cú bấm này đóng luôn bảng vừa mở
-    open();
-  }));
   render();
 }
 

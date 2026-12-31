@@ -440,7 +440,7 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   assert.equal(box.value, 'Chỉ 4.xxx thôi nhé.');
   priceMode('masked').click();
   assert.equal(box.value, 'Chỉ 4.xxx thôi nhé.');
-  assert.match(get('ai-status').textContent, /Viết lại để bỏ/);
+  assert.match(get('ai-status').textContent, /Viết bài để bỏ/);
   priceMode('kg').click();
   assert.equal(box.value, 'Chỉ 4.335K + kg thôi nhé.');
   // Đổi tỷ giá: giá trong bài đổi theo.
@@ -535,8 +535,9 @@ test('Đăng nhanh: soạn và lưu yêu cầu viết cho link danh mục mà kh
   get('voice-pop').querySelector('[data-quick-back]').click();
   assert.match(get('quick-voice').textContent, /chưa lưu/);
   assert.deepEqual(guides, { '': 'Giọng chung' });
-  // Lối tắt ở khung soạn bài danh mục mở cùng màn này, không bị đóng ngay.
-  w.document.querySelector('[data-open-category-voice]').click(); await wait();
+  // Mở lại từ hàng ngoài: chữ đang gõ vẫn còn. Khung soạn bài danh mục không có lối tắt.
+  assert.equal(w.document.querySelector('[data-open-category-voice]'), null);
+  get('quick-voice').click(); await wait();
   assert.equal(get('voice-pop').hidden, false);
   assert.equal(get('category-voice').value, 'Luôn kèm #HangMy');
   get('category-voice-save').click(); await wait();
