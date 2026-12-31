@@ -896,6 +896,13 @@
     const usd = eachUsd(entry);
     return usd && eachRate ? Math.round(usd * eachRate) : null;
   }
+  // Giá VNĐ hiện cạnh giá USD, luôn có dù bài không kèm giá. Khoảng giá thì hiện cả hai đầu.
+  function eachVndText(entry) {
+    const listed = usdPrices(entry.product.price), usd = listed.length ? listed : [eachUsd(entry)].filter(Boolean);
+    if (!usd.length || !eachRate) return '';
+    const [low, high] = [Math.min(...usd), Math.max(...usd)].map(n => Math.round(n * eachRate).toLocaleString('vi-VN'));
+    return (low === high ? low : low + ' - ' + high) + ' VNĐ';
+  }
   const eachPriceText = entry => window.dealPriceTools?.text(entry.priceMode, eachAmount(entry), entry.finalInput.value) || '';
   // Đưa giá đang chọn vào bài đã viết ngay, không cần gọi lại AI.
   function syncEachPrice(entry) {
@@ -977,6 +984,7 @@
       markGroup();
     }
     updateEditorPriceBar();
+    updatePager();
     const unsaved = eachEntries.filter(isUnsaved).length;
     $('ai-each-save-all').hidden = batchRunning || eachEntries.length < 2 || !unsaved;
     $('ai-each-save-all').textContent = 'Lưu ' + unsaved + ' bản nháp';
@@ -984,6 +992,7 @@
     for (const entry of eachEntries) {
       updateEachChoices(entry);
       const label = entry.state === 'done' && entry.savedBody === entry.textarea.value ? 'saved' : entry.state;
+      entry.vnd.textContent = eachVndText(entry);
       entry.badge.textContent = EACH_STATES[label]; entry.badge.dataset.badge = label;
       entry.rewrite.disabled = batchRunning || eachBusy || busy;
       entry.saveBtn.disabled = entry.saving || !isUnsaved(entry);
@@ -998,6 +1007,21 @@
       card.classList.toggle('is-open', !!entry && entry === openEntry);
       link.title = mode === 'each' ? 'Mở bài của sản phẩm này' : 'Mở ảnh gốc';
     }
+  }
+  // Qua lại giữa các bài mà không cần tìm thẻ bên trái.
+  function updatePager() {
+    const index = eachEntries.indexOf(openEntry);
+    $('pager').hidden = mode !== 'each' || eachEntries.length < 2;
+    $('pager-index').textContent = 'Bài ' + (index + 1);
+    $('pager-total').textContent = eachEntries.length;
+    $('pager-prev').disabled = index <= 0;
+    $('pager-next').disabled = index === eachEntries.length - 1;
+  }
+  for (const [key, offset] of [['pager-prev', -1], ['pager-next', 1]]) {
+    $(key).addEventListener('click', () => {
+      const target = eachEntries[eachEntries.indexOf(openEntry) + offset];
+      if (target) showEachEntry(target);
+    });
   }
   // Mỗi lúc chỉ hiện một bài sản phẩm.
   function showEachEntry(entry) {
@@ -1063,21 +1087,7 @@
     const heading = entry.heading = el('a', 'category-ai-each-title');
     heading.href = p.url; heading.target = '_blank'; heading.rel = 'noopener noreferrer';
     entry.badge = el('span', 'category-ai-each-badge');
-    // Qua lại giữa các bài mà không cần tìm thẻ bên trái.
-    const step = (label, className, text, offset) => {
-      const button = el('button', 'category-secondary ' + className, text);
-      button.setAttribute('aria-label', label); button.title = label;
-      button.addEventListener('click', () => {
-        const target = eachEntries[eachEntries.indexOf(entry) + offset];
-        if (target) { showEachEntry(target); const same = target.row.querySelector('.' + className); (same.disabled ? target.heading : same).focus({ preventScroll: true }); }
-      });
-      return button;
-    };
-    entry.position = el('span', 'category-ai-each-position');
-    entry.prev = step('Bài trước', 'category-ai-each-prev', '‹', -1);
-    entry.next = step('Bài sau', 'category-ai-each-next', '›', 1);
-    const steps = entry.steps = el('div', 'category-ai-each-steps'); steps.append(entry.position, entry.prev, entry.next);
-    head.append(heading, entry.badge, steps);
+    head.append(heading, entry.badge);
     const price = el('div', 'category-price');
     const parsed = parseCategoryPrice(p.price);
     if (parsed.sale) {
@@ -1085,6 +1095,8 @@
       if (parsed.original) price.append(el('s', 'category-original', parsed.original));
       if (parsed.off) price.append(el('span', 'category-ai-each-off', '-' + parsed.off + '%'));
     } else price.textContent = p.price || '';
+    entry.vnd = el('span', 'category-ai-each-vnd'); entry.vnd.title = 'Giá VNĐ theo tỷ giá đang chọn';
+    price.append(entry.vnd);
 
     const loading = entry.loading = el('div', 'category-ai-each-loading');
 
@@ -1262,12 +1274,6 @@
       return entry;
     });
     if (before.length === eachEntries.length && before.every((entry, i) => entry === eachEntries[i])) return;
-    for (const [i, entry] of eachEntries.entries()) {
-      entry.position.textContent = 'Bài ' + (i + 1) + '/' + eachEntries.length;
-      entry.prev.disabled = !i;
-      entry.next.disabled = i === eachEntries.length - 1;
-      entry.steps.hidden = eachEntries.length < 2;
-    }
     $('ai-each-status').textContent = '';
     $('ai-each-list').replaceChildren(...eachEntries.map(entry => entry.row));
     showEachEntry(eachEntries.includes(openEntry) ? openEntry : eachEntries.find(isPending) || eachEntries[0] || null);

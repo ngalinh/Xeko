@@ -130,6 +130,15 @@ test('splits mashed title/price text from Macy\u2019s product-description blob',
   dom.window.close();
 });
 
+test('bỏ chữ "undefined"/"null" do website ghép tên lỗi (thực tế gặp trên stanley1913.com)', () => {
+  const names = ['Stanley 1913 The Quencher® Straw Tumbler undefined Soft Pink Night Sky', 'undefined undefined Mug null', 'Undefined Beauty Oil', 'undefined'];
+  const dom = new JSDOM('<ul>' + names.map((name, i) => `<li><a href="/products/p-${i}"><img src="${image}?n=${i}" width="200" height="200" alt="${name}"></a><div class="price">$30</div></li>`).join('') + '</ul>', { url: 'https://www.stanley1913.com/collections/sale', runScripts: 'outside-only' });
+  const data = dom.window.eval('(' + extractCategoryProducts.toString() + ')()');
+  assert.deepEqual([...data.products].map(p => p.title).slice(0, 3), ['Stanley 1913 The Quencher® Straw Tumbler Soft Pink Night Sky', 'Mug', 'Undefined Beauty Oil']);
+  assert.doesNotMatch(data.products[3].title, /undefined/);
+  dom.window.close();
+});
+
 test('prefers the active slideshow image over the hidden first slide (Macy\u2019s carousel tiles)', () => {
   const dom = new JSDOM(`<ul><li data-product-id=\"1\">
     <a href=\"/shop/product/dress?ID=1\">
@@ -579,6 +588,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(settings.hidden, true, 'chưa viết thì chưa có thanh tiến độ');
   assert.equal(cards[0].querySelector('.category-card-state').hidden, true, 'chưa viết thì thẻ không gắn nhãn');
   assert.match(one.querySelector('.category-each-share').textContent, /Áp dụng cho 2 bài/);
+  assert.deepEqual([one, two].map(row => row.querySelector('.category-ai-each-vnd').textContent), ['520.000 VNĐ', '819.000 - 1.091.740 VNĐ'], 'giá VNĐ hiện dù bài không kèm giá');
   choose(styleOf(one), 'detailed'); choose(priceOf(one), 'kg'); await wait();
   assert.equal(ai.length, 0);
   assert.deepEqual([styleOf(two).value, priceOf(two).value], ['detailed', 'kg'], 'chọn ở một bài thì bài kia theo');
@@ -589,12 +599,13 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(button(one).textContent, 'Viết bài');
   // Thẻ bên trái báo bài đã viết và mở bài, bên phải chỉ hiện 1 bài.
   assert.equal(cards[0].querySelector('.category-card-state').textContent, 'Đã viết');
-  assert.match(one.querySelector('.category-ai-each-position').textContent, /Bài 1\/2/);
+  assert.match(get('pager').textContent, /Bài 1 \/ 2/);
+  assert.equal(get('pager-prev').disabled, true);
   assert.deepEqual([one.hidden, two.hidden], [false, true]);
-  one.querySelector('.category-ai-each-next').click();
+  get('pager-next').click();
   assert.deepEqual([one.hidden, two.hidden], [true, false]);
   assert.deepEqual([...cards].map(c => c.classList.contains('is-open')), [false, true]);
-  assert.equal(two.querySelector('.category-ai-each-next').disabled, true);
+  assert.equal(get('pager-next').disabled, true);
   assert.ok(two.querySelector('.category-each-rate'), 'ô Tỷ giá đi theo bài đang mở');
   cards[0].querySelector('.category-thumb').click();
   assert.deepEqual([one.hidden, two.hidden], [false, true]);
@@ -611,6 +622,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
   rate = 30000; pick(one, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
+  assert.equal(one.querySelector('.category-ai-each-vnd').textContent, '600.000 VNĐ', 'đổi loại khách thì giá VNĐ đổi theo');
   choose(priceOf(one), '');
   assert.equal(one.querySelector('.category-each-rate').hidden, false, 'ô Tỷ giá, loại khách, brand luôn hiện');
   assert.match(text(two), /1\.250K về tay/, 'bài chỉnh riêng không theo cài đặt chung');
@@ -642,6 +654,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   const only = get('ai-each-list').children[0];
   assert.equal(text(only), 'Bài Dress 2\n#A');
   assert.equal(only.querySelector('.category-each-share').hidden, true);
+  assert.equal(get('pager').hidden, true, 'một bài thì không cần nút chuyển bài');
   assert.equal(settings.hidden, true);
 
   // Tự nhập nội dung cũng tính là có bài; xoá hết thì về Chưa viết.
@@ -747,7 +760,9 @@ test('trang danh mục: danh sách và khung viết trên một trang, đổi ki
   assert.equal(w.document.querySelector('.category-tab'), null);
   assert.deepEqual(pressed(), ['false', 'true']);
   assert.equal(get('ai-result').hidden, true);
+  assert.equal(get('pager').hidden, false);
   get('ai-content').click();
+  assert.equal(get('pager').hidden, true);
   assert.deepEqual(pressed(), ['true', 'false']);
   assert.equal(get('ai-result').hidden, false);
   assert.equal(get('ai-result-text').value, 'Bài mẫu');
