@@ -40,7 +40,12 @@
   async function pollDealJob(jobId, signal) {
     for (let i = 0; i < 200; i++) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      if (i > 0) await new Promise(resolve => setTimeout(resolve, 3000));
+      // Bấm Dừng giữa lúc chờ thì thoát ngay, không đợi hết 3 giây.
+      if (i > 0) await new Promise(resolve => {
+        const done = () => { clearTimeout(timer); signal?.removeEventListener('abort', done); resolve(); };
+        const timer = setTimeout(done, 3000);
+        signal?.addEventListener('abort', done);
+      });
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const res = await fetch(base + '/api/deal-job/' + encodeURIComponent(jobId), { signal });
       let job;
@@ -259,21 +264,66 @@
       }
       const go = document.createElement('button'); go.type = 'button'; go.className = 'category-go';
       go.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-      go.prepend('Lấy deal');
+      const goLabel = document.createElement('span'); goLabel.textContent = 'Lấy deal'; go.prepend(goLabel);
       go.setAttribute('aria-label', 'Lấy deal ' + displayTitle);
       go.addEventListener('click', () => {
         const button = root.querySelector('[data-deal-id="go"]');
         if (button.disabled) { $('error').textContent = 'Đang lấy một sản phẩm khác. Vui lòng đợi hoàn tất.'; return; }
-        root.querySelector('[data-deal-id="url"]').value = product.url;
-        document.querySelector('[data-deal-tab="product"]').click();
-        button.click();
+        openProduct(product, button);
       });
       card.append(media, title, price, go); $('grid').append(card);
-      cards.set(product.id, { card, checkbox, link, state, title });
+      cards.set(product.id, { card, checkbox, link, state, title, go });
     }
+    markFetching();
+    $('back-list').hidden = products.length < 2;
+    $('back-list-label').textContent = 'Danh sách ' + products.length + ' sản phẩm';
     syncPosts();
     update();
   }
+  // Lấy deal một sản phẩm ngay trong danh sách: vẫn ở lại danh sách, thẻ đó báo đang
+  // lấy; có kết quả mới chuyển sang trang sản phẩm. Lỗi thì báo tại chỗ.
+  let fetchingId = null, listScroll = 0;
+  function markFetching() {
+    for (const [id, { card, go }] of cards) {
+      const on = id === fetchingId;
+      card.classList.toggle('is-fetching', on);
+      go.setAttribute('aria-busy', String(on));
+      go.firstChild.textContent = on ? 'Đang lấy' : 'Lấy deal';
+    }
+  }
+  function pageScroller() {
+    for (let el = root; el; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+    }
+    return document.scrollingElement;
+  }
+  const scrollPage = top => { const el = pageScroller(); if (el) el.scrollTop = top; };
+  function openProduct(product, button) {
+    $('url').value = product.url;
+    $('error').textContent = '';
+    fetchingId = product.id; markFetching();
+    root.addEventListener('deal:fetched', e => {
+      fetchingId = null; markFetching();
+      if (!e.detail.ok) {
+        $('error').textContent = 'Không lấy được deal “' + product.title + '”. ' + root.querySelector('[data-deal-id="error"]').textContent.replace(/^❌\s*/, '');
+        $('url').value = categoryUrl;
+        return;
+      }
+      // Đã sang Lịch sử / Cài đặt thì không kéo về; tab "Lấy deal" sẽ mở đúng sản phẩm này.
+      if (root.querySelector('#deal-category-panel').hidden) return;
+      listScroll = pageScroller()?.scrollTop || 0;
+      document.querySelector('[data-deal-tab="product"]').click();
+      scrollPage(0);
+    }, { once: true });
+    button.click();
+  }
+  $('back-list').addEventListener('click', () => {
+    $('url').value = categoryUrl;
+    $('url').dispatchEvent(new Event('input'));
+    root.dataset.dealLastResult = 'category';
+    document.querySelector('[data-deal-tab="category"]').click();
+    scrollPage(listScroll);
+  });
   function toggleProduct(product, on) {
     if (on) selected.add(product.id); else selected.delete(product.id);
     const { card, checkbox } = cards.get(product.id);
@@ -356,6 +406,8 @@
     const url = append ? nextUrl : $('url').value.trim();
     if (!url) { if (!append) $('error').textContent = 'Chưa nhập link'; return; }
     if (!append && !confirmed && !canLeavePosts(url)) return;
+    // Nút Dừng nằm cạnh chỗ đang báo tiến độ: dòng dưới ô link, hoặc nút "Tải trang tiếp".
+    if (append) $('more').after($('cancel-load')); else autoChecking?.append($('cancel-load'));
     busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = ''; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {
@@ -392,7 +444,7 @@
       nextUrl = data.nextUrl && !visited.has(data.nextUrl) ? data.nextUrl : null;
       render();
     } catch (e) {
-      if (e.name === 'AbortError') { $('error').textContent = ''; return; }
+      if (e.name === 'AbortError') { $('error').textContent = ''; return false; }
       $('status').textContent = ''; $('error').textContent = e.message;
       // Không tìm thấy sản phẩm nào trên site mới — in luôn lý do từng link bị
       // loại (quá nhỏ, khác origin, hay không đọc được URL ảnh lazy-load) để
@@ -465,7 +517,9 @@
     }
     if (autoUrl && !canLeavePosts(autoUrl)) return;
     setAutoChecking(true);
-    try { await load(false, true); } finally { setAutoChecking(false); }
+    let finished;
+    try { finished = await load(false, true); } finally { setAutoChecking(false); }
+    if (finished === false) return; // đã bấm Dừng thì không chuyển sang lấy một sản phẩm
     if (products.length >= 2) {
       document.querySelector('[data-deal-tab="category"]')?.click();
     } else {

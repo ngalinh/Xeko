@@ -971,6 +971,9 @@ function setUrlProgress(on, text, label = 'Đang lấy deal') {
     bar.querySelector('[data-auto-detail]').textContent = on ? quickJobName($('url').value.trim()) : '';
   }
   if (sr) sr.textContent = on ? (text || '') : '';
+  const back = root.querySelector('[data-category="back-list"]');
+  if (back) back.disabled = on;
+  if ($('loading')) $('loading').hidden = !on; // khung xám giữ chỗ, không để trang trắng
   if (autoGo) { autoGo.disabled = on; autoGo.setAttribute('aria-busy', String(on)); }
   if (input) input.title = on ? (text || '') : '';
 }
@@ -1943,6 +1946,7 @@ async function fetchDeal() {
     ? ' và lấy ảnh lần lượt từng màu (có thể mất vài phút)...'
     : ' và tự bấm ảnh thu nhỏ để gom ảnh sản phẩm...'));
 
+  let ok = false;
   try {
     const startRes = await fetch(BASE_URL + '/api/get-deal', {
       method: 'POST',
@@ -2151,6 +2155,7 @@ async function fetchDeal() {
       img.src = BASE_URL + '/api/get-deal-image?file=' + encodeURIComponent(data.screenshotFile);
       $('shot').append(img);
     }
+    ok = true;
     return true;
   } catch (e) {
     setStatus('');
@@ -2160,6 +2165,8 @@ async function fetchDeal() {
     loadDealHistory();
     btn.disabled = false;
     $('engines').disabled = false;
+    // Lấy từ danh sách danh mục thì category-deal.js chờ tin này để chuyển trang.
+    root.dispatchEvent(new CustomEvent('deal:fetched', { detail: { ok } }));
   }
 }
 $('images-select-all').addEventListener('change', (event) => {

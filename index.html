@@ -4885,7 +4885,7 @@
       </div>
       <div class="deal-under">
         <div class="deal-jobs">
-          <div class="deal-quick-job deal-quick-job--running" data-auto-checking hidden aria-hidden="true"><span class="deal-quick-job-icon"></span><b data-auto-label></b><span class="deal-quick-job-detail" data-auto-detail></span></div>
+          <div class="deal-quick-job deal-quick-job--running" data-auto-checking hidden><span class="deal-quick-job-icon" aria-hidden="true"></span><b data-auto-label aria-hidden="true"></b><span class="deal-quick-job-detail" data-auto-detail aria-hidden="true"></span><button type="button" class="deal-quick-job-stop" data-category="cancel-load" hidden>Dừng</button></div>
           <div class="deal-quick-jobs" data-deal-id="quick-jobs" role="status" aria-live="polite"></div>
         </div>
         <div class="deal-sites-hint" data-deal-sites-hint aria-live="polite">Checked: Macy's, Tommy Hilfiger, Belk, Calvin Klein, Sephora, Amazon, Stanley 1913</div>
@@ -4942,7 +4942,6 @@
       </div>
       <form data-category="form" class="category-input-row deal-url-actions" data-deal-panel="category" hidden>
         <button type="submit" data-category="go" hidden>Lấy danh sách</button>
-        <button type="button" class="category-secondary" data-category="cancel-load" hidden>Dừng</button>
       </form>
       <div class="deal-url-actions" hidden>
         <button id="deal-go" data-deal-id="go"><svg class="xi" style="width:16px;height:16px;margin-right:6px;"><use href="#ic-search"/></svg>Lấy deal</button>
@@ -5032,7 +5031,12 @@
     </div>
   </section>
   <div id="deal-product-panel" data-deal-panel="product" hidden>
+  <button type="button" class="deal-back-list" data-category="back-list" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg><span data-category="back-list-label"></span></button>
   <div class="card">
+    <div class="deal-skeleton" data-deal-id="loading" aria-hidden="true" hidden>
+      <div><i class="deal-sk-title"></i><i class="deal-sk-price"></i><div class="deal-sk-images"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div><i class="deal-sk-bar"></i><i class="deal-sk-text"></i></div>
+    </div>
     <div class="deal-one">
     <div class="deal-one-product">
     <section data-deal-id="product-info" class="deal-product-info" hidden>

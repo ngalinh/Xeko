@@ -525,7 +525,12 @@
 .deal-workspace .deal-quick-job--error .deal-quick-job-detail { white-space:normal; }
 .deal-workspace .deal-quick-job button { flex:none; height:26px; margin:0; padding:0 6px; border:0; border-radius:6px; background:transparent; color:#2563eb; font:inherit; font-size:13px; font-weight:600; box-shadow:none; cursor:pointer; }
 .deal-workspace .deal-quick-job button.deal-quick-job-close { width:26px; margin-left:-6px; padding:0; color:var(--deal-muted); font-size:16px; font-weight:400; }
-.deal-workspace .deal-quick-job button:hover { background:var(--deal-soft); }
+.deal-workspace .deal-quick-job button.deal-quick-job-stop { margin-left:4px; padding:0 10px; border:1px solid var(--deal-line); border-radius:7px; background:var(--deal-bg); color:var(--deal-text); font-size:12.5px; }
+.deal-workspace .deal-quick-job button.deal-quick-job-stop[hidden] { display:none; }
+.deal-workspace .category-catalog .deal-quick-job-stop { display:block; height:34px; min-height:0; margin:8px auto 4px; padding:0 16px; border:1px solid var(--deal-line); border-radius:9px; background:var(--deal-bg); color:var(--deal-text); font-size:13px; font-weight:600; }
+.deal-workspace .category-catalog .deal-quick-job-stop[hidden] { display:none; }
+.deal-workspace .category-catalog .deal-quick-job-stop:hover { background:var(--deal-soft); }
+.deal-workspace .deal-quick-job button:hover, .deal-workspace .deal-quick-job button.deal-quick-job-stop:hover { background:var(--deal-soft); }
 [data-theme=dark] .deal-workspace .deal-quick-job button.deal-quick-job-more { color:#93c5fd; }
 [data-theme=dark] .deal-workspace .deal-quick-job--error b { color:#fca5a5; }
 @keyframes dealJobSpin { to { transform:rotate(360deg); } }
@@ -1222,7 +1227,7 @@
 .deal-workspace .deal-price-line .price-section[hidden], .deal-workspace .deal-price-line:has(.no-price) > .price { display:none; }
 .deal-workspace .deal-price-line .price:nth-child(n) { display:block; height:auto; margin:0; padding:0; background:none; border-radius:0; font-size:16px; font-weight:600; line-height:1.35; font-variant-numeric:tabular-nums; color:var(--deal-text); white-space:nowrap; }
 .deal-workspace .deal-price-line .price-section .price.is-empty:nth-child(n), .deal-workspace .deal-price-line:has(.no-price) > .price:nth-child(n) { display:none; }
-.deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { margin-left:auto; font-size:26px; font-weight:800; letter-spacing:-.01em; color:var(--xk-primary, #2563EB); transition:opacity .15s; }
+.deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { margin-left:auto; font-size:18px; font-weight:700; letter-spacing:-.01em; color:var(--xk-primary, #2563EB); transition:opacity .15s; }
 .deal-workspace .deal-price-line .price-section:not(.no-price) .price[data-deal-id=price]:nth-child(n) { color:#dc2626; }
 .deal-workspace .deal-price-line .deal-original-price:nth-child(n) { font-size:14px; font-weight:500; color:var(--deal-muted); text-decoration:line-through; }
 .deal-workspace .deal-price-line .price[data-deal-id=discount]:nth-child(n) { padding:1px 7px; border-radius:6px; background:#fee2e2; color:#dc2626; font-size:12px; font-weight:700; line-height:1.5; }
@@ -1251,7 +1256,7 @@
 @media (max-width:600px) {
   .deal-workspace textarea.deal-product-name { font-size:18px; }
   .deal-workspace .deal-price-line, .deal-workspace .deal-price-line .price-section { column-gap:7px; }
-  .deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { font-size:21px; }
+  .deal-workspace .deal-price-line > .price[data-deal-id=price-vnd]:nth-child(n) { font-size:17px; }
   .deal-workspace .deal-one .images-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
   .deal-workspace .deal-one .images-heading { width:auto; gap:4px 10px; }
   .deal-workspace .deal-one .images-toolbar { width:auto; }
@@ -1331,7 +1336,7 @@
 .deal-workspace .category-ai-each-head { align-items:center; justify-content:flex-start; gap:10px; margin:16px 0 4px; }
 .deal-workspace .category-ai-each-title { font-size:16px; }
 .deal-workspace .category-ai-each-editor > .category-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
-.deal-workspace .category-ai-each-vnd { margin-left:auto; color:var(--xk-primary, #2563EB); font-size:22px; font-weight:800; line-height:1.3; white-space:nowrap; }
+.deal-workspace .category-ai-each-vnd { margin-left:auto; color:var(--xk-primary, #2563EB); font-size:18px; font-weight:700; line-height:1.3; white-space:nowrap; }
 .deal-workspace .category-ai-each-vnd:empty { display:none; }
 [data-theme=dark] .deal-workspace .category-ai-each-vnd { color:#60a5fa; }
 .deal-workspace .category-ai-each-gallery { display:flex; flex-wrap:wrap; gap:8px; max-width:none; margin-top:10px; }
@@ -1402,3 +1407,26 @@
     [data-theme=dark] :is(.category-each-field, .ai-bar-field) select option:checked { background:rgba(96,165,250,.16); color:#93c5fd; }
   }
 }
+
+/* Lấy deal một sản phẩm từ danh mục: thẻ báo đang lấy, nút quay lại danh sách. */
+.deal-workspace .category-catalog .category-product .category-go[aria-busy=true] svg { display:none; }
+.deal-workspace .category-catalog .category-product .category-go[aria-busy=true]::before { content:''; flex:none; width:12px; height:12px; box-sizing:border-box; border:2px solid #bfdbfe; border-top-color:#2563eb; border-radius:50%; animation:dealJobSpin .8s linear infinite; }
+.deal-workspace .category-product.is-fetching .category-media img { opacity:.55; }
+.deal-workspace .deal-back-list { display:inline-flex; align-items:center; gap:6px; height:36px; min-height:0; margin:0 0 10px; padding:0 14px 0 9px; border:1px solid var(--deal-line); border-radius:10px; background:var(--deal-bg); color:var(--deal-text); font-size:13.5px; font-weight:600; box-shadow:none; }
+.deal-workspace .deal-back-list[hidden] { display:none; }
+.deal-workspace .deal-back-list:disabled { opacity:.5; cursor:not-allowed; }
+.deal-workspace .deal-back-list:hover:not(:disabled) { background:var(--deal-soft); color:var(--xk-primary, #2563EB); }
+/* Khung xám giữ chỗ khi đang lấy deal; không có gì để hiện thì ẩn luôn thẻ trắng. */
+.deal-workspace #deal-product-panel > .card:has(> .deal-skeleton[hidden]):has(.deal-product-info[hidden]) { display:none; }
+.deal-workspace .deal-skeleton { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:48px; }
+.deal-workspace .deal-skeleton[hidden] { display:none; }
+.deal-workspace .deal-skeleton i { display:block; border-radius:8px; background:var(--deal-line); opacity:.6; animation:dealSkeleton 1.4s ease-in-out infinite; }
+.deal-workspace .deal-sk-title { width:75%; height:24px; }
+.deal-workspace .deal-sk-price { width:35%; height:18px; margin:12px 0 26px; }
+.deal-workspace .deal-sk-images { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.deal-workspace .deal-sk-images i { aspect-ratio:4 / 5; border-radius:12px; }
+.deal-workspace .deal-sk-bar { width:70%; height:36px; margin-bottom:14px; }
+.deal-workspace .deal-sk-text { height:320px; border-radius:12px; }
+@keyframes dealSkeleton { 50% { opacity:.3; } }
+@media (max-width:900px) { .deal-workspace .deal-skeleton { grid-template-columns:minmax(0,1fr); gap:20px; } .deal-workspace .deal-sk-text { height:160px; } }
+@media (prefers-reduced-motion:reduce) { .deal-workspace .deal-skeleton i { animation:none; } }
