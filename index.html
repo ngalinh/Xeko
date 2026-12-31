@@ -8346,7 +8346,15 @@
     async function aiSuggestFromUrls(urls, style, category, productName, captionContext) {
       const form = new FormData();
       for (const url of (urls || []).slice(0, 5)) {
-        try { form.append('images', await (await fetch(url)).blob(), 'image.jpg'); } catch { /* bỏ qua ảnh lỗi */ }
+        // Website chặn tải ảnh từ trình duyệt thì lấy qua server, để AI không bị thiếu ảnh.
+        for (const src of [url, BASE_URL + '/api/product-image?url=' + encodeURIComponent(url)]) {
+          try {
+            const res = await fetch(src);
+            if (!res.ok) continue;
+            form.append('images', await res.blob(), 'image.jpg');
+            break;
+          } catch { /* thử cách sau, không được thì bỏ qua ảnh lỗi */ }
+        }
       }
       form.append('style', style || 'short');
       form.append('category', category || '');

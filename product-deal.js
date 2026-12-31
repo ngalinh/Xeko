@@ -1946,7 +1946,7 @@ async function fetchDeal() {
     ? ' và lấy ảnh lần lượt từng màu (có thể mất vài phút)...'
     : ' và tự bấm ảnh thu nhỏ để gom ảnh sản phẩm...'));
 
-  let ok = false;
+  let ok = false, fetched = null;
   try {
     const startRes = await fetch(BASE_URL + '/api/get-deal', {
       method: 'POST',
@@ -1959,6 +1959,7 @@ async function fetchDeal() {
     }
     if (!startRes.ok || !start.jobId) throw new Error(start.error || 'Lỗi không rõ');
     const data = await pollDealJob(start.jobId);
+    fetched = data;
     _dealHistoryId = data.historyId || null;
 
     const colorNote = Array.isArray(data.debug?.colors) && data.debug.colors.length > 1
@@ -2165,8 +2166,9 @@ async function fetchDeal() {
     loadDealHistory();
     btn.disabled = false;
     $('engines').disabled = false;
-    // Lấy từ danh sách danh mục thì category-deal.js chờ tin này để chuyển trang.
-    root.dispatchEvent(new CustomEvent('deal:fetched', { detail: { ok } }));
+    // Lấy từ danh sách danh mục thì category-deal.js chờ tin này để chuyển trang,
+    // và giữ lại ảnh để viết bài khỏi phải lấy lần nữa.
+    root.dispatchEvent(new CustomEvent('deal:fetched', { detail: { ok, url, data: fetched } }));
   }
 }
 $('images-select-all').addEventListener('change', (event) => {

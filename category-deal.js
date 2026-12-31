@@ -602,7 +602,7 @@
     return [...eachCache.values()].filter(isUnsaved).length + (text.trim() && text !== editorSaved ? 1 : 0);
   }
   function clearPosts() {
-    eachEntries = []; eachCache.clear(); openEntry = null; editorStylePicked = false;
+    eachEntries = []; eachCache.clear(); dealCache.clear(); openEntry = null; editorStylePicked = false;
     $('ai-each-list').replaceChildren();
     $('ai-each-status').textContent = '';
     $('ai-result-text').value = lastAiText = editorSaved = editorPriceInText = '';
@@ -1047,6 +1047,7 @@
       updateEachChoices(entry);
       const label = entry.state === 'done' && entry.savedBody === entry.textarea.value ? 'saved' : entry.state;
       entry.vnd.textContent = eachVndText(entry);
+      entry.imageNote.textContent = entry.state === 'loading' ? '' : IMAGE_NOTES[entry.imageSource];
       entry.badge.textContent = EACH_STATES[label]; entry.badge.dataset.badge = label;
       entry.rewrite.disabled = batchRunning || eachBusy || busy;
       entry.saveBtn.disabled = entry.saving || !isUnsaved(entry);
@@ -1096,6 +1097,29 @@
     entry.heading.title = title;
     entry.textarea.setAttribute('aria-label', 'Nội dung bài viết — ' + title);
   }
+  // Deal đã lấy bằng nút "Lấy deal" (theo link sản phẩm): viết bài dùng luôn, khỏi lấy lại.
+  const dealCache = new Map();
+  function applyDeal(entry, data) {
+    const images = validDealImages(data?.images).slice(0, 5);
+    if (!images.length) return false;
+    entry.images = images; entry.imageSource = 'deal';
+    entry.dealPrice = String(data.price || '');
+    if (GENERIC_TITLES.test(entry.title)) setEachTitle(entry, dealTitle(data) || entry.title);
+    renderEachImages(entry, images);
+    return true;
+  }
+  root.addEventListener('deal:fetched', ({ detail }) => {
+    const p = detail.ok && products.find(item => item.url === detail.url);
+    if (!p || !validDealImages(detail.data?.images).length) return;
+    dealCache.set(p.url, detail.data);
+    const entry = eachCache.get(p.id);
+    if (entry && entry.state !== 'loading') { applyDeal(entry, detail.data); updateEachBar(); }
+  });
+  const IMAGE_NOTES = {
+    '': 'Bấm Viết bài sẽ tự lấy thêm ảnh sản phẩm',
+    category: 'Chỉ có 1 ảnh từ danh mục vì chưa lấy được ảnh ở trang sản phẩm. Bấm “Lấy deal” ở thẻ sản phẩm để thử lại.',
+    deal: '',
+  };
   function renderEachImages(entry, sources) {
     entry.gallery.replaceChildren(...sources.map((src, i) => {
       const link = el('a', 'category-ai-each-shot');
@@ -1109,7 +1133,7 @@
       });
       link.append(img);
       return link;
-    }));
+    }), entry.imageNote);
   }
   // Lưu lại đúng 1 lần cho mỗi phiên bản nội dung: bấm "Đăng bài" sau khi đã
   // lưu thì dùng lại bản nháp cũ, không tạo trùng.
@@ -1131,7 +1155,7 @@
     return data;
   }
   function createEachEntry(p) {
-    const entry = { product: p, images: [], state: 'ready', saving: false, savedBody: null, savedData: null, aiText: '',
+    const entry = { product: p, images: [], imageSource: '', imageNote: el('span', 'category-ai-each-image-note'), state: 'ready', saving: false, savedBody: null, savedData: null, aiText: '',
       style: eachStyle, writtenStyle: '', custom: false, priceMode: eachPrice, priceInText: '', dealPrice: '' };
     const row = entry.row = el('article', 'category-ai-each-item');
     const gallery = entry.gallery = el('div', 'category-ai-each-gallery');
@@ -1233,6 +1257,7 @@
     row.append(editor, actions);
     renderEachImages(entry, [p.thumbnail]);
     setEachTitle(entry, productDisplayTitle(p));
+    if (dealCache.has(p.url)) applyDeal(entry, dealCache.get(p.url));
     return entry;
   }
   // Danh sách không đọc được tên ("Sản phẩm") → lấy tên thật từ trang sản phẩm.
@@ -1240,28 +1265,35 @@
     const name = String(data.debug?.jsonLdProducts?.[0]?.name || '').trim();
     return name || String(data.debug?.pageTitle || '').split(/\s+[|–—]\s+/)[0].trim();
   }
+  async function fetchEachDeal(entry) {
+    const engine = root.querySelector('input[name="engine"]:checked')?.value || 'firefox';
+    const proxy = root.querySelector('[data-deal-id="proxy"]')?.value.trim() || undefined;
+    const startRes = await fetch(base + '/api/get-deal', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: entry.product.url, engine, proxy, allColors: false }),
+    });
+    const start = await startRes.json();
+    if (!startRes.ok || !start.jobId) throw new Error(start.error || 'Không lấy được deal.');
+    if (!applyDeal(entry, await pollDealJob(start.jobId))) throw new Error('Không tìm thấy ảnh sản phẩm.');
+  }
   async function writeEachEntry(entry) {
     const p = entry.product, style = entry.style;
     setEachState(entry, 'loading', entry.images.length ? 'Đang soạn nội dung…' : 'Đang lấy ảnh và thông tin sản phẩm…');
     try {
       if (!entry.images.length) {
-        const engine = root.querySelector('input[name="engine"]:checked')?.value || 'firefox';
-        const proxy = root.querySelector('[data-deal-id="proxy"]')?.value.trim() || undefined;
-        const startRes = await fetch(base + '/api/get-deal', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: p.url, engine, proxy, allColors: false }),
-        });
-        let start;
-        try { start = await startRes.json(); } catch { throw new Error('Server phản hồi không hợp lệ.'); }
-        if (!startRes.ok || !start.jobId) throw new Error(start.error || 'Không lấy được deal.');
-        const data = await pollDealJob(start.jobId);
-        const images = validDealImages(data.images).slice(0, 5);
-        if (!images.length) throw new Error('Không tìm thấy ảnh sản phẩm.');
-        entry.images = images;
-        entry.dealPrice = String(data.price || '');
-        if (GENERIC_TITLES.test(entry.title)) setEachTitle(entry, dealTitle(data) || entry.title);
-        renderEachImages(entry, images);
-        setEachState(entry, 'loading', 'Đã lấy ' + images.length + ' ảnh · Đang soạn nội dung…');
+        // Đang lấy đúng sản phẩm này bằng nút "Lấy deal" trong lúc chờ tới lượt thì đã có sẵn.
+        if (!dealCache.has(p.url) || !applyDeal(entry, dealCache.get(p.url))) {
+          try {
+            await fetchEachDeal(entry);
+          } catch {
+            // Trang sản phẩm chặn hoặc không có ảnh: vẫn viết bằng ảnh, tên và giá của danh mục.
+            entry.images = [entry.gallery.querySelector('img')?.src || p.thumbnail];
+            entry.imageSource = 'category';
+          }
+        }
+        setEachState(entry, 'loading', entry.imageSource === 'deal'
+          ? 'Đã lấy ' + entry.images.length + ' ảnh · Đang soạn nội dung…'
+          : 'Chưa lấy được trang sản phẩm, dùng ảnh danh mục · Đang soạn nội dung…');
       }
       if (entry.priceMode && entry.priceMode !== 'final') await eachRatePending;
       const priceText = eachPriceText(entry);

@@ -1430,3 +1430,5 @@
 @keyframes dealSkeleton { 50% { opacity:.3; } }
 @media (max-width:900px) { .deal-workspace .deal-skeleton { grid-template-columns:minmax(0,1fr); gap:20px; } .deal-workspace .deal-sk-text { height:160px; } }
 @media (prefers-reduced-motion:reduce) { .deal-workspace .deal-skeleton i { animation:none; } }
+.deal-workspace .category-ai-each-image-note { align-self:center; flex:1 1 180px; min-width:0; color:var(--deal-muted); font-size:13px; line-height:1.45; }
+.deal-workspace .category-ai-each-image-note:empty { display:none; }
