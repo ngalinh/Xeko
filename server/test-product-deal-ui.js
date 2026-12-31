@@ -346,7 +346,7 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   const priceSelect = root.querySelector('[data-deal-id="price-mode"]');
   const pick = value => { priceSelect.value = value; priceSelect.dispatchEvent(new w.Event('change')); };
   const disabled = () => ['final', 'kg', 'masked'].map(m => priceSelect.querySelector('[value="' + m + '"]').disabled);
-  assert.equal(get('rate-menu').hidden, true, 'không kèm giá thì không hiện tỷ giá');
+  assert.equal(get('rate-menu').hidden, false, 'Brand, Loại khách luôn hiện');
   let suggestBody = null;
   w.fetch = async (url, opts) => {
     if (url.includes('/api/deal-job/')) {
@@ -363,9 +363,13 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   await new Promise(resolve => setTimeout(resolve, 20));
   assert.deepEqual(disabled(), [false, false, false]);
   root.querySelectorAll('.draft-image')[0].checked = true;
-  // Chưa có tỷ giá vẫn chọn được giá VNĐ: ô Tỷ giá hiện ra để nhập, chưa nhập thì không viết.
-  pick('kg');
-  assert.equal(get('rate-menu').hidden, false);
+  // Chưa có tỷ giá vẫn chọn được giá VNĐ: nhập ở ô Tỷ giá, chưa nhập thì không viết.
+  // Bấm nút trên hàng nút liền cũng như chọn trong <select>.
+  const seg = priceSelect.nextElementSibling, on = () => seg.querySelector('.is-on').dataset.value;
+  assert.equal(priceSelect.hidden, true);
+  assert.equal(on(), '');
+  seg.querySelector('[data-value=kg]').click();
+  assert.deepEqual([priceSelect.value, on()], ['kg', 'kg']);
   assert.equal(get('price-preview').textContent, 'Chưa có tỷ giá');
   get('ai-retry').disabled = false; get('ai-retry').click();
   assert.equal(suggestBody, null);
@@ -374,9 +378,9 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   get('rate-menu-rate').dispatchEvent(new w.Event('input'));
   // 170 * 25500 = 4,335,000 — nhập ở ô nào cũng dùng chung một tỷ giá.
   assert.equal(get('price-preview').textContent, '4.335K + kg');
-  assert.match(get('rate-menu-label').textContent, /^25\.500 · CTV/);
+  assert.equal(get('rate-menu-group').querySelector('.is-on').dataset.group, 'ctv');
   pick('');
-  assert.equal(get('rate-menu').hidden, true);
+  assert.equal(on(), '', 'đổi bằng code thì hàng nút theo');
   assert.equal(get('price-vnd').textContent, '4.335.000 VNĐ');
 
   // Chưa chọn chế độ giá nào: AI suggest không có priceText.

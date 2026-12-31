@@ -609,14 +609,14 @@
       display: flex; align-items: center; justify-content: center;
     }
     .ai-sheet-close:hover { background: #e2e8f0; }
+    /* Cùng kiểu nút liền với chỗ chọn phong cách ở trang Lấy deal (.deal-quick-seg). */
     .ai-style-chip {
-      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
-      padding: 6px 12px; border-radius: 999px; border: 1.5px solid #e2e8f0;
-      background: #fff; color: #475569; font-size: 13px; font-weight: 600;
-      white-space: nowrap; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      flex: 1 0 auto; height: 34px; padding: 0 14px; border: 0; border-radius: 8px;
+      background: transparent; color: #64748b; font-size: 13px; font-weight: 500;
+      white-space: nowrap; cursor: pointer;
     }
-    .ai-style-chip:hover { border-color: #a5b4fc; background: #f0f0ff; }
-    .ai-style-chip.active { border-color: #6366f1; background: #eef2ff; color: #4f46e5; }
+    .ai-style-chip:hover { color: #1e293b; }
+    .ai-style-chip.active { background: #fff; color: #2563eb; font-weight: 600; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
     .ai-style-chip:disabled { cursor: progress; opacity: 0.6; }
     .ai-spinner {
       width: 18px; height: 18px; border: 2px solid #c7d2fe; border-top-color: #6366f1;
@@ -626,8 +626,9 @@
     [data-theme="dark"] .ai-sheet { background: #1e1b40; }
     [data-theme="dark"] .ai-sheet-title { color: #e0e0f0; }
     [data-theme="dark"] .ai-sheet-close { background: #2a2a4a; color: #a0a0c0; }
-    [data-theme="dark"] .ai-style-chip { background: #252545; border-color: #3a3a5a; color: #c3c8e6; }
-    [data-theme="dark"] .ai-style-chip.active { background: #2d2b60; border-color: #6366f1; color: #b9c0ff; }
+    [data-theme="dark"] .ai-style-chip { color: #a0a8c8; }
+    [data-theme="dark"] .ai-style-chip:hover { color: #e0e0f0; }
+    [data-theme="dark"] .ai-style-chip.active { background: #334155; color: #93c5fd; }
 
     /* Input area */
     .input-area {
@@ -3752,7 +3753,7 @@
     /* Hàng nút AI trong khung soạn — bài AI được viết thẳng vào #msgInput */
     .ai-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #f5f4ff; border-bottom: 1px solid #dddcfb; }
     .ai-bar[hidden] { display: none; }
-    .ai-bar-styles { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .ai-bar-styles { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; border-radius: 10px; background: #e9edf7; }
     .ai-bar-styles::-webkit-scrollbar { display: none; }
     .ai-bar input { flex: 1; min-width: 110px; box-sizing: border-box; padding: 7px 13px; border: 1px solid #dddcfb; border-radius: 999px; background: #fff; color: var(--post-text); font-size: 13px; outline: none; }
     .ai-bar input:focus { border-color: #6366f1; }
@@ -3763,6 +3764,7 @@
     .ai-bar-btn .ai-spinner { width: 14px; height: 14px; }
     #postComposer.ai-busy #msgInput { opacity: 0.5; }
     [data-theme="dark"] .ai-bar { background: #1e1b40; border-color: #38366b; }
+    [data-theme="dark"] .ai-bar-styles { background: #16172b; }
     [data-theme="dark"] .ai-bar input { background: #16172b; border-color: #3a3a5a; }
     [data-theme="dark"] .ai-bar-btn { color: #b9c0ff; }
     [data-theme="dark"] .ai-bar-btn:hover:not(:disabled) { background: #2d2b60; }
@@ -4197,7 +4199,7 @@
             <h4>5️⃣ Trợ lý AI (AI Editor)</h4>
             <p>Bấm nút <span class="guide-tag">AI</span> cạnh ô soạn để mở AI Editor:</p>
             <ol>
-              <li>Chọn <strong>phong cách</strong>: <strong>⚡ Ngắn gọn</strong>, <strong>📖 Chi tiết</strong>, <strong>✨ Kể chuyện</strong>, <strong>🔥 Quảng cáo</strong> hoặc <strong>🚀 Viral</strong>.</li>
+              <li>Chọn <strong>phong cách</strong>: <strong>Ngắn gọn</strong>, <strong>Chi tiết</strong>, <strong>Kể chuyện</strong>, <strong>Quảng cáo</strong> hoặc <strong>Viral</strong>.</li>
               <li>(Tuỳ chọn) Nhập <strong>tên/mô tả sản phẩm cần focus</strong> để AI viết đúng trọng tâm.</li>
               <li>Xem kết quả — bấm <strong>↻</strong> để tạo lại, hoặc <strong>Dùng nội dung này</strong> để đưa vào ô soạn.</li>
             </ol>
@@ -4495,11 +4497,11 @@
 
   <div class="ai-bar" id="aiBar" role="group" aria-label="AI viết bài" hidden>
     <div class="ai-bar-styles">
-      <button type="button" class="ai-style-chip" data-style="short" onclick="selectAiStyle(this)"><span aria-hidden="true">⚡</span>Ngắn gọn</button>
-      <button type="button" class="ai-style-chip" data-style="detailed" onclick="selectAiStyle(this)"><span aria-hidden="true">📖</span>Chi tiết</button>
-      <button type="button" class="ai-style-chip" data-style="story" onclick="selectAiStyle(this)"><span aria-hidden="true">✨</span>Kể chuyện</button>
-      <button type="button" class="ai-style-chip" data-style="promo" onclick="selectAiStyle(this)"><span aria-hidden="true">🔥</span>Quảng cáo</button>
-      <button type="button" class="ai-style-chip" data-style="viral" onclick="selectAiStyle(this)"><span aria-hidden="true">🚀</span>Viral</button>
+      <button type="button" class="ai-style-chip" data-style="short" onclick="selectAiStyle(this)">Ngắn gọn</button>
+      <button type="button" class="ai-style-chip" data-style="detailed" onclick="selectAiStyle(this)">Chi tiết</button>
+      <button type="button" class="ai-style-chip" data-style="story" onclick="selectAiStyle(this)">Kể chuyện</button>
+      <button type="button" class="ai-style-chip" data-style="promo" onclick="selectAiStyle(this)">Quảng cáo</button>
+      <button type="button" class="ai-style-chip" data-style="viral" onclick="selectAiStyle(this)">Viral</button>
     </div>
     <input id="aiProductName" type="text" placeholder="Tên sản phẩm (nếu cần)" aria-label="Tên sản phẩm cho AI" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();runAiGenerate();}">
     <button type="button" class="ai-bar-btn" id="aiRetryBtn" onclick="runAiGenerate()">Viết lại</button>
@@ -4899,11 +4901,11 @@
               <button type="button" class="deal-quick-row" data-deal-id="quick-account"></button>
               <button type="button" class="deal-quick-row" data-deal-id="quick-places"></button>
             </div>
-            <div class="deal-quick-label">Nội dung</div>
-            <div class="deal-quick-seg" data-deal-id="quick-style" role="group" aria-label="Kiểu nội dung AI viết"><button type="button" class="deal-quick-opt" data-quick-style="short" aria-pressed="false" title="Vài dòng, vào thẳng ý chính">Ngắn gọn</button><button type="button" class="deal-quick-opt" data-quick-style="detailed" aria-pressed="false" title="Nêu lợi ích, kêu gọi mua hàng">Chi tiết</button><button type="button" class="deal-quick-opt" data-quick-style="custom" aria-pressed="false" title="Theo Giọng văn AI trong Cài đặt">Tùy chỉnh</button></div>
-            <div class="deal-quick-label">Giá trong bài</div>
-            <div class="deal-quick-seg" data-deal-id="quick-price" role="group" aria-label="Giá trong bài đăng nhanh"><button type="button" class="deal-quick-opt" data-quick-price="" aria-pressed="false" title="Bài chỉ có nội dung">Không kèm</button><button type="button" class="deal-quick-opt" data-quick-price="exact" aria-pressed="false" title="Ví dụ: 4.150.000đ. Chỉ áp dụng cho link sản phẩm">Cụ thể</button><button type="button" class="deal-quick-opt" data-quick-price="masked" aria-pressed="false" title="Ví dụ: 4.xxx. Chỉ áp dụng cho link sản phẩm">Giá xx</button></div>
-            <div class="deal-quick-rate" data-deal-id="quick-rate" hidden>
+            <div class="deal-quick-rate">
+              <div class="deal-quick-line"><span>Phong cách AI</span><div class="deal-quick-seg" data-deal-id="quick-style" role="group" aria-label="Kiểu nội dung AI viết"><button type="button" class="deal-quick-opt" data-quick-style="short" aria-pressed="false" title="Vài dòng, vào thẳng ý chính">Ngắn gọn</button><button type="button" class="deal-quick-opt" data-quick-style="detailed" aria-pressed="false" title="Nêu lợi ích, kêu gọi mua hàng">Chi tiết</button><button type="button" class="deal-quick-opt" data-quick-style="custom" aria-pressed="false" title="Theo Giọng văn AI trong Cài đặt">Tùy chỉnh</button></div></div>
+            <div class="deal-quick-line"><span>Giá trong bài</span><div class="deal-quick-seg" data-deal-id="quick-price" role="group" aria-label="Giá trong bài đăng nhanh"><button type="button" class="deal-quick-opt" data-quick-price="" aria-pressed="false" title="Bài chỉ có nội dung">Không kèm</button><button type="button" class="deal-quick-opt" data-quick-price="exact" aria-pressed="false" title="Ví dụ: 4.150.000đ. Chỉ áp dụng cho link sản phẩm">Cụ thể</button><button type="button" class="deal-quick-opt" data-quick-price="masked" aria-pressed="false" title="Ví dụ: 4.xxx. Chỉ áp dụng cho link sản phẩm">Giá xxx</button></div></div>
+            </div>
+            <div class="deal-quick-rate" data-deal-id="quick-rate">
               <div class="deal-quick-line" data-deal-id="quick-brand-line" hidden><span>Brand</span><div class="deal-quick-seg" data-deal-id="quick-brand" role="group" aria-label="Brand tính tỷ giá"></div></div>
               <div class="deal-quick-line"><span>Loại khách</span><div class="deal-quick-seg" data-deal-id="quick-group" role="group" aria-label="Loại khách tính tỷ giá"><button type="button" class="deal-quick-opt" data-quick-group="retail" aria-pressed="false">Khách lẻ</button><button type="button" class="deal-quick-opt" data-quick-group="ctv" aria-pressed="false">Khách CTV</button></div></div>
               <div class="deal-quick-line" data-deal-id="quick-rate-line" hidden><span>Tỷ giá</span><div class="deal-quick-rate-value" aria-live="polite"><b data-deal-id="quick-rate-value"></b><small data-deal-id="quick-rate-source"></small></div></div>
@@ -5007,7 +5009,7 @@
         <div class="ai-inline-box">
           <div class="ai-inline-bar category-write-bar" data-category="editor-panel" hidden>
             <div class="category-each-fields" data-category="editor-fields">
-              <label class="category-each-field"><span class="category-each-label">Phong cách AI</span><select data-category="editor-style"><option value="short">Ngắn gọn</option><option value="detailed">Chi tiết</option><option value="custom">Tùy chỉnh</option></select></label>
+              <div class="category-each-field"><span class="category-each-label">Phong cách AI</span><select data-category="editor-style"><option value="short">Ngắn gọn</option><option value="detailed">Chi tiết</option><option value="custom">Tùy chỉnh</option></select></div>
             </div>
             <button type="button" class="ai-inline-retry" data-category="editor-retry" title="AI viết bài theo cài đặt đang chọn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9Z"/><path d="M19 3v4M17 5h4M19 17v4M17 19h4"/></svg><span>Viết bài</span></button>
           </div>
@@ -5081,23 +5083,20 @@
       <div class="ai-inline-box">
         <div class="ai-inline-bar category-write-bar" data-deal-id="ai-panel">
           <div class="category-each-fields">
-            <label class="category-each-field"><span class="category-each-label">Phong cách AI</span><select data-deal-id="ai-style"><option value="short">Ngắn gọn</option><option value="detailed">Chi tiết</option><option value="custom" title="Viết theo Giọng văn AI đã lưu trong Cài đặt">Tùy chỉnh</option></select></label>
-            <label class="category-each-field"><span class="category-each-label">Giá trong bài</span><select data-deal-id="price-mode"><option value="">Không kèm</option><option value="kg">Giá + kg</option><option value="masked">Giá xxx</option><option value="final" title="Tự nhập con số">Giá về tay</option></select></label>
+            <div class="category-each-field"><span class="category-each-label">Phong cách AI</span><select data-deal-id="ai-style"><option value="short">Ngắn gọn</option><option value="detailed">Chi tiết</option><option value="custom" title="Viết theo Giọng văn AI đã lưu trong Cài đặt">Tùy chỉnh</option></select></div>
+            <div class="category-each-field"><span class="category-each-label">Giá trong bài</span><select data-deal-id="price-mode"><option value="">Không kèm</option><option value="kg">Giá + kg</option><option value="masked">Giá xxx</option><option value="final" title="Tự nhập con số">Giá về tay</option></select></div>
             <input type="text" class="deal-final-price" data-deal-id="final-price" inputmode="decimal" autocomplete="off" maxlength="30" placeholder="Ví dụ: 4.560K" aria-label="Giá về tay" hidden>
-            <details class="category-each-rate" data-deal-id="rate-menu" hidden>
-              <summary><span class="category-each-label">Tỷ giá</span><b data-deal-id="rate-menu-label"></b></summary>
-              <div class="category-each-pop">
-                <div class="category-each-field">
-                  <span class="category-each-label">Loại khách</span>
-                  <div class="ai-inline-styles" data-deal-id="rate-menu-group" role="group" aria-label="Loại khách tính tỷ giá">
-                    <button type="button" class="ai-inline-style" data-group="retail" aria-pressed="false">Khách lẻ</button>
-                    <button type="button" class="ai-inline-style" data-group="ctv" aria-pressed="false">Khách CTV</button>
-                  </div>
+            <div class="category-each-rate" data-deal-id="rate-menu">
+              <div class="category-each-field" data-deal-id="rate-menu-brand-field" hidden><span class="category-each-label">Brand</span><select data-deal-id="rate-menu-brand" aria-label="Brand tính tỷ giá"></select></div>
+              <div class="category-each-field">
+                <span class="category-each-label">Loại khách</span>
+                <div class="deal-quick-seg" data-deal-id="rate-menu-group" role="group" aria-label="Loại khách tính tỷ giá">
+                  <button type="button" class="deal-quick-opt" data-group="retail" aria-pressed="false">Khách lẻ</button>
+                  <button type="button" class="deal-quick-opt" data-group="ctv" aria-pressed="false">Khách CTV</button>
                 </div>
-                <label class="category-each-field"><span class="category-each-label">Brand</span><select data-deal-id="rate-menu-brand"></select></label>
-                <label class="category-each-field"><span class="category-each-label">1 USD =</span><input type="text" data-deal-id="rate-menu-rate" inputmode="numeric" autocomplete="off" placeholder="Nhập tỷ giá"></label>
               </div>
-            </details>
+              <label class="category-each-field is-rate"><span class="category-each-label">Tỷ giá</span><input type="text" data-deal-id="rate-menu-rate" inputmode="numeric" autocomplete="off" placeholder="Nhập tỷ giá"></label>
+            </div>
           </div>
           <span class="deal-price-preview" data-deal-id="price-preview" aria-live="polite" hidden></span>
           <button type="button" class="ai-inline-retry" data-deal-id="ai-retry" title="AI viết bài theo cài đặt đang chọn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9Z"/><path d="M19 3v4M17 5h4M19 17v4M17 19h4"/></svg><span>Viết bài</span></button>

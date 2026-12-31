@@ -346,7 +346,7 @@ test('kiểu giá Đăng nhanh: mặc định không kèm, chọn xong được 
   assert.deepEqual([get('quick-pop').hidden, get('quick-main').hidden, get('add-pop').hidden], [false, false, true]);
   get('quick-price').querySelector('[data-quick-price=masked]').click();
   assert.equal(get('quick-pop').hidden, false, 'đổi xong bảng vẫn mở để chỉnh tiếp');
-  assert.equal(get('quick-price-label').textContent, 'Giá xx');
+  assert.equal(get('quick-price-label').textContent, 'Giá xxx');
   assert.equal((await start()).priceMode, 'masked');
   assert.equal(w.localStorage.getItem('xeko-deal-quick-price'), 'masked');
   dom.window.close();
@@ -425,12 +425,13 @@ test('Đăng nhanh: chọn Brand + Loại khách khi kèm giá, hiện tỷ giá
     await tick();
     return JSON.parse(calls.filter(c => c.url.endsWith('/api/quick-post-start')).at(-1).body);
   };
-  assert.equal(get('quick-rate').hidden, true);
+  assert.equal(get('quick-rate').hidden, false, 'Brand, Loại khách luôn hiện');
+  assert.equal(get('quick-rate-line').hidden, true);
   assert.equal((await start()).rateGroup, undefined, 'không kèm giá thì không gửi');
   get('quick-toggle').click();
   get('quick-price').querySelector('[data-quick-price=exact]').click();
   await tick();
-  assert.equal(get('quick-rate').hidden, false);
+  assert.equal(get('quick-rate-line').hidden, false);
   assert.equal(get('quick-brand').querySelector('.is-on').textContent, 'ShipUS', 'mặc định theo brand của server');
   assert.equal(get('quick-group').querySelector('.is-on').textContent, 'Khách CTV');
   assert.deepEqual([get('quick-rate-value').textContent, get('quick-rate-source').textContent], ['27.000đ', 'theo ShipUS']);
