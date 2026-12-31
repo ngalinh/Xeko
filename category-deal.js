@@ -509,7 +509,7 @@
   const EDITOR_PLACEHOLDER = 'Chọn phong cách và giá trong bài ở trên rồi bấm Viết bài, hoặc tự nhập nội dung.';
   // usd: AI nhắc giá USD đã quét · kg/masked: khoảng giá VNĐ · final: tự nhập · '': không nhắc giá
   let editorPriceMode = 'usd', editorPriceInText = '';
-  const mark = style => { $('editor-style').value = style; };
+  const mark = style => { setChoice($('editor-style'), style); };
   const setEditorStatus = (text, isError) => {
     $('editor-status').textContent = text;
     $('editor-status').classList.toggle('is-error', !!isError);
@@ -759,10 +759,10 @@
     try { localStorage.setItem(EACH_SETTINGS_KEY, JSON.stringify({ price: eachPrice, group: eachGroup, brand: eachBrand })); } catch {}
   }
   function choiceGroup(label, options, onPick) {
-    const group = el('div', 'ai-inline-styles');
+    const group = el('div', 'deal-quick-seg');
     group.setAttribute('role', 'group'); group.setAttribute('aria-label', label);
     for (const [value, text, title] of options) {
-      const button = el('button', 'ai-inline-style', text);
+      const button = el('button', 'deal-quick-opt', text);
       button.dataset.value = value; button.title = title;
       button.addEventListener('click', () => onPick(value));
       group.append(button);
@@ -771,15 +771,20 @@
   }
   function markChoice(group, value) {
     for (const button of group.children) {
-      button.classList.toggle('active', button.dataset.value === value);
+      button.classList.toggle('is-on', button.dataset.value === value);
       button.setAttribute('aria-pressed', String(button.dataset.value === value));
     }
   }
   function settingField(label, control, parent) {
-    const wrap = el(control.matches('select, input') ? 'label' : 'div', 'category-each-field');
+    const wrap = el(control.matches('input') ? 'label' : 'div', 'category-each-field');
     wrap.append(el('span', 'category-each-label', label), control);
     parent.append(wrap);
     return control;
+  }
+  // Đổi giá trị bằng code thì báo cho hàng nút (dealSegment) vẽ lại.
+  function setChoice(select, value) {
+    select.value = value;
+    select.dispatchEvent(new Event('segment-sync'));
   }
   function choiceSelect(label, options, onPick, parent) {
     const select = el('select');
@@ -788,21 +793,24 @@
       select.append(option);
     }
     select.addEventListener('change', () => onPick(select.value));
-    return settingField(label, select, parent);
+    settingField(label, select, parent);
+    window.dealSegment?.(select); // hiện thành hàng nút, xem product-deal.js
+    return select;
   }
-  // Loại khách + Brand + Tỷ giá gom vào một ô, chỉ hiện khi Giá trong bài là giá VNĐ. Bài
-  // danh mục và bài từng sản phẩm dùng chung một tỷ giá nên phải đồng bộ với nhau.
+  // Brand + Loại khách + Tỷ giá luôn hiện trong khung soạn, giống bảng Đăng nhanh. Bài danh
+  // mục và bài từng sản phẩm dùng chung một tỷ giá nên phải đồng bộ với nhau.
   const usesRate = mode => ['kg', 'masked'].includes(mode);
   const rateMenus = [];
   const CUSTOMER_GROUPS = [['retail', 'Khách lẻ', ''], ['ctv', 'Khách CTV', '']];
   const pickGroup = value => { eachGroup = value; saveEachSettings(); loadEachRate(); update(); };
   function brandControl(parent) {
     const brand = settingField('Brand', el('select'), parent);
+    window.dealSegment?.(brand);
     brand.addEventListener('change', () => { eachBrand = brand.value; saveEachSettings(); loadEachRate(); });
     return brand;
   }
   function rateControl(parent) {
-    const rate = settingField('1 USD =', el('input'), parent); rate.type = 'text'; rate.inputMode = 'numeric'; rate.autocomplete = 'off';
+    const rate = settingField('Tỷ giá', el('input'), parent); rate.parentElement.classList.add('is-rate'); rate.type = 'text'; rate.inputMode = 'numeric'; rate.autocomplete = 'off';
     rate.addEventListener('input', () => {
       eachRateRequest++; // số nhập tay được ưu tiên hơn kết quả đang tra
       setRateInputs(rate.value, 'Nhập tỷ giá', rate);
@@ -811,24 +819,20 @@
     return rate;
   }
   function createRateMenu() {
-    const menu = el('details', 'category-each-rate'), summary = el('summary'), panel = el('div', 'category-each-pop');
-    const rateText = el('b');
-    summary.append(el('span', 'category-each-label', 'Tỷ giá'), rateText);
-    menu.append(summary, panel);
-    const group = settingField('Loại khách', choiceGroup('Loại khách tính tỷ giá', CUSTOMER_GROUPS, pickGroup), panel);
-    group.parentElement.classList.add('ai-inline-bar');
-    const brand = brandControl(panel), rate = rateControl(panel);
-    document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
-    menu.addEventListener('keydown', event => { if (event.key === 'Escape') { menu.open = false; summary.focus(); } });
-    rateMenus.push({ brand, rate, markGroup: () => markChoice(group, eachGroup), rateText });
+    const menu = el('div', 'category-each-rate');
+    const brand = brandControl(menu);
+    const group = settingField('Loại khách', choiceGroup('Loại khách tính tỷ giá', CUSTOMER_GROUPS, pickGroup), menu);
+    const rate = rateControl(menu);
+    rateMenus.push({ brand, rate, markGroup: () => markChoice(group, eachGroup) });
     return menu;
   }
   function setRateInputs(value, placeholder, typing) {
     for (const { rate } of rateMenus) { rate.placeholder = placeholder; if (rate !== typing) rate.value = value; }
   }
-  // Các bài sản phẩm dùng chung một ô Tỷ giá, đặt vào khung soạn của bài đang mở.
+  // Các bài sản phẩm dùng chung bộ Brand, Loại khách, Tỷ giá, đặt vào khung soạn của bài đang mở.
   const eachRateMenu = createRateMenu();
   // ===== Giá trong bài danh mục: khoảng giá của các sản phẩm đã chọn =====
+  window.dealSegment?.($('editor-style'));
   const editorPrice = (() => {
     const fields = $('editor-fields');
     const select = choiceSelect('Giá trong bài', [['', 'Không kèm', 'Bài không nhắc giá'], ['usd', 'Giá USD', 'AI nhắc giá USD và mức giảm đã quét được'],
@@ -839,10 +843,9 @@
     input.addEventListener('input', () => { syncEditorPrice(); updateEditorPriceBar(); });
     const preview = el('span', 'deal-price-preview'); preview.setAttribute('aria-live', 'polite');
     fields.append(input);
-    const menu = createRateMenu();
-    fields.append(menu);
+    fields.append(createRateMenu());
     fields.after(preview);
-    return { select, input, preview, menu };
+    return { select, input, preview };
   })();
   // Mọi giá USD bán ra của một sản phẩm, kể cả khi là khoảng "$20 - $40"; tiền tệ khác thì bỏ qua.
   function usdPrices(text) {
@@ -879,12 +882,11 @@
     if (value === 'final') editorPrice.input.focus();
   }
   function updateEditorPriceBar() {
-    const { select, input, preview, menu } = editorPrice;
+    const { select, input, preview } = editorPrice;
     const text = editorPriceText();
-    menu.hidden = !usesRate(editorPriceMode);
-    select.value = editorPriceMode;
+    setChoice(select, editorPriceMode);
     input.hidden = editorPriceMode !== 'final';
-    preview.hidden = menu.hidden; // giá về tay đã thấy ngay ở ô nhập
+    preview.hidden = !usesRate(editorPriceMode); // giá về tay đã thấy ngay ở ô nhập
     preview.textContent = text || (eachRate ? 'Không đọc được giá' : 'Chưa có tỷ giá');
   }
   function setEachRate(value) {
@@ -901,8 +903,8 @@
     if (source?.options.length) {
       for (const { brand } of rateMenus) {
         brand.replaceChildren(...[...source.options].map(option => option.cloneNode(true)));
-        brand.value = eachBrand;
-        if (!brand.value) brand.value = source.value;
+        setChoice(brand, eachBrand);
+        if (!brand.value) setChoice(brand, source.value);
       }
       eachBrand = rateMenus[0].brand.value;
     }
@@ -952,8 +954,8 @@
     entry.saveStatus.textContent = '';
   }
   function updateEachChoices(entry) {
-    entry.styleSelect.value = entry.style;
-    entry.priceSelect.value = entry.priceMode;
+    setChoice(entry.styleSelect, entry.style);
+    setChoice(entry.priceSelect, entry.priceMode);
     // Chưa có tỷ giá vẫn chọn được, vì chọn rồi ô Tỷ giá mới hiện ra để nhập.
     const noUsd = !eachUsd(entry), text = eachPriceText(entry);
     entry.styleSelect.disabled = batchRunning || eachBusy;
@@ -1013,11 +1015,8 @@
     $('ai-each-stop').textContent = batchCancelled ? 'Đang dừng…' : 'Dừng';
     const shown = openEntry || eachEntries[0];
     if (shown && eachRateMenu.parentElement !== shown.fields) shown.fields.append(eachRateMenu);
-    eachRateMenu.hidden = !usesRate(shown?.priceMode);
-    for (const { brand, rate, markGroup, rateText } of rateMenus) {
-      if (brand.value !== eachBrand) brand.value = eachBrand;
-      if (rateText) rateText.textContent = [eachRate ? eachRate.toLocaleString('vi-VN') : rate.placeholder,
-        eachGroup === 'retail' ? 'Khách lẻ' : 'CTV', brand.selectedOptions[0]?.textContent].filter(Boolean).join(' · ');
+    for (const { brand, markGroup } of rateMenus) {
+      if (brand.value !== eachBrand) setChoice(brand, eachBrand);
       markGroup();
     }
     updateEditorPriceBar();

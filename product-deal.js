@@ -637,8 +637,53 @@ $('quick-go').addEventListener('click', () => quickPostBtn?.click());
 
 // Kiểu giá của Đăng nhanh: '' (không kèm) | 'exact' | 'masked', nhớ theo trình
 // duyệt. Tách riêng _dealPriceMode vì nút đó chỉ áp dụng cho bài đang soạn.
+// Hiện một ô <select> thành hàng nút liền, dùng cho mọi chỗ chọn phong cách AI, giá và
+// Brand. <select> vẫn giữ giá trị và sự kiện change, chỉ ẩn đi; hàng nút tự vẽ theo nó.
+function dealSegment(select) {
+  const bar = document.createElement('div');
+  bar.className = 'deal-quick-seg'; bar.setAttribute('role', 'group');
+  const label = select.getAttribute('aria-label') || select.parentElement?.querySelector('.category-each-label')?.textContent;
+  if (label) bar.setAttribute('aria-label', label);
+  const mark = () => {
+    for (const button of bar.children) {
+      const on = button.dataset.value === select.value;
+      button.classList.toggle('is-on', on); button.setAttribute('aria-pressed', String(on));
+    }
+  };
+  const draw = () => {
+    const options = [...select.options];
+    if (bar.children.length !== options.length || options.some((o, i) => bar.children[i].dataset.value !== o.value || bar.children[i].textContent !== o.textContent)) {
+      bar.replaceChildren(...options.map(o => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'deal-quick-opt'; button.dataset.value = o.value; button.textContent = o.textContent;
+        button.addEventListener('click', () => {
+          if (select.value === o.value) return;
+          select.value = o.value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        return button;
+      }));
+    }
+    options.forEach((o, i) => { bar.children[i].disabled = select.disabled || o.disabled; bar.children[i].title = o.title || o.textContent; });
+    mark();
+  };
+  select.addEventListener('change', mark);
+  select.addEventListener('segment-sync', mark);
+  new MutationObserver(draw).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'title'] });
+  select.hidden = true;
+  select.after(bar);
+  draw();
+  return select;
+}
+// Gán select.value bằng code không phát sự kiện nào nên phải báo cho hàng nút vẽ lại.
+function setSegmentValue(select, value) {
+  select.value = value;
+  select.dispatchEvent(new Event('segment-sync'));
+}
+window.dealSegment = dealSegment;
+for (const id of ['ai-style', 'price-mode', 'rate-menu-brand']) if ($(id)) dealSegment($(id));
 const DEAL_QUICK_PRICE_KEY = 'xeko-deal-quick-price';
-const DEAL_QUICK_PRICE_LABELS = { '': 'Không kèm giá', exact: 'Giá cụ thể', masked: 'Giá xx' };
+const DEAL_QUICK_PRICE_LABELS = { '': 'Không kèm giá', exact: 'Giá cụ thể', masked: 'Giá xxx' };
 let _dealQuickPrice = '';
 try { _dealQuickPrice = localStorage.getItem(DEAL_QUICK_PRICE_KEY) || ''; } catch {}
 if (!Object.hasOwn(DEAL_QUICK_PRICE_LABELS, _dealQuickPrice)) _dealQuickPrice = '';
@@ -666,7 +711,6 @@ function setDealQuickBrands(brands, defaultBrand) {
   if (!$('quick-main').hidden) loadDealQuickRate();
 }
 function renderDealQuickRate() {
-  $('quick-rate').hidden = !_dealQuickPrice;
   $('quick-group-label').hidden = !_dealQuickPrice;
   $('quick-group-label').textContent = DEAL_QUICK_GROUP_LABELS[_dealQuickGroup];
   $('quick-rate').querySelectorAll('[data-quick-group], [data-quick-brand]').forEach(b => {
@@ -683,7 +727,7 @@ async function loadDealQuickRate() {
     const u = new URL($('url').value.trim());
     if (/^https?:$/.test(u.protocol) && u.hostname.includes('.')) hostname = u.hostname;
   } catch { /* chưa dán link */ }
-  $('quick-rate-line').hidden = !hostname;
+  $('quick-rate-line').hidden = !_dealQuickPrice || !hostname;
   if (!_dealQuickPrice || !hostname) return;
   const show = (value, source, missing = false) => {
     $('quick-rate-value').textContent = value;
@@ -1057,7 +1101,7 @@ function setDealAiStatus(text, isError) {
   el.textContent = text;
   el.classList.toggle('is-error', !!isError);
 }
-function markDealAiStyle(style) { $('ai-style').value = style; }
+function markDealAiStyle(style) { setSegmentValue($('ai-style'), style); }
 function dealAiStyleLabel(style) {
   return [...$('ai-style').options].find(o => o.value === style)?.textContent || '';
 }
@@ -1303,11 +1347,11 @@ function syncDealPriceToContent(insert) {
 function updatePriceModeBar(insert = false) {
   const select = $('price-mode');
   if (!select) return;
-  // Chưa có tỷ giá vẫn chọn được giá VNĐ, vì chọn rồi ô Tỷ giá mới hiện ra để nhập.
+  // Chưa có tỷ giá vẫn chọn được giá VNĐ, nhập tay ở ô Tỷ giá ngay bên dưới.
   // Giá về tay là số tự nhập nên dùng được cả khi chưa có giá sale.
   const noSale = !saleUsd();
   if (noSale && _dealPriceMode !== 'final') _dealPriceMode = null;
-  select.value = _dealPriceMode || '';
+  setSegmentValue(select, _dealPriceMode || '');
   for (const option of select.options) {
     if (!['kg', 'masked'].includes(option.value)) continue;
     option.disabled = noSale;
@@ -1315,7 +1359,6 @@ function updatePriceModeBar(insert = false) {
   }
   const usesRate = ['kg', 'masked'].includes(_dealPriceMode);
   $('final-price').hidden = _dealPriceMode !== 'final';
-  $('rate-menu').hidden = !usesRate;
   const text = dealPriceText();
   $('price-preview').hidden = !text && !usesRate;
   $('price-preview').textContent = text || 'Chưa có tỷ giá';
@@ -1368,32 +1411,30 @@ fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands
   setDealQuickBrands(brands, defaultBrand);
   const optionsHtml = brands.map(b => `<option value="${b.brand}">${b.name}</option>`).join('');
   select.innerHTML = optionsHtml;
-  if ($('rate-menu-brand')) $('rate-menu-brand').innerHTML = optionsHtml;
+  if ($('rate-menu-brand')) { $('rate-menu-brand').innerHTML = optionsHtml; $('rate-menu-brand-field').hidden = false; }
   syncRateMenu();
   if (_rateUrl) autofillExchangeRate(_rateUrl, true);
 }).catch(() => {});
-// Popover "Tỷ giá" ở thanh AI (tab Nội dung) -- cho đổi Loại khách/Brand/tỷ giá
-// mà không phải quay lại tab Sản phẩm. Chỉ là giao diện phụ, state thật vẫn nằm ở
-// customer-group/brand gốc, hai bên đồng bộ hai chiều qua syncRateMenu().
+// Brand, Loại khách, Tỷ giá ở thanh AI (tab Nội dung) -- đổi được mà không phải quay
+// lại tab Sản phẩm. Chỉ là giao diện phụ, state thật vẫn nằm ở customer-group/brand gốc,
+// hai bên đồng bộ hai chiều qua syncRateMenu().
 function syncRateMenu() {
   const menu = $('rate-menu');
   if (!menu) return;
   const group = $('customer-group').value;
   $('rate-menu-group').querySelectorAll('[data-group]').forEach(b => {
     const on = b.dataset.group === group;
-    b.classList.toggle('active', on);
+    b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  $('rate-menu-brand').value = $('brand').value;
+  setSegmentValue($('rate-menu-brand'), $('brand').value);
   const rate = dealRate();
-  const brandName = $('brand').selectedOptions[0]?.textContent || '';
   const rateText = rate ? rate.toLocaleString('vi-VN') : '';
-  $('rate-menu-label').textContent = [rateText || 'Chưa có', group === 'retail' ? 'Khách lẻ' : 'CTV', brandName].filter(Boolean).join(' · ');
   if (document.activeElement !== $('rate-menu-rate')) $('rate-menu-rate').value = rateText;
 }
 $('rate-menu-group')?.querySelectorAll('[data-group]').forEach(b => {
   b.addEventListener('click', () => {
-    if (b.classList.contains('active')) return;
+    if (b.classList.contains('is-on')) return;
     $('customer-group').value = b.dataset.group;
     $('customer-group').dispatchEvent(new Event('change'));
   });
@@ -1407,8 +1448,6 @@ $('rate-menu-rate')?.addEventListener('input', () => {
   $('exchange-rate').value = digits ? '1 USD = ' + Number(digits).toLocaleString('en-US') + ' VND' : '';
   $('exchange-rate').dispatchEvent(new Event('input'));
 });
-document.addEventListener('click', event => { const menu = $('rate-menu'); if (menu && !menu.contains(event.target)) menu.open = false; });
-$('rate-menu')?.addEventListener('keydown', event => { if (event.key === 'Escape') $('rate-menu').open = false; });
 async function autofillExchangeRate(url, force = false) {
   _rateUrl = url;
   const request = ++_rateRequest;
