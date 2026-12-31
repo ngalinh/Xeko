@@ -1183,7 +1183,7 @@
   .deal-workspace .category-each-field .deal-quick-seg:has(> :nth-child(5)) > * { grid-column:span 3; }
   .deal-workspace .category-each-field .deal-quick-seg:has(> :nth-child(5)) > :nth-child(n+3) { grid-column:span 2; }
 }
-@container write-box (min-width:720px) {
+@container write-box (min-width:860px) {
   .deal-workspace .category-each-field:not(.is-rate) { flex:1 0 calc(50% - 10px); max-width:calc(50% - 10px); }
 }
 @media (max-width:600px) {
