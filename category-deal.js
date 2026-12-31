@@ -113,6 +113,7 @@
     $('all').indeterminate = selected.size > 0 && selected.size < products.length;
     $('download').disabled = busy || downloading || batchRunning || !selected.size;
     $('ai-content').disabled = editorBusy || busy || downloading || batchRunning || !selected.size;
+    $('editor-retry').disabled = editorBusy || busy;
     $('ai-each').disabled = (busy || downloading || eachBusy) ? true : (!batchRunning && !selected.size);
     const batchLabel = batchRunning ? (batchCancelled ? 'Đang dừng…' : 'Đang tạo ' + batchCurrent + '/' + batchTotal + ' · Dừng') : 'Viết từng sản phẩm';
     $('ai-each-label').textContent = batchLabel;
@@ -331,10 +332,20 @@
       title: context?.label || 'Danh mục sản phẩm',
       categoryName: context?.category || '', website: context?.website || '' };
   };
-  async function load(append) {
+  // Quét link khác thì các bài đang có bị bỏ: đang viết dở thì chặn, chưa lưu thì hỏi trước.
+  function canLeavePosts(url) {
+    if (batchRunning || eachBusy || editorBusy) {
+      $('error').textContent = 'AI đang viết bài. Hãy đợi viết xong hoặc bấm Dừng rồi quét link mới.';
+      return false;
+    }
+    const unsaved = url === categoryUrl ? 0 : unsavedPosts();
+    return !unsaved || confirm('Có ' + unsaved + ' bài chưa lưu của danh mục trước. Quét link mới sẽ bỏ các bài này, tiếp tục?');
+  }
+  async function load(append, confirmed = false) {
     if (busy || downloading) return;
     const url = append ? nextUrl : $('url').value.trim();
     if (!url) { if (!append) $('error').textContent = 'Chưa nhập link'; return; }
+    if (!append && !confirmed && !canLeavePosts(url)) return;
     busy = true; loadAbort = new AbortController(); $('error').textContent = ''; if ($('diag')) { $('diag').hidden = true; $('diag').textContent = ''; } $('status').textContent = ''; update();
     try {
       const startRes = await fetch(base + '/api/get-category', {
@@ -363,6 +374,7 @@
         }
         throw err;
       }
+      if (!append && url !== categoryUrl) clearPosts();
       if (!append) { products = []; selected.clear(); visited.clear(); categoryUrl = url; categoryContext = describeCategoryUrl(url); showView('catalog'); prepareEachSettings(incoming[0].url); }
       const ids = new Set(products.map(p => p.id));
       for (const p of incoming) if (!ids.has(p.id)) { products.push(p); ids.add(p.id); selected.add(p.id); }
@@ -441,8 +453,9 @@
       root.querySelector('[data-deal-id="go"]')?.click();
       return;
     }
+    if (autoUrl && !canLeavePosts(autoUrl)) return;
     setAutoChecking(true);
-    try { await load(false); } finally { setAutoChecking(false); }
+    try { await load(false, true); } finally { setAutoChecking(false); }
     if (products.length >= 2) {
       document.querySelector('[data-deal-tab="category"]')?.click();
     } else {
@@ -493,7 +506,7 @@
   });
   // AI viết thẳng vào ô nội dung: thanh công cụ (phong cách + Viết bài) nằm
   // trên đầu ô, không còn khung kết quả riêng / nút "Dùng nội dung này".
-  let editorBusy = false, editorContext = null, lastAiText = '', editorUrl = '';
+  let editorBusy = false, editorContext = null, lastAiText = '', editorSaved = '';
   let editorStyle = 'short';
   const EDITOR_PLACEHOLDER = 'Chọn phong cách và giá trong bài ở trên rồi bấm Viết bài, hoặc tự nhập nội dung.';
   // usd: AI nhắc giá USD đã quét · kg/masked: khoảng giá VNĐ · final: tự nhập · '': không nhắc giá
@@ -524,14 +537,27 @@
     renderImages($('ai-result-images'), editorContext.items.map(p => ({ src: p.thumbnail, title: p.title })));
     $('ai-result-images-label').textContent = editorContext.label;
   }
-  function resetEditor() {
-    $('ai-result-text').value = lastAiText = editorPriceInText = '';
-    editorWritten = null;
+  // Quét link danh mục khác: bài danh mục và các bài sản phẩm của link trước không còn
+  // khớp danh sách mới nên bỏ hết.
+  function unsavedPosts() {
+    const text = $('ai-result-text').value;
+    return eachEntries.filter(isUnsaved).length + (text.trim() && text !== editorSaved ? 1 : 0);
+  }
+  function clearPosts() {
+    eachEntries = [];
+    $('ai-each-list').replaceChildren(); $('ai-each-nav').replaceChildren();
+    $('ai-each-nav').hidden = true;
+    $('ai-each-status').textContent = '';
+    $('ai-result').hidden = true;
+    $('tab-dot').hidden = true;
+    $('ai-result-text').value = lastAiText = editorSaved = editorPriceInText = '';
+    setEditorStatus('');
+    editorContext = editorWritten = null;
     $('ai-result-save-status').textContent = '';
     $('ai-result-draft-library').hidden = $('ai-result-use-for-post').hidden = true;
   }
   async function generateCategoryContent() {
-    if (editorBusy || !editorContext) return false;
+    if (editorBusy || busy || !editorContext) return false; // đang quét link thì bài sắp bị thay
     const box = $('ai-result-text');
     const previous = box.value;
     // Người dùng đã sửa tay nội dung → hỏi trước khi AI ghi đè.
@@ -592,13 +618,6 @@
     if (editorBusy) return;
     const items = products.filter(p => selected.has(p.id));
     if (!items.length) return;
-    // Link danh mục khác với bài đang có trong ô → bắt đầu bài mới.
-    if (editorUrl !== categoryUrl) {
-      const text = $('ai-result-text').value;
-      if (text.trim() && text !== lastAiText && !confirm('Nội dung đang có là của danh mục trước và đã được sửa. Bỏ để viết bài mới?')) return;
-      resetEditor();
-      editorUrl = categoryUrl;
-    }
     // Lần viết đầu dùng kiểu đã chọn ở dòng "Đăng nhanh tới"; sau đó theo nút trong khung soạn.
     if (!lastAiText) { editorStyle = window.dealDefaultStyle?.() || 'short'; mark(editorStyle); }
     const images = items.map(p => p.thumbnail).slice(0, 5);
@@ -641,9 +660,11 @@
     _contentItems.push(data);
   }
   async function saveCategoryDraft() {
-    const data = await saveDraft({ title: lastCategoryAiTitle, body: $('ai-result-text').value, images: lastCategoryAiImages },
+    const body = $('ai-result-text').value;
+    const data = await saveDraft({ title: lastCategoryAiTitle, body, images: lastCategoryAiImages },
       $('ai-result-save-status'));
     if (!data) return null;
+    editorSaved = body;
     cacheDraft(data);
     $('ai-result-draft-library').href = base + '/?page=drafts&draft=' + encodeURIComponent(data.id);
     $('ai-result-draft-library').hidden = false;
@@ -988,7 +1009,7 @@
       for (const badge of [entry.badge, entry.navBadge]) { badge.textContent = EACH_STATES[label]; badge.dataset.badge = label; }
       const shownPrice = entry.priceMode ? eachPriceText(entry) : '';
       entry.navPrice.textContent = [entry.salePrice, shownPrice].filter(Boolean).join(' · ');
-      entry.retry.disabled = entry.rewrite.disabled = batchRunning || eachBusy;
+      entry.retry.disabled = entry.rewrite.disabled = batchRunning || eachBusy || busy;
       entry.saveBtn.disabled = entry.saving || !isUnsaved(entry);
       entry.saveBtn.textContent = entry.savedBody && entry.savedBody === entry.textarea.value ? 'Đã lưu' : 'Lưu bản nháp';
       entry.postBtn.disabled = entry.saving || !entry.textarea.value.trim();
@@ -1213,7 +1234,7 @@
     }
   }
   async function runEachSingle(entry) {
-    if (batchRunning || eachBusy) return;
+    if (batchRunning || eachBusy || busy) return;
     eachBusy = true; update();
     await writeEachEntry(entry);
     eachBusy = false; update();

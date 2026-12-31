@@ -775,6 +775,33 @@ test('bài danh mục: chọn giá trong bài theo khoảng giá các sản ph�
   dom.window.close();
 });
 
+test('quét link danh mục khác thì bỏ bài của link trước, chưa lưu thì hỏi', async () => {
+  const deal = { images: ['https://slimages.macysassets.com/is/image/MCY/products/full.jpg'] };
+  const { dom, w, calls, get } = setup([{ products: [product('1'), product('2')] }, deal, deal, { products: [product('3'), product('4')] }]);
+  const wait = async () => { for (let i = 0; i < 10; i++) await tick(); };
+  const scan = async url => { get('url').value = url; w.document.querySelector('[data-auto-go]').click(); await wait(); };
+  const asked = []; let answer = false;
+  w.confirm = text => { asked.push(text); return answer; };
+  w.aiSuggestFromUrls = async () => 'Bài túi';
+  await scan('https://www.macys.com/shop/handbags');
+  get('ai-content').click(); get('editor-retry').click(); await wait();
+  get('ai-each').click(); await wait();
+  assert.equal(calls.length, 3);
+  await scan('https://usa.tommy.com/en/sale');
+  assert.match(asked[0], /3 bài chưa lưu/);
+  assert.equal(calls.length, 3, 'không đồng ý thì không quét');
+  assert.equal(get('ai-result-text').value, 'Bài túi');
+  answer = true;
+  await scan('https://usa.tommy.com/en/sale');
+  assert.equal(asked.length, 2, 'chỉ hỏi một lần');
+  assert.equal(get('grid').children.length, 2);
+  assert.equal(get('ai-result').hidden, true);
+  assert.equal(get('ai-result-text').value, '');
+  assert.equal(get('ai-each-list').children.length, 0);
+  assert.equal(get('ai-each-bar').hidden, true);
+  dom.window.close();
+});
+
 test('bài danh mục: chọn phong cách và giá trước, bấm Viết bài thì AI mới viết', async () => {
   const { dom, w, get } = setup([{ products: [product('1'), product('2')] }, { products: [product('3')] }]);
   const load = async url => {
