@@ -985,57 +985,11 @@ function printDiagTree(children, indent) {
   ]);
 }
 
-// Kết quả 1 sản phẩm chia 2 tab "Sản phẩm" (giá + ảnh) / "Nội dung" (viết
-// bài, lưu nháp) giống trang danh mục, thay vì xếp dọc dài cả trang.
-// get-deal-test.html không có các phần tử này nên mọi chỗ đều phải kiểm tra null.
-const dealViewTabs = [...root.querySelectorAll('[data-deal-view]')];
-function showDealView(view) {
-  if (!dealViewTabs.length) return;
-  root.querySelectorAll('[data-deal-view-panel]').forEach(panel => { panel.hidden = panel.dataset.dealViewPanel !== view; });
-  for (const tab of dealViewTabs) {
-    const on = tab.dataset.dealView === view;
-    tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
-  }
-  if (view === 'content') {
-    if ($('view-dot')) $('view-dot').hidden = true;
-    renderContentThumbs();
-  }
-}
-function markDealContentReady() {
-  const contentTab = dealViewTabs.find(tab => tab.dataset.dealView === 'content');
-  if ($('view-dot') && contentTab && contentTab.getAttribute('aria-selected') !== 'true') $('view-dot').hidden = false;
-}
-dealViewTabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => { if (!tab.disabled) showDealView(tab.dataset.dealView); });
-  tab.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const next = dealViewTabs[(i + (e.key === 'ArrowRight' ? 1 : dealViewTabs.length - 1)) % dealViewTabs.length];
-    if (next.disabled) return;
-    next.focus(); showDealView(next.dataset.dealView);
-  });
+// Tên sản phẩm là ô nhiều dòng để tên dài hiện đủ, nhưng giá trị luôn là một dòng.
+$('draft-title').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('draft-title').blur(); } });
+$('draft-title').addEventListener('input', () => {
+  if (/[\r\n]/.test($('draft-title').value)) $('draft-title').value = $('draft-title').value.replace(/\s*[\r\n]+\s*/g, ' ');
 });
-$('view-write')?.addEventListener('click', () => {
-  showDealView('content');
-});
-
-// Ảnh chỉ hiển thị đầy đủ ở tab "Sản phẩm" để đỡ dài trang (xem comment ở
-// showDealView) -- dải thumbnail nhỏ này lặp lại đúng ảnh đã chọn ngay trên ô
-// viết nội dung, để xem lại trước khi đăng mà khỏi chuyển qua lại 2 tab.
-function renderContentThumbs() {
-  const box = $('content-thumbs');
-  if (!box) return;
-  const urls = [...root.querySelectorAll('.draft-image:checked')].map(el => el.value);
-  box.innerHTML = '';
-  box.hidden = urls.length === 0;
-  urls.forEach((src, i) => {
-    const img = document.createElement('img');
-    img.src = src;
-    img.alt = 'Ảnh sản phẩm ' + (i + 1);
-    img.loading = 'lazy';
-    img.addEventListener('error', () => img.remove());
-    box.append(img);
-  });
-}
 
 function updateSelectedCount() {
   const total = root.querySelectorAll('.draft-image').length;
@@ -1044,8 +998,6 @@ function updateSelectedCount() {
   $('images-select-all').indeterminate = checked > 0 && checked < total;
   $('images-selected-count').textContent = total ? ('Đã chọn ' + checked + '/' + total + ' ảnh') : '';
   updateDealAiRetry();
-  if ($('view-write')) $('view-write').disabled = checked === 0;
-  renderContentThumbs();
 }
 $('images').addEventListener('change', (e) => {
   if (e.target.classList.contains('draft-image')) updateSelectedCount();
@@ -1074,7 +1026,7 @@ function updateDealAiRetry() {
   const noImage = !root.querySelector('.draft-image:checked');
   $('ai-retry').disabled = _dealAiGenerating || noImage;
   $('ai-retry').classList.toggle('is-primary', !_dealAiGenerating && !$('draft-description').value.trim());
-  $('ai-retry').title = noImage ? 'Chọn ít nhất một ảnh ở tab Sản phẩm' : 'AI viết bài theo cài đặt đang chọn';
+  $('ai-retry').title = noImage ? 'Chọn ít nhất một ảnh sản phẩm' : 'AI viết bài theo cài đặt đang chọn';
 }
 // Ô đã có nội dung người dùng tự gõ/sửa → hỏi trước khi AI ghi đè.
 function confirmDealAiOverwrite() {
@@ -1084,7 +1036,6 @@ function confirmDealAiOverwrite() {
 function putDealAiText(text, style) {
   $('draft-description').value = _dealAiLast = text;
   setDealAiStatus('AI vừa viết · ' + dealAiStyleLabel(style));
-  markDealContentReady();
 }
 
 function resetDealAiPanel() {
@@ -1379,9 +1330,8 @@ fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands
   syncRateMenu();
   if (_rateUrl) autofillExchangeRate(_rateUrl, true);
 }).catch(() => {});
-// Popover "Tỷ giá" ở thanh AI (tab Nội dung) -- cho đổi Loại khách/Brand/tỷ giá
-// mà không phải quay lại tab Sản phẩm. Chỉ là giao diện phụ, state thật vẫn nằm ở
-// customer-group/brand gốc, hai bên đồng bộ hai chiều qua syncRateMenu().
+// Ô "Tỷ giá" trong hàng ô chọn -- cho đổi Loại khách/Brand/tỷ giá. Giá trị thật
+// nằm ở customer-group/brand/exchange-rate, đồng bộ qua syncRateMenu().
 function syncRateMenu() {
   const menu = $('rate-menu');
   if (!menu) return;
@@ -1395,7 +1345,8 @@ function syncRateMenu() {
   const rate = dealRate();
   const brandName = $('brand').selectedOptions[0]?.textContent || '';
   const rateText = rate ? rate.toLocaleString('vi-VN') : '';
-  $('rate-menu-label').textContent = rateSummary(rateText || 'chưa có', group, brandName);
+  const rateBusy = $('exchange-rate').classList.contains('is-pending') || $('exchange-rate').placeholder.startsWith('Đang tra');
+  $('rate-menu-label').textContent = rateSummary(rateText || (rateBusy ? 'đang tra…' : 'chưa có'), group, brandName);
   if (document.activeElement !== $('rate-menu-rate')) $('rate-menu-rate').value = rateText;
 }
 $('rate-menu-group')?.querySelectorAll('[data-group]').forEach(b => {
@@ -1964,8 +1915,6 @@ async function fetchDeal() {
   _dealHistoryId = null;
   $('draft-panel').hidden = true;
   resetDealAiPanel();
-  if ($('view-tabs')) $('view-tabs').hidden = true;
-  showDealView('product');
   $('product-info').hidden = true;
   $('draft-status').textContent = '';
   $('draft-library').hidden = true;
@@ -2015,7 +1964,6 @@ async function fetchDeal() {
     $('price-section').hidden = false;
     $('price-section').classList.toggle('no-price', !data.price);
     $('product-info').hidden = false;
-    if ($('view-tabs')) $('view-tabs').hidden = false;
     root.dataset.dealLastResult = 'product'; // nhớ để tab "Lấy deal" quay lại đúng kết quả thay vì xoá trắng
     const parts = splitDealPrice(data.price);
     const { original, discount } = parts;
@@ -2075,9 +2023,6 @@ async function fetchDeal() {
     $('draft-title').value = data.debug?.jsonLdProducts?.[0]?.name || data.debug?.pageTitle || '';
     $('draft-description').value = '';
     $('draft-panel').hidden = !images.length;
-    const contentTab = dealViewTabs.find(tab => tab.dataset.dealView === 'content');
-    if (contentTab) { contentTab.disabled = !images.length; contentTab.title = images.length ? '' : 'Chưa có ảnh sản phẩm để viết nội dung'; }
-    if ($('view-count')) { $('view-count').textContent = images.length ? images.length + ' ảnh' : ''; $('view-count').hidden = !images.length; }
     $('create-draft').disabled = false;
     $('post-now').disabled = false;
     _dealPostItem = null;
@@ -2103,7 +2048,7 @@ async function fetchDeal() {
     // Chỉ 1 nhóm không theo màu: tiêu đề + "Chọn màu này/Bỏ chọn" trùng với
     // thanh chọn tất cả phía trên nên ẩn đi.
     $('images').classList.toggle('single-group', groups.length === 1 && groups[0].label === 'Ảnh sản phẩm');
-    if ($('images-title')) $('images-title').textContent = 'Hình ảnh sản phẩm';
+    if ($('images-title')) $('images-title').textContent = 'Hình ảnh';
     groups.forEach(group => {
       const section = document.createElement('section');
       section.className = 'deal-color-group';

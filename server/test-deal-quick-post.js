@@ -446,3 +446,14 @@ test('Đăng nhanh: chọn Brand + Loại khách khi kèm giá, hiện tỷ giá
   assert.deepEqual([w.localStorage.getItem('xeko-deal-quick-group'), w.localStorage.getItem('xeko-deal-quick-brand')], ['retail', 'checkout']);
   dom.window.close();
 });
+
+test('kết quả một sản phẩm nằm trên một trang: không còn tab, tên luôn là một dòng', async () => {
+  const { dom, w, get } = await fixture();
+  assert.equal(w.document.querySelectorAll('[data-deal-view], [data-deal-id=view-write]').length, 0);
+  const page = get('draft-title').closest('.deal-one');
+  for (const id of ['price-vnd', 'images', 'ai-style', 'price-mode', 'rate-menu', 'ai-retry', 'draft-description', 'post-now']) assert.ok(page.contains(get(id)), id);
+  assert.equal(w.document.querySelectorAll('[data-deal-id=ai-retry]').length, 1);
+  get('draft-title').value = 'Ly giữ nhiệt\n 40 OZ'; get('draft-title').dispatchEvent(new w.Event('input'));
+  assert.equal(get('draft-title').value, 'Ly giữ nhiệt 40 OZ');
+  dom.window.close();
+});

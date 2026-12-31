@@ -469,7 +469,7 @@ test('thanh "Giá trong bài": Giá về tay tự nhập, Giá cụ thể + kg v
   w.close();
 });
 
-test('index.html: thanh AI ở tab Nội dung (sản phẩm lẫn danh mục) chỉ có Ngắn gọn/Chi tiết/Tùy chỉnh, bấm Tùy chỉnh gửi style=custom', async () => {
+test('index.html: thanh AI (sản phẩm lẫn danh mục) chỉ có Ngắn gọn/Chi tiết/Tùy chỉnh, bấm Tùy chỉnh gửi style=custom', async () => {
   const dom = new JSDOM(read('index.html'), { url: 'https://example.com/b/member/', runScripts: 'outside-only' });
   const w = dom.window;
   const root = w.document.querySelector('[data-deal-app]');
