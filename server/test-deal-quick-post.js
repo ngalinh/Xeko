@@ -447,20 +447,13 @@ test('Đăng nhanh: chọn Brand + Loại khách khi kèm giá, hiện tỷ giá
   dom.window.close();
 });
 
-test('tab Sản phẩm và Nội dung dùng chung một hàng ô chọn; Viết bài ở tab Sản phẩm gọi AI đúng một lần', async () => {
-  const { dom, w, get, calls } = await fixture();
-  const holder = () => get('ai-style').closest('[data-deal-view-panel]').dataset.dealViewPanel;
-  assert.equal(w.document.querySelectorAll('[data-deal-id=ai-style]').length, 1);
-  assert.equal(holder(), 'product');
-  get('ai-style').value = 'detailed'; get('ai-style').dispatchEvent(new w.Event('change'));
-  const aiCalls = () => calls.filter(c => c.url.endsWith('/api/ai/suggest'));
-  assert.equal(aiCalls().length, 0, 'đổi phong cách không tự gọi AI');
-  get('view-write').disabled = false;
-  get('view-write').click();
-  await new Promise(resolve => setTimeout(resolve, 20));
-  assert.equal(holder(), 'content');
-  assert.deepEqual(aiCalls().map(c => c.body.get('style')), ['detailed']);
-  w.document.querySelector('[data-deal-view=product]').click();
-  assert.deepEqual([holder(), get('ai-style').value], ['product', 'detailed']);
+test('kết quả một sản phẩm nằm trên một trang: không còn tab, tên luôn là một dòng', async () => {
+  const { dom, w, get } = await fixture();
+  assert.equal(w.document.querySelectorAll('[data-deal-view], [data-deal-id=view-write]').length, 0);
+  const page = get('draft-title').closest('.deal-one');
+  for (const id of ['price-vnd', 'images', 'ai-style', 'price-mode', 'rate-menu', 'ai-retry', 'draft-description', 'post-now']) assert.ok(page.contains(get(id)), id);
+  assert.equal(w.document.querySelectorAll('[data-deal-id=ai-retry]').length, 1);
+  get('draft-title').value = 'Ly giữ nhiệt\n 40 OZ'; get('draft-title').dispatchEvent(new w.Event('input'));
+  assert.equal(get('draft-title').value, 'Ly giữ nhiệt 40 OZ');
   dom.window.close();
 });
