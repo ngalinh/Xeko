@@ -4959,7 +4959,6 @@
     <p>Dán link rồi bấm <strong>Lấy deal</strong> để xem giá, chọn ảnh và để AI viết nháp — bạn duyệt trước khi đăng.<br>Hoặc bấm <strong>Đăng nhanh</strong> để tự lấy ảnh, viết caption và đăng luôn (đổi nơi đăng bằng mũi tên cạnh nút; 1–30 ảnh, giữ trang mở đến khi gửi xong).</p>
   </div>
   <section id="deal-category-panel" data-deal-panel="category" hidden>
-    <header class="category-heading"><h2>Sản phẩm theo danh mục</h2><p class="hint">Lấy danh sách → chọn sản phẩm → tạo nội dung và lưu bản nháp. <span class="category-help">Dùng trình duyệt và proxy trong Cài đặt.</span></p></header>
     <div class="category-alert" data-category="alert">
       <div class="category-alert-body">
         <p class="error" data-category="error" role="alert"></p>
@@ -4967,26 +4966,11 @@
       </div>
       <button type="button" class="category-alert-close" data-category="alert-close" aria-label="Đóng thông báo lỗi" title="Đóng">×</button>
     </div>
-    <div class="category-workbench" data-category="workbench" data-view="catalog">
-      <div class="category-tabs" role="tablist" aria-label="Kết quả danh mục">
-        <button type="button" role="tab" class="category-tab" id="category-tab-catalog" data-category-tab="catalog" aria-selected="true" aria-controls="category-catalog-panel">Sản phẩm <span class="category-tab-count" data-category="tab-count" hidden></span></button>
-        <button type="button" role="tab" class="category-tab" id="category-tab-content" data-category-tab="content" aria-selected="false" aria-controls="category-content-panel" tabindex="-1">Nội dung <span class="category-tab-dot" data-category="tab-dot" hidden aria-label="Có nội dung mới"></span></button>
-      </div>
-      <div class="category-each-settings" data-category="each-settings" role="group" aria-label="Tiến độ viết từng sản phẩm" hidden>
-        <div class="category-batch-bar" data-category="ai-each-bar" hidden>
-          <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
-          <button type="button" class="category-secondary" data-category="ai-each-stop" hidden>Dừng</button>
-          <button type="button" data-category="ai-each-save-all" hidden>Lưu tất cả bản nháp</button>
-          <progress data-category="ai-each-progress" aria-label="Tiến độ viết bài" value="0" max="1" hidden></progress>
-        </div>
-      </div>
-      <section class="category-catalog" id="category-catalog-panel" role="tabpanel" aria-labelledby="category-tab-catalog">
+    <div class="category-workbench deal-one" data-category="workbench" data-mode="category">
+      <section class="category-catalog" aria-labelledby="category-catalog-title">
         <div class="category-section-heading"><h3 id="category-catalog-title">Sản phẩm</h3>
         <div class="category-toolbar" data-category="toolbar" hidden>
-          <div class="category-selection"><label class="category-select-pill"><input type="checkbox" data-category="all"> Chọn tất cả</label><span class="category-count" data-category="count" aria-live="polite"></span><button type="button" class="category-secondary category-download" data-category="download" title="Tải ảnh đã chọn" aria-label="Tải ảnh đã chọn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg></button><span class="category-inline-status" data-category="status" role="status" aria-live="polite"></span></div>
-        </div>
-        <div class="category-toolbar" data-category="create-toolbar" hidden>
-          <div class="category-create"><span>Tạo nội dung</span><div class="category-create-options"><div><button type="button" class="category-write" data-category="ai-content" title="Viết một bài sale chung từ các sản phẩm đã chọn" aria-label="Viết bài danh mục"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h9M3 8h6M3 12h3"/><path d="m14 5 5 5M10 19l-4 1 1-4L18 5a2.1 2.1 0 0 1 3 3Z"/></svg><span>Viết bài danh mục</span></button></div><div><button type="button" class="category-write" data-category="ai-each" title="Lấy deal và viết bài riêng cho từng sản phẩm đã chọn" aria-label="Viết từng sản phẩm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h13"/><path d="m14 5 5 5M10 19l-4 1 1-4L18 5a2.1 2.1 0 0 1 3 3Z"/></svg><span data-category="ai-each-label">Viết từng sản phẩm</span></button></div></div></div>
+          <div class="category-selection"><label class="category-select-pill"><input type="checkbox" data-category="all" aria-label="Chọn tất cả sản phẩm"><span class="category-count" data-category="count" aria-live="polite"></span></label><button type="button" class="category-secondary category-download" data-category="download" title="Tải ảnh đã chọn" aria-label="Tải ảnh đã chọn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg></button><span class="category-inline-status" data-category="status" role="status" aria-live="polite"></span></div>
         </div>
         </div>
         <div class="category-panel-scroll" tabindex="0" role="region" aria-labelledby="category-catalog-title">
@@ -4996,27 +4980,34 @@
         <p class="category-end" data-category="end" hidden>Đã hết trang — dán link khác để lấy thêm.</p>
         </div>
       </section>
-      <section class="category-content" id="category-content-panel" role="tabpanel" aria-labelledby="category-tab-content" hidden>
-        <div class="category-section-heading"><h3 id="category-content-title">Kết quả nội dung</h3>
+      <section class="category-content" data-category="content" aria-label="Nội dung bài viết" hidden>
+        <div class="category-mode" role="group" aria-label="Kiểu bài viết">
+          <button type="button" class="category-mode-btn" data-category="ai-content" aria-pressed="true" title="Một bài chung giới thiệu các sản phẩm đã chọn">Bài danh mục</button>
+          <button type="button" class="category-mode-btn" data-category="ai-each" aria-pressed="false" title="Mỗi sản phẩm đã chọn một bài riêng">Từng sản phẩm <span class="category-mode-count" data-category="ai-each-count"></span></button>
         </div>
-        <div class="category-panel-scroll" tabindex="0" role="region" aria-labelledby="category-content-title">
-        <p class="category-empty category-content-empty">Chưa có nội dung. Chọn sản phẩm ở tab <strong>Sản phẩm</strong> rồi bấm <strong>Viết bài danh mục</strong> hoặc <strong>Viết từng sản phẩm</strong>.</p>
-      <div class="category-ai-each-layout">
-        <nav class="category-ai-each-nav" data-category="ai-each-nav" aria-label="Các bài đã viết" hidden></nav>
+        <div class="category-each-settings" data-category="each-settings" role="group" aria-label="Tiến độ viết từng sản phẩm" hidden>
+          <div class="category-batch-bar" data-category="ai-each-bar" hidden>
+            <p class="category-batch-status" data-category="ai-each-status" role="status" aria-live="polite"></p>
+            <button type="button" class="category-secondary" data-category="ai-each-stop" hidden>Dừng</button>
+            <button type="button" data-category="ai-each-save-all" hidden>Lưu tất cả bản nháp</button>
+            <progress data-category="ai-each-progress" aria-label="Tiến độ viết bài" value="0" max="1" hidden></progress>
+          </div>
+        </div>
+        <p class="category-empty category-content-empty" data-category="content-empty" hidden>Tích chọn sản phẩm trong danh sách để viết bài.</p>
       <div class="category-ai-result" data-category="ai-result" hidden>
-        <div class="ai-inline-head"><label class="ai-inline-label" for="category-ai-text">Bài chung danh mục</label><span class="ai-inline-status" data-category="editor-status" role="status" aria-live="polite"></span></div>
-        <div class="category-ai-photos">
-          <div class="category-content-images" data-category="ai-result-images" aria-label="Ảnh sản phẩm dùng tạo bài danh mục"></div>
-          <p class="hint" data-category="ai-result-images-label"></p>
-        </div>
         <div class="ai-inline-box">
-          <div class="ai-inline-bar category-write-bar" data-category="editor-panel" hidden>
+          <div class="ai-inline-bar category-write-bar" data-category="editor-panel">
             <div class="category-each-fields" data-category="editor-fields">
               <label class="category-each-field"><span class="category-each-label">Phong cách AI</span><select data-category="editor-style"><option value="short">Ngắn gọn</option><option value="detailed">Chi tiết</option><option value="custom">Tùy chỉnh</option></select></label>
             </div>
             <button type="button" class="ai-inline-retry" data-category="editor-retry" title="AI viết bài theo cài đặt đang chọn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9Z"/><path d="M19 3v4M17 5h4M19 17v4M17 19h4"/></svg><span>Viết bài</span></button>
           </div>
-          <textarea id="category-ai-text" data-category="ai-result-text" rows="7"></textarea>
+          <div class="category-ai-photos">
+            <div class="category-content-images" data-category="ai-result-images" aria-label="Ảnh sản phẩm dùng tạo bài danh mục"></div>
+            <p class="hint" data-category="ai-result-images-label"></p>
+            <span class="ai-inline-status" data-category="editor-status" role="status" aria-live="polite"></span>
+          </div>
+          <textarea id="category-ai-text" data-category="ai-result-text" rows="7" aria-label="Nội dung bài danh mục"></textarea>
         </div>
         <div class="deal-draft-actions">
           <button type="button" data-category="ai-result-save" class="deal-btn-secondary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Lưu bản nháp</button>
@@ -5029,9 +5020,7 @@
           Chuyển sang trang đăng bài
         </button>
       </div>
-        <div class="category-ai-each-list" data-category="ai-each-list"></div>
-      </div>
-        </div>
+        <div class="category-ai-each-list" data-category="ai-each-list" hidden></div>
       </section>
     </div>
   </section>
