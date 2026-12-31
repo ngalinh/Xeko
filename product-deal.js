@@ -1008,7 +1008,6 @@ dealViewTabs.forEach((tab, i) => {
 });
 $('view-write')?.addEventListener('click', () => {
   showDealView('content');
-  if ($('ai-panel').hidden) $('ai-suggest').click();
 });
 
 // Ảnh chỉ hiển thị đầy đủ ở tab "Sản phẩm" để đỡ dài trang (xem comment ở
@@ -1036,8 +1035,7 @@ function updateSelectedCount() {
   $('images-select-all').checked = total > 0 && checked === total;
   $('images-select-all').indeterminate = checked > 0 && checked < total;
   $('images-selected-count').textContent = total ? ('Đã chọn ' + checked + '/' + total + ' ảnh') : '';
-  const aiBtn = $('ai-suggest');
-  if (aiBtn) aiBtn.style.display = checked > 0 ? '' : 'none';
+  updateDealAiRetry();
   if ($('view-write')) $('view-write').disabled = checked === 0;
   renderContentThumbs();
 }
@@ -1050,10 +1048,8 @@ $('images').addEventListener('change', (e) => {
 // quả riêng / nút "Dùng nội dung này". Tự chứa, không đụng sheet AI Editor
 // dùng chung ở tab Đăng bài.
 let _dealAiStyle = _dealQuickStyle;
-let _dealAiCache = {}; // style -> nội dung đã tạo, dùng lại khi đổi qua lại phong cách
 let _dealAiGenerating = false;
 let _dealAiLast = ''; // nội dung AI ghi vào ô gần nhất, để biết người dùng đã sửa tay chưa
-const dealAiChips = () => $('ai-styles').querySelectorAll('[data-style]');
 
 function setDealAiStatus(text, isError) {
   const el = $('ai-status');
@@ -1061,14 +1057,16 @@ function setDealAiStatus(text, isError) {
   el.textContent = text;
   el.classList.toggle('is-error', !!isError);
 }
-function markDealAiStyle(style) {
-  dealAiChips().forEach(b => {
-    b.classList.toggle('active', b.dataset.style === style);
-    b.setAttribute('aria-pressed', String(b.dataset.style === style));
-  });
-}
+function markDealAiStyle(style) { $('ai-style').value = style; }
 function dealAiStyleLabel(style) {
-  return [...dealAiChips()].find(b => b.dataset.style === style)?.textContent.trim() || '';
+  return [...$('ai-style').options].find(o => o.value === style)?.textContent || '';
+}
+// AI viết từ ảnh nên cần ít nhất một ảnh đang chọn.
+function updateDealAiRetry() {
+  const noImage = !root.querySelector('.draft-image:checked');
+  $('ai-retry').disabled = _dealAiGenerating || noImage;
+  $('ai-retry').classList.toggle('is-primary', !_dealAiGenerating && !$('draft-description').value.trim());
+  $('ai-retry').title = noImage ? 'Chọn ít nhất một ảnh ở tab Sản phẩm' : 'AI viết bài theo cài đặt đang chọn';
 }
 // Ô đã có nội dung người dùng tự gõ/sửa → hỏi trước khi AI ghi đè.
 function confirmDealAiOverwrite() {
@@ -1082,62 +1080,44 @@ function putDealAiText(text, style) {
 }
 
 function resetDealAiPanel() {
-  $('ai-panel').hidden = true;
-  _dealAiCache = {};
   _dealAiLast = '';
   _dealAiStyle = _dealQuickStyle;
   markDealAiStyle(_dealAiStyle);
   setDealAiStatus('');
 }
 
-$('ai-suggest').addEventListener('click', () => {
-  const panel = $('ai-panel');
-  panel.hidden = !panel.hidden;
-  if (panel.hidden) return;
-  // Luôn để người dùng tự chọn phong cách & giá trong bài trước, rồi bấm 1
-  // phong cách để AI viết -- trước đây ô trống thì viết luôn khi mở panel,
-  // nên chọn giá sau lại phải chỉnh/chèn thêm vào bài đã viết.
-  if (!_dealAiGenerating) setDealAiStatus('Chọn phong cách & giá trong bài rồi bấm phong cách để AI viết');
-});
-
-dealAiChips().forEach(chip => {
-  chip.addEventListener('click', () => {
-    if (_dealAiGenerating) return;
-    const style = chip.dataset.style;
-    const cached = style !== _dealAiStyle && _dealAiCache[style];
-    if (style === _dealAiStyle || !cached) {
-      const prev = _dealAiStyle;
-      _dealAiStyle = style; markDealAiStyle(style);
-      runDealAiGenerate().then(ok => { if (!ok && prev !== style) { _dealAiStyle = prev; markDealAiStyle(prev); } });
-      return;
-    }
-    if (!confirmDealAiOverwrite()) return;
-    _dealAiStyle = style; markDealAiStyle(style);
-    putDealAiText(cached, style);
-    _dealPriceInText = dealPriceText();
-  });
+$('draft-description').addEventListener('input', updateDealAiRetry);
+// Đổi phong cách không tự gọi AI, giống khung bài danh mục: bấm Viết bài mới viết.
+$('ai-style').addEventListener('change', () => {
+  _dealAiStyle = $('ai-style').value;
+  if (_dealAiLast) setDealAiStatus('Đã đổi phong cách · bấm Viết bài để AI viết lại');
 });
 
 async function runDealAiGenerate() {
   if (_dealAiGenerating) return false;
   const priceText = dealPriceText();
   if (_dealPriceMode === 'final' && !priceText) {
-    setDealAiStatus('Nhập giá về tay trước, hoặc bấm lại "Giá về tay" để bỏ chọn', true);
+    setDealAiStatus('Nhập giá về tay trước, hoặc đổi Giá trong bài sang Không kèm', true);
     $('final-price').focus();
+    return false;
+  }
+  // Đang tra tỷ giá thì cứ viết, có số sẽ tự chèn vào bài.
+  if (_dealPriceMode && !priceText && !$('exchange-rate').classList.contains('is-pending')) {
+    setDealAiStatus('Chưa có tỷ giá · bấm ô Tỷ giá để nhập, hoặc đổi Giá trong bài sang Không kèm', true);
     return false;
   }
   if (!confirmDealAiOverwrite()) return false;
   _dealAiGenerating = true;
   const box = $('draft-description');
   const previous = box.value;
-  const style = _dealAiStyle;
+  const style = _dealAiStyle, placeholder = box.placeholder;
   const setBusy = busy => {
-    $('ai-retry').disabled = busy;
-    dealAiChips().forEach(b => { b.disabled = busy; });
+    updateDealAiRetry();
+    $('ai-style').disabled = busy;
     box.readOnly = busy;
     box.classList.toggle('is-loading', busy);
     box.setAttribute('aria-busy', String(busy));
-    box.placeholder = busy ? 'AI đang phân tích ảnh và viết nội dung…' : 'Nhập nội dung, hoặc bấm AI để viết từ ảnh đã chọn';
+    box.placeholder = busy ? 'AI đang phân tích ảnh và viết nội dung…' : placeholder;
   };
   setBusy(true);
   box.value = '';
@@ -1172,7 +1152,6 @@ async function runDealAiGenerate() {
     // AI đôi khi bỏ sót giá: thiếu thì tự thêm.
     _dealPriceInText = '';
     const full = applyDealPrice(text, priceText, true);
-    _dealAiCache[style] = full;
     putDealAiText(full, style);
     ok = true;
   } catch (err) {
@@ -1187,7 +1166,6 @@ async function runDealAiGenerate() {
 }
 
 $('ai-retry').addEventListener('click', runDealAiGenerate);
-$('ai-close')?.addEventListener('click', () => { $('ai-panel').hidden = true; });
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -1238,15 +1216,17 @@ function saveDealPricing(amount) {
     fetch(BASE_URL + '/api/deal-history/' + id + '/pricing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
   }, 800);
 }
-function vndAmount() {
+function saleUsd() {
   const saleMatch = ($('price').textContent || '').match(/[\d.,]+/);
-  const sale = saleMatch ? parseFloat(saleMatch[0].replace(/,/g, '')) : null;
-  const rate = dealRate();
+  return saleMatch ? parseFloat(saleMatch[0].replace(/,/g, '')) : null;
+}
+function vndAmount() {
+  const sale = saleUsd(), rate = dealRate();
   return (sale && rate) ? Math.round(sale * rate) : null;
 }
 // AI có nhắc giá trong bài không, và nhắc kiểu gì: null (không) | 'final' (Giá về
 // tay, số tự nhập) | 'kg' (giá VNĐ đã tính, "4.560K + kg") | 'masked' ("5.xxx").
-// get-deal-test.html không có price-mode-bar nên phải kiểm tra null (giống
+// get-deal-test.html không có ô Giá trong bài nên phải kiểm tra null (giống
 // quy ước chung của file này).
 let _dealPriceMode = null;
 // "4560000", "4.560.000đ", "4560", "4.560k" → "4.560K". Kiểu ghi khác ("4tr5",
@@ -1321,42 +1301,39 @@ function syncDealPriceToContent(insert) {
   setDealAiStatus(next ? 'Đã đưa giá vào bài' : 'Đã bỏ giá khỏi bài');
 }
 function updatePriceModeBar(insert = false) {
-  const bar = $('price-mode-bar');
-  if (!bar) return;
-  // Giá về tay là số tự nhập nên dùng được cả khi chưa có giá sale/tỷ giá.
-  const noAmount = vndAmount() === null;
-  bar.hidden = false;
-  if (noAmount && _dealPriceMode !== 'final') _dealPriceMode = null;
-  bar.querySelectorAll('[data-price-mode]').forEach(b => {
-    const active = b.dataset.priceMode === _dealPriceMode;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-pressed', String(active));
-    if (b.dataset.priceMode === 'final') return;
-    b.disabled = noAmount;
-    b.title = noAmount ? 'Cần có giá sale và tỷ giá' : '';
-  });
+  const select = $('price-mode');
+  if (!select) return;
+  // Chưa có tỷ giá vẫn chọn được giá VNĐ, vì chọn rồi ô Tỷ giá mới hiện ra để nhập.
+  // Giá về tay là số tự nhập nên dùng được cả khi chưa có giá sale.
+  const noSale = !saleUsd();
+  if (noSale && _dealPriceMode !== 'final') _dealPriceMode = null;
+  select.value = _dealPriceMode || '';
+  for (const option of select.options) {
+    if (!['kg', 'masked'].includes(option.value)) continue;
+    option.disabled = noSale;
+    option.title = noSale ? 'Cần có giá sale' : '';
+  }
+  const usesRate = ['kg', 'masked'].includes(_dealPriceMode);
   $('final-price').hidden = _dealPriceMode !== 'final';
+  $('rate-menu').hidden = !usesRate;
   const text = dealPriceText();
-  $('price-preview').hidden = !text;
-  $('price-preview').textContent = text;
-  if (text !== _dealPriceShown) _dealAiCache = {}; // bài đã viết theo giá cũ, không dùng lại khi đổi phong cách
-  else if (!insert) return;
+  $('price-preview').hidden = !text && !usesRate;
+  $('price-preview').textContent = text || 'Chưa có tỷ giá';
+  if (text === _dealPriceShown && !insert) return;
   _dealPriceShown = text;
   syncDealPriceToContent(insert);
 }
-$('price-mode-bar')?.querySelectorAll('[data-price-mode]').forEach(b => {
-  b.addEventListener('click', () => {
-    _dealPriceMode = _dealPriceMode === b.dataset.priceMode ? null : b.dataset.priceMode;
-    updatePriceModeBar(true);
-    if (_dealPriceMode === 'final') $('final-price').focus();
-  });
+$('price-mode')?.addEventListener('change', () => {
+  _dealPriceMode = $('price-mode').value || null;
+  updatePriceModeBar(true);
+  if (_dealPriceMode === 'final') $('final-price').focus();
 });
 $('final-price')?.addEventListener('input', () => updatePriceModeBar(true));
 $('final-price')?.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
     // Giá đã tự vào bài khi gõ; chỉ gọi AI nếu chưa có bài.
-    if (!$('draft-description').value.trim()) { $('ai-panel').hidden = false; runDealAiGenerate(); }
+    if (!$('draft-description').value.trim()) runDealAiGenerate();
   }
 });
 // Đang tra tỷ giá mới: số cũ vẫn nằm nguyên chỗ nhưng mờ đi, để thanh giá không giật.
@@ -1371,6 +1348,7 @@ function computeVndPrice() {
   $('price-vnd').textContent = amount !== null ? groupVndDigits(amount) + ' VNĐ' : '—';
   setRatePending(false);
   updatePriceModeBar();
+  syncRateMenu();
   saveDealPricing(amount);
 }
 $('exchange-rate').addEventListener('input', computeVndPrice);
@@ -1394,7 +1372,7 @@ fetch(BASE_URL + '/api/exchange-rate-brands').then(r => r.json()).then(({ brands
   syncRateMenu();
   if (_rateUrl) autofillExchangeRate(_rateUrl, true);
 }).catch(() => {});
-// Popover "Tỷ giá" ở thanh Giá trong bài (tab Nội dung) -- cho đổi Loại khách/Brand
+// Popover "Tỷ giá" ở thanh AI (tab Nội dung) -- cho đổi Loại khách/Brand/tỷ giá
 // mà không phải quay lại tab Sản phẩm. Chỉ là giao diện phụ, state thật vẫn nằm ở
 // customer-group/brand gốc, hai bên đồng bộ hai chiều qua syncRateMenu().
 function syncRateMenu() {
@@ -1409,7 +1387,9 @@ function syncRateMenu() {
   $('rate-menu-brand').value = $('brand').value;
   const rate = dealRate();
   const brandName = $('brand').selectedOptions[0]?.textContent || '';
-  $('rate-menu-label').textContent = rate ? rate.toLocaleString('vi-VN') + ' · ' + brandName : 'Chưa có';
+  const rateText = rate ? rate.toLocaleString('vi-VN') : '';
+  $('rate-menu-label').textContent = [rateText || 'Chưa có', group === 'retail' ? 'Khách lẻ' : 'CTV', brandName].filter(Boolean).join(' · ');
+  if (document.activeElement !== $('rate-menu-rate')) $('rate-menu-rate').value = rateText;
 }
 $('rate-menu-group')?.querySelectorAll('[data-group]').forEach(b => {
   b.addEventListener('click', () => {
@@ -1421,6 +1401,11 @@ $('rate-menu-group')?.querySelectorAll('[data-group]').forEach(b => {
 $('rate-menu-brand')?.addEventListener('change', () => {
   $('brand').value = $('rate-menu-brand').value;
   $('brand').dispatchEvent(new Event('change'));
+});
+$('rate-menu-rate')?.addEventListener('input', () => {
+  const digits = $('rate-menu-rate').value.replace(/\D/g, '');
+  $('exchange-rate').value = digits ? '1 USD = ' + Number(digits).toLocaleString('en-US') + ' VND' : '';
+  $('exchange-rate').dispatchEvent(new Event('input'));
 });
 document.addEventListener('click', event => { const menu = $('rate-menu'); if (menu && !menu.contains(event.target)) menu.open = false; });
 $('rate-menu')?.addEventListener('keydown', event => { if (event.key === 'Escape') $('rate-menu').open = false; });
@@ -1867,7 +1852,6 @@ async function saveDealVoice(voice) {
     if (!res.ok) throw new Error(data.error || 'Không lưu được');
     _dealVoiceSaved = voice;
     voiceInput.value = voice;
-    _dealAiCache = {}; // caption cũ viết theo giọng trước — tạo lại theo giọng mới
     updateVoiceUi(voice ? 'Đã lưu ✓' : 'Đã khôi phục mặc định ✓', 'ok');
   } catch (err) {
     updateVoiceUi('Lỗi: ' + err.message, 'error');
@@ -1991,7 +1975,7 @@ async function fetchDeal() {
   $('price').textContent = '';
   $('price-vnd').textContent = '—';
   _dealPriceMode = null;
-  if ($('price-mode-bar')) { $('final-price').value = ''; _dealPriceInText = ''; updatePriceModeBar(); }
+  if ($('price-mode')) { $('final-price').value = ''; _dealPriceInText = ''; updatePriceModeBar(); }
   $('images-section').hidden = true;
   $('images-toolbar').hidden = true;
   $('images-selected-count').textContent = '';
