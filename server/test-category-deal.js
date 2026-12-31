@@ -579,6 +579,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(settings.hidden, true, 'chưa viết thì chưa có thanh tiến độ');
   assert.equal(cards[0].querySelector('.category-card-state').hidden, true, 'chưa viết thì thẻ không gắn nhãn');
   assert.match(one.querySelector('.category-each-share').textContent, /Áp dụng cho 2 bài/);
+  assert.deepEqual([one, two].map(row => row.querySelector('.category-ai-each-vnd').textContent), ['520.000 VNĐ', '819.000 - 1.091.740 VNĐ'], 'giá VNĐ hiện dù bài không kèm giá');
   choose(styleOf(one), 'detailed'); choose(priceOf(one), 'kg'); await wait();
   assert.equal(ai.length, 0);
   assert.deepEqual([styleOf(two).value, priceOf(two).value], ['detailed', 'kg'], 'chọn ở một bài thì bài kia theo');
@@ -611,6 +612,7 @@ test('viết từng sản phẩm: chọn phong cách AI và giá trong bài cho 
   assert.equal(text(two), 'Bài Dress 2\n💰 Giá: 1.250K về tay\n#A');
   rate = 30000; pick(one, 'retail').click(); await wait();
   assert.equal(text(one), 'Bài Dress 1\n💰 Giá: 600K + kg\n#A');
+  assert.equal(one.querySelector('.category-ai-each-vnd').textContent, '600.000 VNĐ', 'đổi loại khách thì giá VNĐ đổi theo');
   choose(priceOf(one), '');
   assert.equal(one.querySelector('.category-each-rate').hidden, false, 'ô Tỷ giá, loại khách, brand luôn hiện');
   assert.match(text(two), /1\.250K về tay/, 'bài chỉnh riêng không theo cài đặt chung');

@@ -896,6 +896,13 @@
     const usd = eachUsd(entry);
     return usd && eachRate ? Math.round(usd * eachRate) : null;
   }
+  // Giá VNĐ hiện cạnh giá USD, luôn có dù bài không kèm giá. Khoảng giá thì hiện cả hai đầu.
+  function eachVndText(entry) {
+    const listed = usdPrices(entry.product.price), usd = listed.length ? listed : [eachUsd(entry)].filter(Boolean);
+    if (!usd.length || !eachRate) return '';
+    const [low, high] = [Math.min(...usd), Math.max(...usd)].map(n => Math.round(n * eachRate).toLocaleString('vi-VN'));
+    return (low === high ? low : low + ' - ' + high) + ' VNĐ';
+  }
   const eachPriceText = entry => window.dealPriceTools?.text(entry.priceMode, eachAmount(entry), entry.finalInput.value) || '';
   // Đưa giá đang chọn vào bài đã viết ngay, không cần gọi lại AI.
   function syncEachPrice(entry) {
@@ -984,6 +991,7 @@
     for (const entry of eachEntries) {
       updateEachChoices(entry);
       const label = entry.state === 'done' && entry.savedBody === entry.textarea.value ? 'saved' : entry.state;
+      entry.vnd.textContent = eachVndText(entry);
       entry.badge.textContent = EACH_STATES[label]; entry.badge.dataset.badge = label;
       entry.rewrite.disabled = batchRunning || eachBusy || busy;
       entry.saveBtn.disabled = entry.saving || !isUnsaved(entry);
@@ -1085,6 +1093,8 @@
       if (parsed.original) price.append(el('s', 'category-original', parsed.original));
       if (parsed.off) price.append(el('span', 'category-ai-each-off', '-' + parsed.off + '%'));
     } else price.textContent = p.price || '';
+    entry.vnd = el('span', 'category-ai-each-vnd'); entry.vnd.title = 'Giá VNĐ theo tỷ giá đang chọn';
+    price.append(entry.vnd);
 
     const loading = entry.loading = el('div', 'category-ai-each-loading');
 
